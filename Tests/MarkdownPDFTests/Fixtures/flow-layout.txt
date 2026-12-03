@@ -72,3 +72,43 @@ d 1 2 212 140
 e 2 0 412 12
 size: 564 192
 ----
+
+# Running down (`direction: down`): a layer is a line of boxes 200 by 48, 24 apart, centred in the picture;
+# y = 12 + layer * 80. The columns after the node name are layer, row, x, y, as above.
+
+case: down, one edge
+lines:
+direction: down
+edge: a -> b
+nodes:
+a 0 0 12 12
+b 1 0 12 92
+size: 224 152
+----
+case: down, the build pipeline of the docs, single boxes centred over the line of two
+lines:
+direction: down
+edge: parse -> build
+edge: build -> test
+edge: build -> package
+edge: test -> release
+edge: package -> release
+nodes:
+parse 0 0 124 12
+build 1 0 124 92
+test 2 0 12 172
+package 2 1 236 172
+release 3 0 124 252
+size: 448 312
+----
+case: down, two sources into one node
+lines:
+direction: down
+edge: a -> c
+edge: b -> c
+nodes:
+a 0 0 12 12
+c 1 0 124 92
+b 0 1 236 12
+size: 448 152
+----

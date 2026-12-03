@@ -71,9 +71,9 @@ struct TileFlowTests {
         return cases
     }
 
-    @Test("the fixture file holds the six cases, each with nodes and a size")
+    @Test("the fixture file holds the nine cases, each with nodes and a size")
     func fixtureIsRead() {
-        #expect(Self.fixture.count == 6, Comment(rawValue: "\(Self.fixture.map(\.name))"))
+        #expect(Self.fixture.count == 9, Comment(rawValue: "\(Self.fixture.map(\.name))"))
         #expect(Self.fixture.allSatisfy { !$0.nodes.isEmpty && $0.width > 0 && $0.height > 0 && !$0.lines.isEmpty })
     }
 
@@ -98,8 +98,8 @@ struct TileFlowTests {
         let layout = flow.layout
         #expect(layout.layers == item.nodes.map(\.layer), Comment(rawValue: item.name))
         #expect(layout.rows == item.nodes.map(\.row), Comment(rawValue: item.name))
-        #expect(item.nodes.indices.map { layout.x(ofLayer: layout.layers[$0]) } == item.nodes.map(\.x), Comment(rawValue: item.name))
-        #expect(item.nodes.indices.map { layout.y(ofRow: layout.rows[$0]) } == item.nodes.map(\.y), Comment(rawValue: item.name))
+        #expect(item.nodes.indices.map { layout.left(ofNode: $0) } == item.nodes.map(\.x), Comment(rawValue: item.name))
+        #expect(item.nodes.indices.map { layout.top(ofNode: $0) } == item.nodes.map(\.y), Comment(rawValue: item.name))
         #expect(layout.width == item.width && layout.height == item.height, Comment(rawValue: item.name))
     }
 
@@ -190,6 +190,53 @@ struct TileFlowTests {
         }
         // 364 wide fits 487.28: scale 1, so box b starts at 54 + 212 + 8
         #expect(lefts.contains { abs($0 - (54 + 212 + 8)) < 0.01 }, Comment(rawValue: "\(lefts)"))
+    }
+
+    @Test("a direction line is right or down, written once")
+    func directionLine() {
+        #expect(flow("edge: a -> b")?.direction == .right)
+        #expect(flow("direction: right\nedge: a -> b") == flow("edge: a -> b"))
+        #expect(flow("edge: a -> b\ndirection: down")?.direction == .down)
+        #expect(refusal("direction: up\nedge: a -> b")?.contains("right or down") == true)
+        #expect(refusal("direction:\nedge: a -> b")?.contains("right or down") == true)
+        #expect(refusal("direction: down\ndirection: down\nedge: a -> b")?.contains("twice") == true)
+        #expect(refusal("direction: down\nedge: a -> b\nedge: b -> a")?.contains("top to bottom") == true)
+    }
+
+    private func tokens(_ body: String) throws -> [String] {
+        let data = try MarkdownPDFRenderer().render(markdown: "```tile flow\n\(body)\n```\n")
+        return (String(data: data, encoding: .isoLatin1) ?? "").split(whereSeparator: { $0 == " " || $0 == "\n" }).map(String.init)
+    }
+
+    /// Where each path of the page starts, as the operands of every `m` operator.
+    private func pathStarts(_ body: String) throws -> [(x: Double, y: Double)] {
+        let tokens = try tokens(body)
+        return tokens.indices.compactMap { index in
+            guard tokens[index] == "m", index >= 2, let x = Double(tokens[index - 2]), let y = Double(tokens[index - 1]) else { return nil }
+            return (x, y)
+        }
+    }
+
+    @Test("a flow running down is drawn top to bottom, each box where the layout puts it")
+    func downInThePDF() throws {
+        let starts = try pathStarts("direction: down\nedge: a -> b\nedge: b -> c")
+        // 224 by 232 units fits the page, so one unit is one point; each box path starts at x + radius.
+        let boxes = starts.filter { abs($0.x - (54 + 12 + 8)) < 0.01 }
+        #expect(boxes.count == 3, Comment(rawValue: "\(starts)"))
+        let heights = boxes.map(\.y)
+        #expect(zip(heights, heights.dropFirst()).allSatisfy { abs($0 - $1 - 80) < 0.01 }, Comment(rawValue: "\(heights)"))
+    }
+
+    @Test("a chain too long for one page running down is scaled until it fits, whole, on a page")
+    func longChainDown() throws {
+        let chain = (1 ..< 30).map { "edge: n\($0) -> n\($0 + 1)" }.joined(separator: "\n")
+        let data = try MarkdownPDFRenderer().render(markdown: "```tile flow\ntitle: Long\ndirection: down\n\(chain)\n```\n")
+        let reader = try PDFDocumentReader(data: data)
+        let words = reader.pages.flatMap(\.words)
+        #expect(reader.pages.count == 1)
+        #expect(words.count == 31, Comment(rawValue: "\(words.map(\.text))"))
+        let starts = try pathStarts("title: Long\ndirection: down\n\(chain)")
+        #expect(starts.allSatisfy { $0.y >= 54 - 0.01 }, Comment(rawValue: "\(starts.map(\.y).min() ?? 0)"))
     }
 
     @Test("a refused flow prints as a code block that says why")

@@ -234,6 +234,7 @@ enum TileBlockParser {
         var declared = Set<String>()
         var current: Int?
         var seen = Set<String>()
+        var direction: TileBlock.Flow.Direction?
 
         func position(of name: String) throws -> Int {
             let allowed = name.utf8.allSatisfy { byte in
@@ -257,6 +258,12 @@ enum TileBlockParser {
             case "title":
                 guard title == nil else { throw Refusal("the flow tile has the line title twice") }
                 title = nonEmpty(line.value)
+            case "direction":
+                guard direction == nil else { throw Refusal("the flow tile has the line direction twice") }
+                guard let chosen = TileBlock.Flow.Direction(rawValue: line.value) else {
+                    throw Refusal("the flow tile's direction is right or down, not \(line.value)")
+                }
+                direction = chosen
             case "edge":
                 let parts = line.value.components(separatedBy: "->").map { $0.trimmingCharacters(in: .whitespaces) }
                 guard parts.count == 2, !parts[0].isEmpty, !parts[1].isEmpty else {
@@ -304,9 +311,11 @@ enum TileBlockParser {
         }
         if let path = TileBlock.Flow.cycle(nodeCount: nodes.count, edges: edges) {
             let names = path.map { nodes[$0].id }.joined(separator: " -> ")
-            throw Refusal("the flow tile has a cycle: \(names). A flow is drawn left to right, so remove one of these edges")
+            let way = direction == .down ? "top to bottom" : "left to right"
+            throw Refusal("the flow tile has a cycle: \(names). A flow is drawn \(way), so remove one of these edges")
         }
-        return .init(title: title, nodes: nodes, edges: edges, layout: .init(nodeCount: nodes.count, edges: edges))
+        let layout = TileBlock.Flow.Layout(nodeCount: nodes.count, edges: edges, direction: direction ?? .right)
+        return .init(title: title, nodes: nodes, edges: edges, layout: layout)
     }
 
     private static let eventLines = ["date", "time", "body"]
