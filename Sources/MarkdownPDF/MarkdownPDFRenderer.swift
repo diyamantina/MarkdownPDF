@@ -6318,7 +6318,9 @@ extension Layout {
         )
         let marked = beginMarkedContentForCurrentElement()
         markBlockQuoteContentDrawn()
-        let left = options.margins.left
+        // running down, the picture is centred in the measure, as the page centres it
+        let spare = runsDown ? contentWidth - Double(layout.width) * scale : 0
+        let left = options.margins.left + spare / 2
         let top = y
         func px(_ units: Int) -> Double {
             left + Double(units) * scale

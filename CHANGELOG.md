@@ -9,7 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
-- A flow tile takes `direction: down` (or `right`, the default). Running down, a layer is a line of 200 by 48 boxes centred in the picture and the arrows go from the bottom of a box to the top of the next, by the same closed form as the TileDown page (`Fixtures/flow-layout.txt`). The picture is scaled by one factor to fit both the width and the height of a page, and stays on the page of its title. A limit: a long chain is made small to stay on one page (thirty nodes in a row come out at about a third of their size on A4, sixty at about a sixth, which is too small to read); it is not split over pages. A flow without the line is byte for byte what it was.
+- A flow tile takes `direction: down` (or `right`, the default). Running down, the picture is centred on the page, a layer is a line of 200 by 48 boxes centred in the picture and the arrows go from the bottom of a box to the top of the next, by the same closed form as the TileDown page (`Fixtures/flow-layout.txt`). The picture is scaled by one factor to fit both the width and the height of a page, and stays on the page of its title. A limit: a long chain is made small to stay on one page (thirty nodes in a row come out at about a third of their size on A4, sixty at about a sixth, which is too small to read); it is not split over pages. A flow without the line is byte for byte what it was.
 
 ## [0.19.0] - 2026-11-25
 

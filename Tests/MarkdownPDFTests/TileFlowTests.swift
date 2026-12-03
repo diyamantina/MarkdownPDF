@@ -220,8 +220,9 @@ struct TileFlowTests {
     @Test("a flow running down is drawn top to bottom, each box where the layout puts it")
     func downInThePDF() throws {
         let starts = try pathStarts("direction: down\nedge: a -> b\nedge: b -> c")
-        // 224 by 232 units fits the page, so one unit is one point; each box path starts at x + radius.
-        let boxes = starts.filter { abs($0.x - (54 + 12 + 8)) < 0.01 }
+        // 224 by 232 units fits the page, so one unit is one point; the picture is centred in the 487.28 point measure, as the page centres it, and each
+        // box path starts at x + radius.
+        let boxes = starts.filter { abs($0.x - (54 + (487.28 - 224) / 2 + 12 + 8)) < 0.01 }
         #expect(boxes.count == 3, Comment(rawValue: "\(starts)"))
         let heights = boxes.map(\.y)
         #expect(zip(heights, heights.dropFirst()).allSatisfy { abs($0 - $1 - 80) < 0.01 }, Comment(rawValue: "\(heights)"))
