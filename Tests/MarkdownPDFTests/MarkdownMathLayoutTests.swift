@@ -269,8 +269,9 @@ private extension MathBox {
 
     func textElement(containing text: String) -> TextElement? {
         for element in elements {
+            // A variable is drawn as its math italic letter; the tests name it by the letter typed.
             if case let .text(run, x, y) = element,
-               run.text.contains(text)
+               MathLayout.readingText(ofDrawn: run.text).contains(text)
             {
                 return (run: run, x: x, y: y)
             }

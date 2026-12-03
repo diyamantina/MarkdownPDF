@@ -7,6 +7,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- Typeset formulas use TeX's glyphs: a variable is math italic, a typed `-` is the minus sign, lowercase Greek is italic;
+  digits, function names and `\text` stay upright. With the bundled faces (or none given) every formula now uses the math
+  face, also one of plain letters; with text faces of your own, or the font-backed math profile, a formula that needs no
+  symbol stays in them. Copying or searching gives the typed letters; the minus sign copies as the minus sign. The italic
+  correction is not applied, so an accent or a script on a slanted letter may sit a little off.
+
+### Fixed
+
+- The math face is read through its full character map, so characters above U+FFFF are found in it.
+
 ### Added
 
 - A flow tile takes `direction: down` (or `right`, the default). Running down, the picture is centred on the page, a layer is a line of 200 by 48 boxes centred in the picture and the arrows go from the bottom of a box to the top of the next, by the same closed form as the TileDown page (`Fixtures/flow-layout.txt`). The picture is scaled by one factor to fit both the width and the height of a page, and stays on the page of its title. A limit: a long chain is made small to stay on one page (thirty nodes in a row come out at about a third of their size on A4, sixty at about a sixth, which is too small to read); it is not split over pages. A flow without the line is byte for byte what it was.

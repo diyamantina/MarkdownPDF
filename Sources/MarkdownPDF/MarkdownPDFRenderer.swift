@@ -140,8 +140,7 @@ public struct MarkdownPDFRenderer: Sendable {
     }
 
     private func resolvedOptions(for document: MarkdownDocument) -> PDFOptions {
-        // Text outside WinAnsi needs the bundled faces; so does a typeset formula with a symbol the base fonts lack,
-        // which would otherwise be spelled out ("int", "infinity", "pi").
+        // Text outside WinAnsi needs the bundled faces.
         var resolvedOptions = options
         if options.embeddedFonts.hasNoTextFaces, document.containsNonWinAnsiText {
             // The faces the caller gave for the formulas and the emoji are kept; only the text faces are the bundled ones.
@@ -151,8 +150,14 @@ public struct MarkdownPDFRenderer: Sendable {
             resolvedOptions.embeddedFonts.math = math
             resolvedOptions.embeddedFonts.emoji = emoji
         }
-        // A formula with a symbol the base fonts lack is drawn with the math face, not spelled out ("int", "infinity", "pi").
-        if options.mathTypesetting.isEnabled, resolvedOptions.embeddedFonts.math == nil, document.containsMathNeedingSymbols {
+        // A typeset formula is drawn with the math face: the other faces have no math italic for a variable, and the base fonts would spell a symbol
+        // out ("int", "infinity", "pi"). A caller who chose text faces of its own, or asked for a face with a MATH table, keeps them for a formula
+        // that needs no symbol.
+        let choosesOwnFaces = !(options.embeddedFonts.hasNoTextFaces || options.embeddedFonts.hasSameTextFaces(as: bundledFaces))
+            || options.mathTypesetting.requiresEmbeddedMathFont
+        if options.mathTypesetting.isEnabled, resolvedOptions.embeddedFonts.math == nil,
+           document.containsMathNeedingSymbols || (!choosesOwnFaces && document.containsMath)
+        {
             resolvedOptions.embeddedFonts.math = BundledFonts.latinModernMath
         }
         return resolvedOptions
@@ -4240,6 +4245,19 @@ private struct Layout {
         }
     }
 
+    /// The glyph rules of the box layout, for the formula parts drawn as running text: the same italics, minus sign and fallback to the
+    /// transliteration where the active font lacks a glyph (the base-14 portable profile covers none).
+    private var inlineMathGlyphs: MathLayout {
+        let font = mathFace ?? standardFont(for: style(for: .inlineMath).fontRole)
+        return MathLayout(
+            font: MathFontStyle(font),
+            color: MathColor(style(for: .inlineMath).color),
+            measureText: { _ in 0 },
+            symbolStyle: .unicodeWhereCovered,
+            symbolCoverage: { embeddedFonts.covers($0, font: font) },
+        )
+    }
+
     private func inlineMathRuns(
         for node: MathNode,
         size: Double,
@@ -4262,6 +4280,15 @@ private struct Layout {
             }
         case let .text(text):
             return [inlineMathTextRun(
+                inlineMathGlyphs.drawnText(forTyped: text),
+                size: size,
+                inheritedColor: inheritedColor,
+                underline: underline,
+                strikethrough: strikethrough,
+                linkDestination: linkDestination,
+            )]
+        case let .upright(text):
+            return [inlineMathTextRun(
                 text,
                 size: size,
                 inheritedColor: inheritedColor,
@@ -4270,13 +4297,8 @@ private struct Layout {
                 linkDestination: linkDestination,
             )]
         case let .symbol(display, linearized, _):
-            // Draw the Unicode glyph when the active font covers it, else the
-            // ASCII transliteration (matching `.unicodeWhereCovered` on the box
-            // path). The base-14 portable profile covers no math glyphs.
-            let font = mathFace ?? standardFont(for: style(for: .inlineMath).fontRole)
-            let text = embeddedFonts.covers(display, font: font) ? display : linearized
             return [inlineMathTextRun(
-                text,
+                inlineMathGlyphs.drawnText(forSymbol: display, linearized: linearized),
                 size: size,
                 inheritedColor: inheritedColor,
                 underline: underline,

@@ -29,6 +29,9 @@ struct PDFEmbeddedFontCatalog {
     /// (``pieces(of:entry:)``), plain text through the run's own face and each emoji as coloured layers.
     let colorEmoji: ColorEmojiFont?
 
+    /// The PDF resource name of the math face.
+    static let mathResourceName = "EF5"
+
     init(
         fonts: PDFOptions.EmbeddedFonts,
         parseMathTables: Bool = false,
@@ -51,7 +54,7 @@ struct PDFEmbeddedFontCatalog {
             to: &entries,
         )
         try Self.add(fonts.monospaced, for: .courier, resourceName: "EF4", parseMathTables: parseMathTables, to: &entries)
-        try Self.add(fonts.math, for: .math, resourceName: "EF5", parseMathTables: true, to: &entries)
+        try Self.add(fonts.math, for: .math, resourceName: Self.mathResourceName, parseMathTables: true, to: &entries)
         entriesByFont = entries
     }
 
@@ -310,6 +313,8 @@ struct PDFEmbeddedFontCatalog {
             source.data,
             parseMathTable: parseMathTables,
             faceIndex: source.faceIndex,
+            // The math italic letters of a variable live above U+FFFF, which only a format 12 character map reaches.
+            preferFullUnicodeCMap: font == .math,
         )
         let resource = PDFEmbeddedFontResource(
             resourceName: resourceName,

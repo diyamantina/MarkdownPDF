@@ -4,7 +4,7 @@ import Testing
 
 /// A formula that needs a symbol the base fonts do not have (an integral, an infinity, a Greek letter, a relation) is drawn with that symbol, not spelled out
 /// as the words "int", "infinity" and "pi". The engine does for such a formula what it already does for text outside WinAnsi: it uses the bundled faces.
-/// A formula with no such symbol keeps the base fonts, and so does a document that does not typeset math.
+/// With no faces of the caller's own, every typeset formula uses the math face. A document that does not typeset math does not.
 @Suite("Math symbols are drawn, not spelled out")
 struct MathSymbolFontTests {
     private func words(_ markdown: String, math: PDFOptions.MathTypesetting = .enabled) throws -> [String] {
@@ -33,11 +33,19 @@ struct MathSymbolFontTests {
         #expect(try usesEmbeddedFace("Inline $\\alpha + \\beta \\le \\sum_{i=1}^{n} x_i$ here.\n"))
     }
 
-    @Test("a formula that needs no symbol keeps the base fonts", arguments: [
+    @Test("a formula of plain letters uses the math face too, for its italic variables", arguments: [
         "$x^2 + y_1$", "$$\\frac{a}{b}$$", "$$\\sqrt{x}$$", "$a + b = c$",
     ])
-    func plainMathStaysOnBaseFonts(markdown: String) throws {
-        #expect(try !usesEmbeddedFace(markdown + "\n"), Comment(rawValue: markdown))
+    func plainMathUsesTheMathFace(markdown: String) throws {
+        #expect(try usesEmbeddedFace(markdown + "\n"), Comment(rawValue: markdown))
+    }
+
+    @Test("with text faces of the caller's own, a formula that needs no symbol stays in them")
+    func ownFaces() throws {
+        var faces = PDFOptions.EmbeddedFonts.dejaVu
+        faces.regular = faces.bold
+        let data = try MarkdownPDFRenderer(options: PDFOptions(embeddedFonts: faces, mathTypesetting: .enabled)).render(markdown: "$a + b$\n")
+        #expect(!PDFInspector(data).text.contains("/EF5"))
     }
 
     @Test("a formula with a symbol uses the bundled face, and a document that does not typeset math does not")

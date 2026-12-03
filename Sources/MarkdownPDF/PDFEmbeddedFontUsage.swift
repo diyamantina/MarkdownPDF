@@ -1,3 +1,5 @@
+import MathTypeset
+
 struct PDFEmbeddedFontUsage: Equatable {
     var resource: PDFEmbeddedFontResource
     var glyphs: [TrueTypeGlyphMapper.Glyph]
@@ -19,7 +21,8 @@ struct PDFEmbeddedFontUsage: Equatable {
     }
 
     mutating func append(mapping: ShapedTextMapping) throws {
-        let mappedGlyphs = try Self.mappedGlyphs(from: mapping)
+        // A variable of a formula is drawn with a math italic glyph of the math face; copied or searched, it reads as the letter that was typed.
+        let mappedGlyphs = try Self.mappedGlyphs(from: mapping, readsItalicAsTyped: resource.resourceName == PDFEmbeddedFontCatalog.mathResourceName)
         glyphs.append(contentsOf: mappedGlyphs.map(\.glyph))
         toUnicodeMappings = try Self.mergedMappings(
             existing: toUnicodeMappings,
@@ -27,7 +30,7 @@ struct PDFEmbeddedFontUsage: Equatable {
         )
     }
 
-    private static func mappedGlyphs(from mapping: ShapedTextMapping) throws -> [MappedGlyph] {
+    private static func mappedGlyphs(from mapping: ShapedTextMapping, readsItalicAsTyped: Bool) throws -> [MappedGlyph] {
         var mappedGlyphs: [MappedGlyph] = []
         for cluster in mapping.clusters {
             let unicodeSequences = try toUnicodeSequences(for: cluster)
@@ -40,7 +43,7 @@ struct PDFEmbeddedFontUsage: Equatable {
                 // extraction while the visible glyph still signals missing coverage.
                 let toUnicodeMapping = glyph.glyphID == 0
                     ? nil
-                    : PDFToUnicodeCMap.Mapping(code: glyph.pdfCharacterCode, unicode: unicode)
+                    : PDFToUnicodeCMap.Mapping(code: glyph.pdfCharacterCode, unicode: readsItalicAsTyped ? MathLayout.readingText(ofDrawn: unicode) : unicode)
                 mappedGlyphs.append(
                     MappedGlyph(
                         glyph: TrueTypeGlyphMapper.Glyph(

@@ -1,12 +1,21 @@
 import Foundation
 
-/// Whether the formulas of a document need symbols the base fonts do not have (an integral, an infinity, a Greek letter, a relation, a sum).
-///
-/// With the base fonts such a symbol is spelled out as a word ("int", "infinity", "pi"), so a document with such a formula uses the bundled faces, as it
-/// already does for text outside WinAnsi. A formula made only of letters, digits, fractions, roots and function names keeps the base fonts.
+/// Whether a document holds a formula, and whether one needs symbols the base fonts do not have (an integral, an infinity, a Greek letter, a
+/// relation, a sum). With the bundled faces every formula is drawn with the math face, which has the math italic of a variable; with faces of the
+/// caller's own only a formula that needs a symbol is.
 extension MarkdownDocument {
+    var containsMath: Bool {
+        blocks.contains { $0.containsMath { _ in true } }
+    }
+
     var containsMathNeedingSymbols: Bool {
-        blocks.contains(where: \.containsMathNeedingSymbols)
+        blocks.contains { $0.containsMath(where: \.needsSymbolGlyphs) }
+    }
+}
+
+extension PDFOptions.EmbeddedFonts {
+    func hasSameTextFaces(as other: Self) -> Bool {
+        regular == other.regular && bold == other.bold && italic == other.italic && monospaced == other.monospaced
     }
 }
 
@@ -46,18 +55,19 @@ extension MarkdownMath {
 }
 
 private extension MarkdownBlock {
-    var containsMathNeedingSymbols: Bool {
+    /// Whether the block holds a formula that passes `test`.
+    func containsMath(where test: (MarkdownMath) -> Bool) -> Bool {
         switch self {
         case let .heading(_, content), let .paragraph(content):
-            content.contains(where: \.containsMathNeedingSymbols)
+            content.contains { $0.containsMath(where: test) }
         case let .blockQuote(blocks), let .footnoteDefinition(_, blocks):
-            blocks.contains(where: \.containsMathNeedingSymbols)
+            blocks.contains { $0.containsMath(where: test) }
         case let .unorderedList(items), let .orderedList(_, items):
-            items.contains { $0.blocks.contains(where: \.containsMathNeedingSymbols) }
+            items.contains { $0.blocks.contains { $0.containsMath(where: test) } }
         case let .displayMath(math):
-            math.needsSymbolGlyphs
+            test(math)
         case let .table(table):
-            (table.headers + table.rows.flatMap(\.self)).contains { $0.contains(where: \.containsMathNeedingSymbols) }
+            (table.headers + table.rows.flatMap(\.self)).contains { $0.contains { $0.containsMath(where: test) } }
         case .codeBlock, .html, .thematicBreak, .pageBreak:
             false
         }
@@ -65,14 +75,14 @@ private extension MarkdownBlock {
 }
 
 private extension MarkdownInline {
-    var containsMathNeedingSymbols: Bool {
+    func containsMath(where test: (MarkdownMath) -> Bool) -> Bool {
         switch self {
         case let .inlineMath(math):
-            math.needsSymbolGlyphs
+            test(math)
         case let .emphasis(children), let .strong(children), let .strikethrough(children):
-            children.contains(where: \.containsMathNeedingSymbols)
+            children.contains { $0.containsMath(where: test) }
         case let .link(children, _, _):
-            children.contains(where: \.containsMathNeedingSymbols)
+            children.contains { $0.containsMath(where: test) }
         case .text, .code, .image, .softBreak, .lineBreak, .footnoteReference, .indexMarker:
             false
         }
