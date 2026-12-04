@@ -4,8 +4,8 @@ import Testing
 
 @Suite("Document strings")
 struct DocumentStringsTests {
-    private let name = "Mihaela Mihaljevi\u{0107} Jaki\u{0107}"
-    private let nameAsUTF16 = "<FEFF004D0069006800610065006C00610020004D006900680061006C006A00650076006901070020004A0061006B00690107>"
+    private let name = "Mihaela Mihaljevi\u{0107}"
+    private let nameAsUTF16 = "<FEFF004D0069006800610065006C00610020004D006900680061006C006A0065007600690107>"
 
     // MARK: The default
 
@@ -59,7 +59,7 @@ struct DocumentStringsTests {
 
     @Test("WinAnsi still replaces a character it cannot hold")
     func winAnsiReplacesUnencodableCharacter() {
-        #expect(PDFSyntax.Value.pdfTextString("Jaki\u{0107}", as: .winAnsi).serialized == "(Jaki?)")
+        #expect(PDFSyntax.Value.pdfTextString("Bori\u{0107}", as: .winAnsi).serialized == "(Bori?)")
     }
 
     // MARK: The text string value
@@ -101,7 +101,7 @@ struct DocumentStringsTests {
 
         #expect(
             winAnsi.infoDictionary.serialized()
-                == "<< /Title (Mihaela Mihaljevi? Jaki?) /Author (Mihaela Mihaljevi? Jaki?) /Producer (MarkdownPDF) >>",
+                == "<< /Title (Mihaela Mihaljevi?) /Author (Mihaela Mihaljevi?) /Producer (MarkdownPDF) >>",
         )
         #expect(
             unicode.infoDictionary.serialized()
@@ -127,16 +127,16 @@ struct DocumentStringsTests {
         let winAnsiItem = try #require(winAnsi.first { $0.reference.objectNumber == 11 })
         let unicodeItem = try #require(unicode.first { $0.reference.objectNumber == 11 })
 
-        #expect(winAnsiItem.dictionary.serialized().contains("/Title (Mihaela Mihaljevi? Jaki?)"))
+        #expect(winAnsiItem.dictionary.serialized().contains("/Title (Mihaela Mihaljevi?)"))
         #expect(unicodeItem.dictionary.serialized().contains("/Title \(nameAsUTF16)"))
     }
 
     @Test("Unicode applies to the alternate description of a tagged element")
     func unicodeAlternateDescription() {
-        let attributes = PDFTaggedContent.Attributes(alternateDescription: "Jaki\u{0107}")
+        let attributes = PDFTaggedContent.Attributes(alternateDescription: "Bori\u{0107}")
 
-        #expect(PDFSyntax.Dictionary(attributes.pdfEntries(documentStrings: .winAnsi)).serialized() == "<< /Alt (Jaki?) >>")
-        #expect(PDFSyntax.Dictionary(attributes.pdfEntries(documentStrings: .unicode)).serialized() == "<< /Alt <FEFF004A0061006B00690107> >>")
+        #expect(PDFSyntax.Dictionary(attributes.pdfEntries(documentStrings: .winAnsi)).serialized() == "<< /Alt (Bori?) >>")
+        #expect(PDFSyntax.Dictionary(attributes.pdfEntries(documentStrings: .unicode)).serialized() == "<< /Alt <FEFF0042006F007200690107> >>")
     }
 
     // MARK: A whole render

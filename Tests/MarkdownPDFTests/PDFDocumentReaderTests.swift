@@ -25,7 +25,7 @@ struct PDFDocumentReaderTests {
             "<< /Type /Outlines /First 10 0 R /Last 10 0 R /Count 2 >>",
             "<< /Title (Top) /Parent 9 0 R /First 11 0 R /Last 11 0 R /Count 1 /Dest (top) >>",
             "<< /Title <FEFF010C00610073> /Parent 10 0 R /A << /S /GoTo /D (inner) >> >>",
-            "<< /Title (Report) /Author <FEFF004A0061006B00690107> >>",
+            "<< /Title (Report) /Author <FEFF0042006F007200690107> >>",
         ]
         var text = "%PDF-1.4\n"
         var offsets: [Int] = []
@@ -75,7 +75,7 @@ struct PDFDocumentReaderTests {
         #expect(document.pages[0].runs.first == PDFDocumentReader.TextRun(x: 20, y: 250, width: 5889 * 12 / 1000, fontSize: 12, fontName: "Helvetica", text: "Hello (world) "))
         #expect(document.links == [PDFDocumentReader.Link(x: 20, y: 245, width: 60, height: 17, target: .uri("https://example.com/a"))])
         #expect(document.title == "Report")
-        #expect(document.author == "Jaki\u{107}")
+        #expect(document.author == "Bori\u{107}")
         #expect(document.outline == [
             PDFDocumentReader.OutlineItem(title: "Top", level: 1, destination: "top", pageIndex: nil),
             PDFDocumentReader.OutlineItem(title: "\u{10C}as", level: 2, destination: "inner", pageIndex: nil),

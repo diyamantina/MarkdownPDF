@@ -112,7 +112,7 @@ struct CroatianDiacriticsTests {
     func winAnsiStringsLeaveThePageAlone() throws {
         let document = try Self.read(.winAnsi)
         #expect(document.pages[0].lines == Self.expectedLines)
-        #expect(document.author == "Mihaela Mihaljevi? Jaki?")
-        #expect(document.outline.first?.title == "Mihaela Mihaljevi? Jaki?")
+        #expect(document.author == "Mihaela Mihaljevi?")
+        #expect(document.outline.first?.title == "Mihaela Mihaljevi?")
     }
 }
