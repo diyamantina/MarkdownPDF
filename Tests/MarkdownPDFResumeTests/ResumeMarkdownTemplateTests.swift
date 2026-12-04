@@ -221,12 +221,12 @@ struct ResumeMarkdownTemplateTests {
     @Test("Croatian letters pass through the template untouched")
     func diacriticsPassThrough() {
         let resume = ResumeDocument(
-            basics: ResumeDocument.Basics(name: "Mihaela Mihaljević Jakić", location: "Čakovec, Šibenik, Žminj, Đakovo"),
+            basics: ResumeDocument.Basics(name: "Mihaela Mihaljević", location: "Čakovec, Šibenik, Žminj, Đakovo"),
             summary: ["ć č š ž đ Ć Č Š Ž Đ"],
         )
         for syntax in [ResumeMarkdownTemplate.Options.FieldSyntax.plainText, .markdown] {
             let markdown = ResumeMarkdownTemplate(options: ResumeMarkdownTemplate.Options(fieldSyntax: syntax)).markdown(for: resume)
-            #expect(markdown.contains("# Mihaela Mihaljević Jakić"))
+            #expect(markdown.contains("# Mihaela Mihaljević"))
             #expect(markdown.contains("Čakovec, Šibenik, Žminj, Đakovo"))
             #expect(markdown.contains("ć č š ž đ Ć Č Š Ž Đ"))
         }

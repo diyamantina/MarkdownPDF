@@ -14,8 +14,6 @@ struct FixtureTests {
             "Mihaela",
             "Mihaljevic",
             "Mihaljević",
-            "Jakic",
-            "Jakić",
             "mihaelamj",
             "aleahim",
             "diyamantina",

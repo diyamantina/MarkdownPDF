@@ -9,7 +9,7 @@ import Testing
 /// a file written by hand in `PDFDocumentReaderTests`.
 @Suite("Croatian diacritics survive in the PDF")
 struct CroatianDiacriticsTests {
-    private static let name = "Mihaela Mihaljević Jakić"
+    private static let name = "Mihaela Mihaljević"
     private static let title = "Životopis: \(name)"
     private static let letters = "ć č š ž đ Ć Č Š Ž Đ"
     private static let linkText = "Šibenik i Đakovo: više"

@@ -253,8 +253,8 @@ what it cannot hold, which leaves existing output unchanged:
 ```swift
 import MarkdownPDF
 
-let options = PDFOptions(title: "Životopis", author: "Mihaela Mihaljević Jakić", documentStrings: .unicode)
-let markdown = "# Mihaela Mihaljević Jakić\n\nSenior iOS Architect."
+let options = PDFOptions(title: "Životopis", author: "Mihaela Mihaljević", documentStrings: .unicode)
+let markdown = "# Mihaela Mihaljević\n\nSenior iOS Architect."
 let data = try MarkdownPDFRenderer(options: options).render(markdown: markdown)
 ```
 
