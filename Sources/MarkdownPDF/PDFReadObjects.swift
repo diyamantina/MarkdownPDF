@@ -92,6 +92,12 @@ struct PDFReadObjects {
     /// The object `value` stands for: itself, or the object a reference names. A
     /// reference to an object the file does not hold is null, as the format says.
     func resolve(_ value: PDFReadValue?) throws -> PDFReadValue {
+        try resolve(value, lengths: 0)
+    }
+
+    /// `lengths` counts the stream lengths being looked up: a `/Length` that is a reference is resolved by another
+    /// call, and a file can make that chain endless.
+    private func resolve(_ value: PDFReadValue?, lengths: Int) throws -> PDFReadValue {
         var current = value ?? .null
         var hops = 0
         while case let .reference(number) = current {
@@ -104,7 +110,10 @@ struct PDFReadObjects {
             }
             var scanner = PDFReadScanner(bytes, at: offset)
             current = try scanner.indirectObject { lengthObject in
-                try resolve(.reference(lengthObject)).number.map { Int($0) }
+                guard lengths < 32 else {
+                    throw PDFDocumentReader.ReadError.malformed("the length of object \(number) cannot be reached")
+                }
+                return try resolve(.reference(lengthObject), lengths: lengths + 1).number.map { Int($0) }
             }
         }
         return current

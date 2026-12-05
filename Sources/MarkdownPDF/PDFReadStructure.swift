@@ -11,6 +11,18 @@ enum PDFReadStructure {
         return String(decoding: rest, as: UTF8.self)
     }
 
+    // MARK: Depth
+
+    /// How deep the page tree, the structure tree and the outline may be. Each is walked by recursion, so a file
+    /// without a limit could exhaust the stack, which no caller can catch.
+    static let maximumTreeDepth = 128
+
+    static func checkDepth(_ depth: Int, of tree: String) throws {
+        guard depth <= maximumTreeDepth else {
+            throw PDFDocumentReader.ReadError.malformed("the \(tree) is deeper than \(maximumTreeDepth) levels")
+        }
+    }
+
     // MARK: Output intents
 
     static func outputIntents(of catalog: [String: PDFReadValue], store: PDFReadObjects) throws -> [PDFDocumentReader.OutputIntent] {
@@ -40,13 +52,14 @@ enum PDFReadStructure {
             return []
         }
         var visited = Set<Int>()
-        return try kids(root["K"], store: store, visited: &visited).elements
+        return try kids(root["K"], level: 1, store: store, visited: &visited).elements
     }
 
     /// The kids of a structure node (`/K`): one kid or an array of them, each a
     /// structure element, a marked-content identifier, or a marked-content reference.
     private static func kids(
         _ value: PDFReadValue?,
+        level: Int,
         store: PDFReadObjects,
         visited: inout Set<Int>,
     ) throws -> (elements: [PDFDocumentReader.StructureElement], marks: Int) {
@@ -72,7 +85,8 @@ enum PDFReadStructure {
                 case "OBJR":
                     continue
                 default:
-                    let under = try kids(members["K"], store: store, visited: &visited)
+                    try checkDepth(level, of: "structure tree")
+                    let under = try kids(members["K"], level: level + 1, store: store, visited: &visited)
                     try elements.append(PDFDocumentReader.StructureElement(
                         type: store.resolve(members["S"]).name ?? "",
                         alternateText: store.resolve(members["Alt"]).bytes.map(PDFDocumentReader.textString),
@@ -124,7 +138,7 @@ enum PDFReadStructure {
                 issues.append(Issue(object: nil, message: "the trailer /Root is not a /Catalog"))
             }
             var visited = Set<Int>()
-            _ = try pageCount(under: catalog["Pages"], parent: nil, store: store, visited: &visited, issues: &issues)
+            _ = try pageCount(under: catalog["Pages"], parent: nil, depth: 1, store: store, visited: &visited, issues: &issues)
             _ = try PDFDocumentReader(data: Data(bytes))
         } catch {
             issues.append(Issue(object: nil, message: describe(error)))
@@ -198,10 +212,12 @@ enum PDFReadStructure {
     private static func pageCount(
         under node: PDFReadValue?,
         parent: Int?,
+        depth: Int,
         store: PDFReadObjects,
         visited: inout Set<Int>,
         issues: inout [Issue],
     ) throws -> Int {
+        try checkDepth(depth, of: "page tree")
         guard case let .reference(number)? = node else {
             issues.append(Issue(object: parent, message: "a page tree node is not given by reference"))
             return 0
@@ -217,7 +233,7 @@ enum PDFReadStructure {
         case "Pages":
             var count = 0
             for kid in try store.resolve(dictionary["Kids"]).array ?? [] {
-                count += try pageCount(under: kid, parent: number, store: store, visited: &visited, issues: &issues)
+                count += try pageCount(under: kid, parent: number, depth: depth + 1, store: store, visited: &visited, issues: &issues)
             }
             let declared = try store.resolve(dictionary["Count"]).number.map { Int($0) }
             if declared != count {

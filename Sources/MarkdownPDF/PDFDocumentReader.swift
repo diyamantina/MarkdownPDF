@@ -283,7 +283,7 @@ public struct PDFDocumentReader: Sendable {
         var visited = Set<Int>()
         var pageObjects: [Int] = []
         var fonts = Set<Font>()
-        try Self.collectPages(catalog["Pages"], inherited: [:], store: store, visited: &visited, objects: &pageObjects, fonts: &fonts, into: &pages)
+        try Self.collectPages(catalog["Pages"], depth: 1, inherited: [:], store: store, visited: &visited, objects: &pageObjects, fonts: &fonts, into: &pages)
         self.pages = pages
         self.fonts = fonts.sorted { ($0.name, $0.isEmbedded ? 1 : 0) < ($1.name, $1.isEmbedded ? 1 : 0) }
         let marked = try store.resolve(store.resolve(catalog["MarkInfo"]).dictionary?["Marked"]) == .boolean(true)
@@ -336,6 +336,7 @@ public struct PDFDocumentReader: Sendable {
 
     private static func collectPages(
         _ node: PDFReadValue?,
+        depth: Int,
         inherited: [String: PDFReadValue],
         store: PDFReadObjects,
         visited: inout Set<Int>,
@@ -343,6 +344,7 @@ public struct PDFDocumentReader: Sendable {
         fonts used: inout Set<Font>,
         into pages: inout [Page],
     ) throws {
+        try PDFReadStructure.checkDepth(depth, of: "page tree")
         var objectNumber = 0
         if case let .reference(number)? = node {
             guard visited.insert(number).inserted else {
@@ -359,7 +361,7 @@ public struct PDFDocumentReader: Sendable {
         }
         if dictionary["Type"]?.name == "Pages" {
             for kid in try store.resolve(dictionary["Kids"]).array ?? [] {
-                try collectPages(kid, inherited: inherited, store: store, visited: &visited, objects: &objects, fonts: &used, into: &pages)
+                try collectPages(kid, depth: depth + 1, inherited: inherited, store: store, visited: &visited, objects: &objects, fonts: &used, into: &pages)
             }
             return
         }
@@ -445,6 +447,7 @@ public struct PDFDocumentReader: Sendable {
             guard visited.insert(number).inserted else {
                 throw ReadError.malformed("the outline loops")
             }
+            try PDFReadStructure.checkDepth(level, of: "outline")
             let item = try store.dictionary(next, what: "an outline entry")
             let action = try store.resolve(item["A"]).dictionary ?? [:]
             let destination = item["Dest"] ?? action["D"]

@@ -1,10 +1,17 @@
 ---
 title: The reader walks the page tree and the structure tree without a depth limit
-state: open
+state: closed
 labels: [bug, before-1.0]
 created: 2026-12-05
 updated: 2026-12-05
 ---
+
+## Fixed
+
+The page tree, the structure tree and the outline are refused past 128 levels (`PDFReadStructure.maximumTreeDepth`).
+A stream `/Length` that needs itself, found while checking the other walks, is refused too.
+Proof: `swift test --filter PDFReadTreeDepthTests`, on a thread with a 384 KB stack. Before the fix the run ended the
+process.
 
 ## What happens
 
