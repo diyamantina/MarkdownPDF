@@ -1,4 +1,4 @@
-# The byte baseline: 190 PDFs that must not change when code moves
+# The byte baseline: 210 PDFs that must not change when code moves
 
 ## Why
 
@@ -6,7 +6,7 @@ A move of code (a rename, an extraction into another package) must change no out
 
 ## What it holds
 
-MEASURED (test file `CorpusTests.swift` on the branch that adds it; counts from its run): 38 documents, each written with 5 option sets, 190 PDFs. The documents are the library's examples, the dialect cases, and generated documents that nest quotes and lists up to the parser's limit of 32 levels.
+MEASURED 2026-12-05 (the folders `Tests/MarkdownPDFTests/CorpusTests.swift` reads, counted at `a675236`; the corpus was not rendered for this count): 42 documents, each written with 5 option sets, 210 files. The documents are 18 fixtures, 8 showcase fixtures, 6 documents of the repository and 10 generated documents that nest lists and quotes from 30 to 34 levels, around the parser's limit of 32. The first version held 38 documents and 190 files.
 
 ## How it is made
 
@@ -16,7 +16,7 @@ MEASURED (test file `CorpusTests.swift` on the branch that adds it; counts from 
 
 ## The planted faults
 
-A comparison that cannot fail proves nothing. Two faults are planted and each must turn the comparison red:
+A comparison that cannot fail proves nothing. Two faults are planted and each must turn the comparison red (the counts are of the first corpus, 190 files):
 
 - MEASURED: a soft line break read as a hard one: 120 of 190 files differ.
 - MEASURED: the depth limit of 32 read as 31: 5 of 190 files differ (the generated quote documents at depth 32).

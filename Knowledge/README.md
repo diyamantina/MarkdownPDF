@@ -5,7 +5,7 @@ Every claim carries one of three marks: MEASURED (read in a run, with the test o
 ## Index
 
 - [layout-stack-depth.md](layout-stack-depth.md): why a deeply nested list or quote ended the process, the stack measurement that separates the unfixed layout from the guard, the guard of 16 levels.
-- [corpus-method.md](corpus-method.md): the byte baseline of 190 PDFs, how it is made, and the planted faults that prove it can fail.
+- [corpus-method.md](corpus-method.md): the byte baseline of 210 PDFs, how it is made, and the planted faults that prove it can fail.
 - [extended-markdown-move.md](extended-markdown-move.md): the Markdown reader moved to the package ExtendedMarkdown: what moved and what could not, the corpus and test-identifier oracle, and the rule for later commits of the other package.
 - [chart-parser-move.md](chart-parser-move.md): the chart parser moved to ExtendedMarkdown, the 210-file corpus identical before and after (baseline digest), and the stale-dependency fault met a third time.
 - [formula-structure-plan.md](formula-structure-plan.md): how an inline formula reaches the structure tree today (a formula drawn as text has no element; the box element owns no content), what the free sources say about formulas in tagged PDF, the oracle, the red tests and the plan for issue 90 part 2.
