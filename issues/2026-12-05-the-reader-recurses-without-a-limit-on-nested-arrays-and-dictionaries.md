@@ -1,10 +1,17 @@
 ---
 title: The reader recurses without a limit on nested arrays and dictionaries
-state: open
+state: closed
 labels: [bug, before-1.0]
 created: 2026-12-05
 updated: 2026-12-05
 ---
+
+## Fixed
+
+The reader refuses more than 64 open arrays and dictionaries as malformed (`PDFReadScanner.maximumNestingDepth`).
+Proof: `swift test --filter PDFReadNestingTests`, on a thread with a 384 KB stack. Before the fix the 65 level cases
+read without an error and the 100,000 level case ended the process (signal 10). The page tree and structure tree
+walks are a separate open file.
 
 ## What happens
 

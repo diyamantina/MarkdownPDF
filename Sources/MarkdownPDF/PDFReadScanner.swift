@@ -4,6 +4,11 @@ struct PDFReadScanner {
     let bytes: [UInt8]
     var position: Int
 
+    /// How many arrays and dictionaries may be open at once. Reading one calls ``value(allowReferences:)``
+    /// again, so a file without a limit could exhaust the stack, which no caller can catch.
+    static let maximumNestingDepth = 64
+    private var openContainers = 0
+
     init(_ bytes: [UInt8], at position: Int = 0) {
         self.bytes = bytes
         self.position = position
@@ -76,26 +81,40 @@ struct PDFReadScanner {
             return try .string(literalString())
         case 0x5B:
             position += 1
-            var items: [PDFReadValue] = []
-            while true {
-                skipWhitespace()
-                guard position < bytes.count else {
-                    throw PDFDocumentReader.ReadError.malformed("an array is not closed")
-                }
-                if bytes[position] == 0x5D {
-                    position += 1
-                    return .array(items)
-                }
-                try items.append(value(allowReferences: allowReferences))
-            }
+            return try .array(nested { try $0.arrayBody(allowReferences: allowReferences) })
         case 0x3C:
             if position + 1 < bytes.count, bytes[position + 1] == 0x3C {
                 position += 2
-                return try .dictionary(dictionaryBody(allowReferences: allowReferences))
+                return try .dictionary(nested { try $0.dictionaryBody(allowReferences: allowReferences) })
             }
             return try .string(hexString())
         default:
             return try numberOrKeyword(allowReferences: allowReferences)
+        }
+    }
+
+    /// Reads the body of one more container, or refuses it past the limit.
+    private mutating func nested<Body>(_ body: (inout Self) throws -> Body) throws -> Body {
+        guard openContainers < Self.maximumNestingDepth else {
+            throw PDFDocumentReader.ReadError.malformed("arrays and dictionaries nest deeper than \(Self.maximumNestingDepth) levels")
+        }
+        openContainers += 1
+        defer { openContainers -= 1 }
+        return try body(&self)
+    }
+
+    private mutating func arrayBody(allowReferences: Bool) throws -> [PDFReadValue] {
+        var items: [PDFReadValue] = []
+        while true {
+            skipWhitespace()
+            guard position < bytes.count else {
+                throw PDFDocumentReader.ReadError.malformed("an array is not closed")
+            }
+            if bytes[position] == 0x5D {
+                position += 1
+                return items
+            }
+            try items.append(value(allowReferences: allowReferences))
         }
     }
 

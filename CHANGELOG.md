@@ -17,6 +17,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- The PDF reader refuses a file whose arrays and dictionaries nest deeper than 64 levels, as malformed. It used to
+  recurse without a limit, and a deep enough file ended the process.
 - The math face is read through its full character map, so characters above U+FFFF are found in it.
 
 ### Added
