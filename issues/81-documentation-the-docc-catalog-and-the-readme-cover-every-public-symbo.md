@@ -32,3 +32,7 @@ A check fails on an undocumented public symbol or option, the catalog builds wit
 ### Mihaela, 2026-11-24T13:33:28+01:00
 
 Correction after reading the code on 2026-11-24. The documentation target does not depend on the library target and the workflow builds only that target, so it sees no public symbol: a check that fails on an undocumented public symbol needs the catalogue wired to the library first. README contradictions to fix here: one line says only DejaVu is bundled while another lists three font sets; lines near the top ask for help with colour emoji and cite an old epic; and it claims the same geometry on iOS while another line says iOS support is not claimed. The README has no install section and no package line.
+
+### 2026-12-05
+
+Read at `1713f94`: the README contradictions above are still there. Also, the landing page of the documentation catalogue still says `cd Packages` and `swift run markdownpdf`, and this repository has neither.
