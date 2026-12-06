@@ -23,6 +23,7 @@ on this machine, so the compile proof of the fix for the issue `2026-12-06-the-e
 
 ## Open
 
-Why the playground's own build (the tiledown session) got past this on the same toolchain is not known: UNVERIFIED, asked of that session.
-If the cause is the docc plugin dependency, the way out is a build that does not evaluate it (for example the wasm build from a consumer
-package that does not list it); not decided.
+Why the playground's build got past it: MEASURED, its `Package.resolved` has no docc entry (0) and the engine's has two; as a dependency the engine's plugin
+dependencies are not resolved. A manifest cache warmed by Xcode's compiler made no difference (third run). The gate builds the engine as a dependency of a
+one-target consumer package (`scripts/check-wasm32.sh --build`), and that build passed. Still open: the compiler crash itself (toolchain 6.3.3 with the
+MacOSX27.2 SDK, a report for the toolchain), and a wasm32 build of the engine as the root package.

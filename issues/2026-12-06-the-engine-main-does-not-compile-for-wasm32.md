@@ -26,6 +26,8 @@ number printer is bounded by `Int.max`, and `scripts/check-wasm32.sh` scans the 
 ## Proved and not proved
 
 - Proved natively: the 22 tile tests pass; the literal scan is red on the old code and green on the fix.
-- NOT proved: a wasm32 build of the fix. The build runs into the crash in `2026-12-06-the-wasm32-build-crashes-the-compiler-on-a-dependency-manifest.md`
-  before it reaches any engine source.
+- Proved (MEASURED 2026-12-06): the engine at 2346368 builds for wasm32-unknown-wasip1 with the 6.3.3 toolchain and its wasm SDK, "Build complete! (41.92s)",
+  built AS A DEPENDENCY of a one-target consumer package (`scripts/check-wasm32.sh --build`), the way the playground builds it. NOT proved: the engine
+  as the root package (its docc plugin manifest crashes the compiler, see `2026-12-06-the-wasm32-build-crashes-the-compiler-on-a-dependency-manifest.md`), and
+  any run of wasm code (compile only). This build was not repeated on the old code by this repository; the playground's build of d789f4f showed the old error.
 - NOT checked: every other conversion of a Double to `Int` in the engine, by tool (only reviewed by search; the one found is fixed).

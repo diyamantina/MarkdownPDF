@@ -76,10 +76,18 @@ build() {
     : "${SWIFT:?set SWIFT to the toolchain swift that matches the wasm SDK}"
     : "${WASM_SDK:?set WASM_SDK to the wasm SDK name (swift sdk list)}"
     : "${SCRATCH:?set SCRATCH to a folder on the external disk}"
-    mkdir -p "$SCRATCH"
-    "$SWIFT" build --swift-sdk "$WASM_SDK" -c release \
-        --scratch-path "$SCRATCH/build" --cache-path "$SCRATCH/cache" --security-path "$SCRATCH/security" \
-        --target MarkdownPDF
+    # The engine is built as a dependency of a one-target consumer package, as the playground builds it, and not as the root: as the root,
+    # SwiftPM also evaluates the manifest of its documentation plugin (swift-docc-plugin and swift-docc-symbolkit), and the 6.3.3 compiler
+    # crashes on that host-side manifest on a Mac with the macOS 27.2 SDK (issue 2026-12-06-the-wasm32-build-crashes-the-compiler-on-a-dependency-manifest).
+    # A dependency's own plugin dependencies are not resolved, and what is built for wasm32 is the same engine source.
+    local consumer="$SCRATCH/consumer"
+    rm -rf "$consumer"
+    mkdir -p "$consumer/Sources/Probe"
+    printf '// swift-tools-version: 6.1\nimport PackageDescription\n\nlet package = Package(\n    name: "wasm32-probe",\n    dependencies: [.package(path: "%s")],\n    targets: [.target(name: "Probe", dependencies: [.product(name: "MarkdownPDF", package: "%s")])],\n)\n' \
+        "$ROOT" "$(basename "$ROOT")" > "$consumer/Package.swift"
+    printf 'import MarkdownPDF\n' > "$consumer/Sources/Probe/Probe.swift"
+    (cd "$consumer" && "$SWIFT" build --swift-sdk "$WASM_SDK" -c release \
+        --scratch-path "$SCRATCH/build" --cache-path "$SCRATCH/cache" --security-path "$SCRATCH/security")
 }
 
 case "${1:-}" in
