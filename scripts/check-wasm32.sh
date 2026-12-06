@@ -140,6 +140,20 @@ run() {
             failures=$((failures + 1))
         fi
     done
+    # The browser condition: a page gives the module three file descriptors and NO preopened directory. Foundation's Bundle.main traps there
+    # (the engine does not touch it on WASI since 2026-12-07), so the plain page and a glyph line must render with no --dir at all.
+    printf '# Glyphs\n\nCyrillic: Привет мир. Hebrew: שלום. Emoji: 😀 ✓ →\n' > "$inputs/glyphs.md"
+    for name in "$inputs/plain-page.md" "$inputs/glyphs.md"; do
+        "$WASMKIT" run "$wasm" < "$name" > "$name.nopreopen.pdf" 2> "$name.nopreopen.err" &
+        pid=$!
+        ( sleep 60; kill "$pid" 2>/dev/null ) &
+        if wait "$pid" && [ "$(head -c 5 "$name.nopreopen.pdf")" = "%PDF-" ]; then
+            echo "ok    $(basename "$name") with no preopened directory"
+        else
+            echo "FAIL  $(basename "$name") with no preopened directory: $(head -c 60 "$name.nopreopen.err" | head -1)"
+            failures=$((failures + 1))
+        fi
+    done
     [ "$failures" -eq 0 ] || { echo "check-wasm32 --run: $failures input(s) failed with a stack of $STACK_BYTES bytes" >&2; return 1; }
     echo "check-wasm32 --run: all inputs rendered with a stack of $STACK_BYTES bytes"
 }
