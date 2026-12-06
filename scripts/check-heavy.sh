@@ -13,6 +13,15 @@ unset GIT_DIR GIT_WORK_TREE GIT_INDEX_FILE GIT_PREFIX GIT_COMMON_DIR
 
 bash scripts/check-style.sh
 bash scripts/check-namespacing.sh
+bash scripts/check-wasm32.sh --self-test
+bash scripts/check-wasm32.sh
+# The real wasm32 build runs when the toolchain and the wasm SDK are named (SWIFT, WASM_SDK, SCRATCH; see scripts/check-wasm32.sh); a run without
+# them says so and is not a wasm32 proof.
+if [ -n "${WASM_SDK:-}" ]; then
+    bash scripts/check-wasm32.sh --build
+else
+    echo "check-heavy: WASM_SDK not set, the wasm32 build did not run (the literal scan did)" >&2
+fi
 bash scripts/check-warnings.sh --self-test
 bash scripts/test-test-suites.sh
 swiftformat . --config .swiftformat --lint

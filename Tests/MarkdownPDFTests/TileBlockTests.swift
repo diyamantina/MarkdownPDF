@@ -62,11 +62,23 @@ struct TileBlockTests {
             (1_000_000_000_000, 1_000_000_000_000, 10000, 100, "1000000000000 of 1000000000000 (100%)"),
         ],
     )
-    func arithmetic(value: Int, max: Int, hundredths: Int, percent: Int, text: String) {
+    func arithmetic(value: Int64, max: Int64, hundredths: Int, percent: Int, text: String) {
         let progress = TileBlock.Progress(value: value, max: max, label: nil, status: .running)
         #expect(progress.hundredths == hundredths)
         #expect(progress.percent == percent)
         #expect(progress.numbers == text)
+    }
+
+    /// `Int` is 32 bits on WebAssembly (wasm32), where the largest total, 1_000_000_000_000, does not compile as an `Int`. The counts are `Int64` so
+    /// that a page and its print do not depend on the word size; this fails to compile on the old `Int` code, and the wasm32 build
+    /// (`scripts/check-wasm32.sh --build`) is the proof on the platform itself.
+    @Test("a progress bar's counts are 64 bits on every platform, and its largest total fits no 32-bit Int")
+    func progressCountsAre64Bits() {
+        let progress = TileBlock.Progress(value: 1, max: TileBlock.Progress.largestMax, label: nil, status: .running)
+        #expect(type(of: progress.value) == Int64.self)
+        #expect(type(of: progress.max) == Int64.self)
+        #expect(TileBlock.Progress.largestMax > Int64(Int32.max))
+        #expect(tile("progress", "value: 2147483648\nmax: 4294967296") == .progress(.init(value: 2_147_483_648, max: 4_294_967_296, label: nil, status: .running)))
     }
 
     @Test("every mistake of a progress bar is a refusal", arguments: [

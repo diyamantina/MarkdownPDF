@@ -21,6 +21,8 @@ FAIL=0
 # Always: repo-wide style and namespacing gates.
 bash scripts/check-style.sh || FAIL=1
 bash scripts/check-namespacing.sh || FAIL=1
+bash scripts/check-wasm32.sh --self-test > /dev/null || FAIL=1
+bash scripts/check-wasm32.sh || FAIL=1
 bash scripts/test-test-suites.sh > /dev/null || FAIL=1
 bash scripts/check-warnings.sh --self-test > /dev/null || FAIL=1
 

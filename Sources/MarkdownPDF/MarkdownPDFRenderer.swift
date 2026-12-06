@@ -2833,9 +2833,11 @@ private struct Layout {
         // `Int(value.rounded())` traps once the magnitude exceeds `Int.max` (~9.22e18).
         // Keep the plain-integer form for values that fit; render an integer-valued
         // magnitude too large for `Int` with a compact `%g` instead of trapping. The
-        // 9.2e18 bound stays safely under `Int.max` and covers every realistic count.
+        // 9.2e18 bound stays safely under `Int.max` and covers every realistic count. `Int` is 32 bits on
+        // WebAssembly (wasm32), where `Int.max` is about 2.1e9 and the same trap comes much earlier, so the
+        // bound is the smaller of the two.
         if abs(value.rounded() - value) < 0.0001 {
-            return absValue < 9.2e18 ? "\(Int(value.rounded()))" : String(format: "%g", value)
+            return absValue < min(9.2e18, Double(Int.max)) ?"\(Int(value.rounded()))" : String(format: "%g", value)
         }
         if absValue >= 10 {
             return String(format: "%.1f", value)

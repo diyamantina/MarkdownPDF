@@ -39,22 +39,24 @@ enum TileBlock: Equatable {
     }
 
     struct Progress: Equatable {
-        var value: Int
-        var max: Int
+        /// The counts are 64 bits on every platform: `Int` is 32 bits on WebAssembly (wasm32), where the largest total below does not fit,
+        /// so a page and its print must not depend on the word size of the machine that draws them.
+        var value: Int64
+        var max: Int64
         var label: String?
         var status: Status
 
         /// The largest total, so that `value * 10000` cannot overflow.
-        static let largestMax = 1_000_000_000_000
+        static let largestMax: Int64 = 1_000_000_000_000
 
-        /// The width of the bar in whole hundredths of a percent, rounded down.
+        /// The width of the bar in whole hundredths of a percent, rounded down. At most 10000 for a value not above its max, so it fits `Int` everywhere.
         var hundredths: Int {
-            value * 10000 / max
+            Int(value * 10000 / max)
         }
 
-        /// The percent, rounded down.
+        /// The percent, rounded down. At most 100 for a value not above its max.
         var percent: Int {
-            value * 100 / max
+            Int(value * 100 / max)
         }
 
         /// The count as the page writes it.

@@ -94,12 +94,12 @@ enum TileBlockParser {
         guard let rawValue = values["value"] else {
             throw Refusal("the progress tile needs a value line: a whole number, 0 or more")
         }
-        guard let value = Int(rawValue), value >= 0 else {
+        guard let value = Int64(rawValue), value >= 0 else {
             throw Refusal("the progress tile's value is a whole number, 0 or more, not \(rawValue)")
         }
-        var max = 100
+        var max: Int64 = 100
         if let rawMax = values["max"] {
-            guard let parsed = Int(rawMax), (1 ... TileBlock.Progress.largestMax).contains(parsed) else {
+            guard let parsed = Int64(rawMax), (1 ... TileBlock.Progress.largestMax).contains(parsed) else {
                 throw Refusal("the progress tile's max is a whole number from 1 to \(TileBlock.Progress.largestMax), not \(rawMax)")
             }
             max = parsed
