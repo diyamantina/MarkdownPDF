@@ -2830,14 +2830,15 @@ private struct Layout {
             return "-"
         }
         let absValue = abs(value)
-        // `Int(value.rounded())` traps once the magnitude exceeds `Int.max` (~9.22e18).
+        // `Int64(value.rounded())` traps once the magnitude exceeds `Int64.max` (~9.22e18).
         // Keep the plain-integer form for values that fit; render an integer-valued
-        // magnitude too large for `Int` with a compact `%g` instead of trapping. The
-        // 9.2e18 bound stays safely under `Int.max` and covers every realistic count. `Int` is 32 bits on
-        // WebAssembly (wasm32), where `Int.max` is about 2.1e9 and the same trap comes much earlier, so the
-        // bound is the smaller of the two.
+        // magnitude too large for `Int64` with a compact `%g` instead of trapping. The
+        // 9.2e18 bound stays safely under `Int64.max` and covers every realistic count. The conversion is
+        // `Int64`, not `Int`, because `Int` is 32 bits on WebAssembly (wasm32): with `Int` a label such as
+        // 3000000000 would trap there, and with a bound by `Int.max` it would print as `3e+09` there and as
+        // `3000000000` elsewhere, so the same chart would differ by platform (measured by a run under wasmkit).
         if abs(value.rounded() - value) < 0.0001 {
-            return absValue < min(9.2e18, Double(Int.max)) ?"\(Int(value.rounded()))" : String(format: "%g", value)
+            return absValue < 9.2e18 ? "\(Int64(value.rounded()))" : String(format: "%g", value)
         }
         if absValue >= 10 {
             return String(format: "%.1f", value)
