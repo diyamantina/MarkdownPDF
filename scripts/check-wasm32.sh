@@ -61,7 +61,7 @@ scan_sources() {
 
 self_test() {
     local dir
-    dir=$(mktemp -d "${TMPDIR:-/Volumes/T74/DeveloperExt/scratch/tmp}/check-wasm32.XXXXXX")
+    dir=$(mktemp -d "${TMPDIR:?set TMPDIR to a folder on the external disk}/check-wasm32.XXXXXX")
     trap 'rm -rf "$dir"' RETURN
     printf 'static let largestMax = 1_000_000_000_000\n' > "$dir/red.swift"
     printf 'let big = 2147483648\n' > "$dir/red2.swift"
