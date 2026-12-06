@@ -46,3 +46,28 @@ Marks: MEASURED (a run on the Studio, 2026-12-06, the log named), DOCUMENTED, UN
   `PATH`). MEASURED: that build of branch `fix/wasm32-tile-progress-int` at 2346368 passed, "Build complete! (41.92s)", compiling the
   `MarkdownPDF`, `MathTypeset` and `ExtendedMarkdownCore` modules for `wasm32-unknown-wasip1` (object files 18 MB for the engine module). It is the proof for the
   engine as a dependency, not as the root package, and it compiles only; no wasm test was run (there is no wasm runtime in the gate).
+
+## The wasm stack is 64 KiB unless it is linked larger, and a nested container needs more
+
+- MEASURED (wasmkit 0.1.6, engine 5fecad2, default options): a module linked with the default stack traps ("out of bounds memory access", or
+  "out of bounds table access") on a list inside a list, a quote inside a list, a list inside a quote, and the plain page that holds a nested list; a
+  quote inside a quote hangs (killed after 40 s). Single level lists, quotes, tables, code, links and inline math render. The trap is first seen
+  where corrupted memory is touched (`swift_isUniquelyReferenced` under the line breaker), not in the code that overflows.
+- MEASURED: the linker default is 64 KiB, not 1 MiB (an assumption first written down and found wrong by `check-wasm32.sh --run` passing at 1 MiB).
+  Eight inputs (list in list, quote in list, list in quote, quote in quote, list and quote 16 deep, the plain page, a chart of 3e9 to 5e9):
+  64 KiB fails seven; 256 KiB fails the two 16 deep ones; 1, 2, 4, 8 and 16 MiB pass all eight. Sizes between 256 KiB and 1 MiB were not tried.
+  Depth 16 is the engine's `maximumContainerDepth`; deeper containers are cut by that guard.
+- MEASURED: the frame per nesting level cannot be derived from these runs: 64 KiB fails at nesting 1 to 2 and 256 KiB passes nesting 8 and fails 16, which
+  is not linear. UNVERIFIED mechanism: `Layout.render` is one very large function; each container adds its frame (native stacks are 8 MiB, so it never shows).
+- The fix for a program is a linker flag, `-Xlinker -z -Xlinker stack-size=4194304`, on its own `swift build`: a package cannot set one for its
+  consumers (`unsafeFlags` is refused for dependencies). `scripts/check-wasm32.sh --build` passes it (default 4 MiB, four times the smallest size measured
+  to pass) and `--run` renders the eight inputs under wasmkit. Negative control: `STACK_BYTES=65536` makes seven of the eight fail.
+- MEASURED: a playground module linked with 16 MiB (`mdpdf.wasm`, engine 5fecad2) was byte-identical (cmp 0) to the native build of the same
+  program on 17 inputs, nested ones included. NOT tested: a browser (its JS glue, memory growth for a larger stack).
+- The proper fix is a smaller `Layout.render` frame: issue `2026-12-06-layout-render-needs-a-large-stack-for-nested-containers.md`, open.
+
+## Running under wasmkit: the folder preopened must be an ancestor of the module
+
+- MEASURED: `wasmkit run --dir <folder> module.wasm` traps ("unreachable" in `Foundation.Bundle.main`, called by the engine's bundled font lookup) when
+  `<folder>` is the folder of the module itself or an unrelated one; it runs when `<folder>` is a parent (or higher) of the module's folder. The live
+  July module ran in every setup tried, because it was run from a parent. The runner `wasmrun` of Workbench defaults to the parent.

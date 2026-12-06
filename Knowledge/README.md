@@ -11,7 +11,7 @@ Every claim carries one of three marks: MEASURED (read in a run, with the test o
 - [formula-structure-plan.md](formula-structure-plan.md): how an inline formula reaches the structure tree today (a formula drawn as text has no element; the box element owns no content), what the free sources say about formulas in tagged PDF, the oracle, the red tests and the plan for issue 90 part 2.
 - [pre-push-hook.md](pre-push-hook.md): why a push from a cold worktree failed with "unable to read tree", and the line that cures it.
 - [math-spacing-baseline.md](math-spacing-baseline.md): what the TeX spacing between math atoms (from MathTypeset) changed in the 210-PDF corpus: 5 PDFs, positions only, and the one formula the first version lost.
-- [wasm32-build.md](wasm32-build.md): `Int` is 32 bits on wasm32 (the progress tile's largest total), the compiler crash on a dependency's docc manifest when the engine is the root package, and the consumer-package build that proves wasm32 compiles.
+- [wasm32-build.md](wasm32-build.md): `Int` is 32 bits on wasm32 (the progress tile's largest total), the compiler crash on a dependency's docc manifest when the engine is the root package, and the consumer-package build that proves wasm32 compiles, the 64 KiB default wasm stack that nested lists and quotes overflow (linker flag, measured sizes), and the ancestor folder wasmkit needs preopened.
 - [measured/README.md](measured/README.md): the raw numbers behind the notes.
 - `bold-in-base-fonts.md`: why bold can look letter-spaced with the unembedded base fonts.
 - [math-italic.md](math-italic.md): italic variables: the character map the math face needs, what a copy of a formula gives, which formulas switch the face on.
