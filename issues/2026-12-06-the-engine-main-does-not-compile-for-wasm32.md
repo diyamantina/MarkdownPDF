@@ -23,6 +23,12 @@ On branch `fix/wasm32-tile-progress-int` (commit 2346368, not on main): the prog
 number printer is bounded by `Int.max`, and `scripts/check-wasm32.sh` scans the core for a literal above 2147483647 that is not typed
 (red on the old `TileBlock.swift`, self-tested, in the pre-push hook) and builds for wasm32 with `--build`.
 
+## Correction after a run (2026-12-06)
+
+The first fix of the chart number printer bounded the conversion by `Int.max`. Run under wasmkit it printed `3e+09` where the Mac prints
+`3000000000` (a chart whose axis is above 2^31 differed by platform). The conversion is `Int64` now (commit "fix(chart)"), and the same two pages
+are byte for byte equal between wasm32 and native; see `Knowledge/wasm32-build.md`.
+
 ## Proved and not proved
 
 - Proved natively: the 22 tile tests pass; the literal scan is red on the old code and green on the fix.

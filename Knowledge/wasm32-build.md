@@ -8,8 +8,29 @@ Marks: MEASURED (a run on the Studio, 2026-12-06, the log named), DOCUMENTED, UN
   "integer literal overflows when stored into 'Int'" (seen in the playground build of engine main d789f4f). The counts are `Int64` now
   (`Sources/MarkdownPDF/TileBlock.swift`, test `progressCountsAre64Bits` in `Tests/MarkdownPDFTests/TileBlockTests.swift`).
 - MEASURED: `scripts/check-wasm32.sh` (the literal scan) exits 1 on the old `TileBlock.swift`, naming line 48, and 0 on the fix.
-- UNVERIFIED: every other place a large `Double` is converted to `Int` at run time. One was found and bounded
-  (`formatChartNumber`, `MarkdownPDFRenderer.swift`); the rest is by review of a search, not by a tool.
+- MEASURED: the chart axis printer `formatChartNumber` (`MarkdownPDFRenderer.swift`) converts a whole `Double` to text through `Int64`. A first fix
+  bounded it by `Int.max`: no trap on wasm32, but a label of 3000000000 printed as `3e+09` there and as `3000000000` on the Mac, so the same chart
+  differed by platform. Found only by running the module (below). Test `ChartNumberFormatTests` holds the text; it is green for the old code too on a
+  64-bit machine (`Int` is `Int64` there), so only the run under wasmkit tells them apart.
+- UNVERIFIED: every other place a `Double` or a 32-bit unsigned value is converted to `Int`. The list is in
+  `issues/2026-12-06-numbers-read-from-a-file-are-converted-with-int-and-trap-on-wasm32.md`; found by search, not by a run.
+
+## Running the module: the runner and what it proved
+
+- MEASURED: `wasmkit` (it ships in the Swift 6.3.3 toolchain, `usr/bin/wasmkit`) runs the compiled probe: `wasmkit run --dir <folder> x.wasm < in.md > out.pdf`.
+  Without `--dir` the module traps at start ("Trap: unreachable" inside Foundation's `Bundle.main`, called from `BundledFonts.resourceBundle`):
+  under WASI `Bundle.main` needs one preopened directory. That is a setting of the runner, not of the engine. The probe is a one-target consumer package
+  that reads Markdown on standard input and writes a PDF to standard output.
+- MEASURED (2026-12-06, engine 92194c8, toolchain 6.3.3 for wasm32, Xcode's 6.4.2 for the native build of the same source): a page with a progress tile
+  of 999999999999 of 1000000000000 and a line chart of 3000000000, 4000000000 and 5000000000 (5948 bytes), and a page with a tile of 37 of 120 and a chart of
+  3, 4 and 5 (5314 bytes), each rendered natively and by the wasm module under wasmkit: `cmp` exit 0 for both, the PDFs are byte for byte equal.
+  The native render of each input is equal to itself on a second run (no date or id in the bytes).
+- MEASURED, the negative control: with the original `Int(value.rounded())` restored in a scratch copy of the engine, the big page traps under wasmkit
+  in `formatChartNumber` (exit 1, no output) and the small page is still equal. With the `Int.max` bound the big page differed (5874 against 5948 bytes,
+  first difference at byte 538, the axis labels and the geometry that follows them).
+- NOT proved: pages other than these two; any other feature of the engine under wasm32 (fonts that need the bundled resources, images, the Mermaid and
+  other chart types, the structure tree); the performance; the engine as the root package (the docc plugin manifest crash above).
+- The runner is an interim: a Swift runner of WASI modules in the own tools repository is requested.
 
 ## Building the engine as the root package crashes the 6.3.3 compiler on this Mac
 
