@@ -52,6 +52,27 @@ enum BundledFonts {
     /// fall back to the exact bundle beside a SwiftPM test executable. Loading the
     /// discovered test bundle directly keeps stripped deployments non-fatal.
     private static var resourceBundle: Bundle? {
+        #if os(WASI)
+            wasiResourceBundle
+        #else
+            hostResourceBundle
+        #endif
+    }
+
+    /// On WASI neither `Bundle.main` nor `Bundle.module` may be touched: Foundation's `Bundle.main` traps (`unreachable`) when the host has
+    /// preopened no directory that is an ancestor of the module, and a browser page preopens none at all (MEASURED: the playground page, and
+    /// wasmkit run with `--dir` set to the module's own folder). The resource folder is looked for beside the module, by the absolute path in
+    /// the first argument; a program that is not given one (a browser passes just `mdpdf`) has no bundled fonts, and the engine then keeps the
+    /// base-font path exactly as it does when an installation omits the resources.
+    private static var wasiResourceBundle: Bundle? {
+        guard let executable = CommandLine.arguments.first, executable.hasPrefix("/") else {
+            return nil
+        }
+        let directory = URL(fileURLWithPath: executable).deletingLastPathComponent()
+        return Bundle(url: directory.appendingPathComponent(moduleBundleName, isDirectory: true))
+    }
+
+    private static var hostResourceBundle: Bundle? {
         let mainURL = Bundle.main.bundleURL.appendingPathComponent(
             moduleBundleName,
             isDirectory: true,

@@ -71,3 +71,22 @@ Marks: MEASURED (a run on the Studio, 2026-12-06, the log named), DOCUMENTED, UN
 - MEASURED: `wasmkit run --dir <folder> module.wasm` traps ("unreachable" in `Foundation.Bundle.main`, called by the engine's bundled font lookup) when
   `<folder>` is the folder of the module itself or an unrelated one; it runs when `<folder>` is a parent (or higher) of the module's folder. The live
   July module ran in every setup tried, because it was run from a parent. The runner `wasmrun` of Workbench defaults to the parent.
+
+## On WASI the engine does not touch Bundle.main: a browser page preopens no directory
+
+- MEASURED (Playwright, headless Chromium, the real page `web/index.html` with its own WASI of three file descriptors, no environment and no preopened
+  directory): the module built from engine 5fecad2 traps at start on every document ("engine error: unreachable"), the same function as under
+  wasmkit with `--dir` set to the module's own folder. The July module (engine 0.5.0) renders in the same page. Cause by code reading and by the
+  trace: `BundledFonts.resourceBundle` called `Bundle.main.bundleURL` (and `Bundle.module`), and Foundation's `Bundle.main` traps on WASI unless
+  a directory that is an ancestor of the module is preopened.
+- Fix: `#if os(WASI)` only. The resource folder is looked for beside the module by the absolute path in `CommandLine.arguments[0]`, with
+  `Bundle(url:)`; with no absolute path (a browser passes `mdpdf`) there is none, the bundled DejaVu, Latin Modern Math and Twemoji are not
+  available and the engine takes the path it takes when an installation omits the resources. Native behaviour is unchanged: MEASURED, the native
+  playground PDFs of three documents are byte-identical before and after (cmp 0), and the native suite passes (1062 tests in 133 suites, 10 in 1).
+- MEASURED after the fix: the probe runs under wasmkit with no `--dir`, with an ancestor and with its own folder (exit 0 each), and the playground
+  program (own build, 4 MiB stack) in the real page gives PDFs byte-identical to the native build for the plain page, list in list, quote in quote,
+  a list 16 deep, and a progress tile of 10^12 with a chart of 3e9 to 5e9.
+- What the browser loses: a line with Cyrillic, Hebrew and emoji (`markdownpdf-playground/tests/browser/cases/glyphs.md`) gives a PDF of 218,256
+  bytes in the page against 463,172 natively; the reader finds the same text in both, and the native PDF has one more font, Twemoji (the colour
+  emoji face). So the browser has no colour emoji; how the emoji are drawn instead was NOT looked at (no picture was read). The July module, in the page and
+  natively, refuses this line (`missingGlyph("\u{041F}")`, no PDF), so nothing the July module did is lost.
