@@ -23,6 +23,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- A link's URI action is 7-bit ASCII, as the specification asks: an address with a letter outside ASCII is written with that
+  letter percent-encoded as UTF-8 (`%C3%A9`). It used to be written as one Latin-1 byte, and a letter outside Latin-1 as a
+  question mark. The text on the page is unchanged, an address that is already encoded is not encoded twice, and the 210
+  files of the corpus are byte for byte unchanged.
 - The PDF reader refuses a file whose arrays and dictionaries nest deeper than 64 levels, as malformed. It used to
   recurse without a limit, and a deep enough file ended the process.
 - The PDF reader also refuses a page tree, structure tree or outline deeper than 128 levels, and a stream length that
