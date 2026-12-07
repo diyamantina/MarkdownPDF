@@ -154,6 +154,37 @@ run() {
             failures=$((failures + 1))
         fi
     done
+    # The bundled fonts, found through a real preopened folder. On WASI Bundle(url:) is nil even for a readable resource folder (MEASURED,
+    # Knowledge/wasm32-build.md), so the engine reads MarkdownPDF_MarkdownPDF.resources/Fonts beside the module by URL. The glyph line must come
+    # out with the Twemoji face in it (its name is in the PDF). Control: the same module with the one file Twemoji.ttf removed from its folder
+    # must come out WITHOUT it (the visible fallback is the engine's base path: the colour face is absent from the PDF), so a check that cannot
+    # fail cannot pass here.
+    local release plant="$SCRATCH/font-plant"
+    release=$(dirname "$wasm")
+    if [ -d "$release/MarkdownPDF_MarkdownPDF.resources/Fonts" ]; then
+        "$WASMKIT" run --dir "$SCRATCH" "$wasm" < "$inputs/glyphs.md" > "$inputs/glyphs.fonts.pdf" 2> "$inputs/glyphs.fonts.err" || true
+        if grep -aq 'BaseFont /[A-Z]*+Twemoji' "$inputs/glyphs.fonts.pdf"; then
+            echo "ok    glyphs with the font folder preopened: the Twemoji face is in the PDF"
+        else
+            echo "FAIL  glyphs with the font folder preopened: no Twemoji face in the PDF ($(head -c 60 "$inputs/glyphs.fonts.err" | head -1))"
+            failures=$((failures + 1))
+        fi
+        rm -rf "$plant"
+        mkdir -p "$plant"
+        cp "$wasm" "$plant/Probe.wasm"
+        cp -R "$release/MarkdownPDF_MarkdownPDF.resources" "$plant/MarkdownPDF_MarkdownPDF.resources"
+        rm "$plant/MarkdownPDF_MarkdownPDF.resources/Fonts/Twemoji.ttf"
+        "$WASMKIT" run --dir "$plant" "$plant/Probe.wasm" < "$inputs/glyphs.md" > "$inputs/glyphs.plant.pdf" 2> "$inputs/glyphs.plant.err" || true
+        if [ "$(head -c 5 "$inputs/glyphs.plant.pdf")" = "%PDF-" ] && ! grep -aq 'BaseFont /[A-Z]*+Twemoji' "$inputs/glyphs.plant.pdf"; then
+            echo "ok    glyphs with Twemoji.ttf removed from the folder: a PDF without the Twemoji face (the planted fault is seen)"
+        else
+            echo "FAIL  glyphs with Twemoji.ttf removed from the folder still has the face, or no PDF"
+            failures=$((failures + 1))
+        fi
+    else
+        echo "FAIL  no MarkdownPDF_MarkdownPDF.resources/Fonts beside $wasm: the font check cannot run"
+        failures=$((failures + 1))
+    fi
     [ "$failures" -eq 0 ] || { echo "check-wasm32 --run: $failures input(s) failed with a stack of $STACK_BYTES bytes" >&2; return 1; }
     echo "check-wasm32 --run: all inputs rendered with a stack of $STACK_BYTES bytes"
 }

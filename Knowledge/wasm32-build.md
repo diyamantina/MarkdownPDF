@@ -86,7 +86,28 @@ Marks: MEASURED (a run on the Studio, 2026-12-06, the log named), DOCUMENTED, UN
 - MEASURED after the fix: the probe runs under wasmkit with no `--dir`, with an ancestor and with its own folder (exit 0 each), and the playground
   program (own build, 4 MiB stack) in the real page gives PDFs byte-identical to the native build for the plain page, list in list, quote in quote,
   a list 16 deep, and a progress tile of 10^12 with a chart of 3e9 to 5e9.
-- What the browser loses: a line with Cyrillic, Hebrew and emoji (`markdownpdf-playground/tests/browser/cases/glyphs.md`) gives a PDF of 218,256
-  bytes in the page against 463,172 natively; the reader finds the same text in both, and the native PDF has one more font, Twemoji (the colour
-  emoji face). So the browser has no colour emoji; how the emoji are drawn instead was NOT looked at (no picture was read). The July module, in the page and
-  natively, refuses this line (`missingGlyph("\u{041F}")`, no PDF), so nothing the July module did is lost.
+- What the browser lost with that fix: a line with Cyrillic, Hebrew and emoji (`markdownpdf-playground/tests/browser/cases/glyphs.md`) gives a PDF
+  of 218,256 bytes in the page against 463,172 natively; the reader finds the same text in both, and the native PDF has one more font, Twemoji (the
+  colour emoji face). How the emoji were drawn instead was NOT looked at (no picture was read). The July module, in the page and natively,
+  refuses this line (`missingGlyph("\u{041F}")`, no PDF). The loss was a silent fallback that no test compared against the native build:
+  corrected by the next section.
+
+## On WASI `Bundle(url:)` is nil for a readable resource folder: the fonts are read by URL
+
+- MEASURED (a wasm32 probe under wasmkit with `--dir` set to a real folder holding the module and `MarkdownPDF_MarkdownPDF.resources/Fonts` with the six
+  font files; `argv[0]` absolute): `FileManager.fileExists` on the resource folder is true, `contentsOfDirectory` lists `Fonts` and the six files,
+  `Data(contentsOf:)` reads `DejaVuSans.ttf` (757,076 bytes), and `Bundle(url:)` of the same folder is nil. The engine's first WASI lookup used
+  `Bundle(url:)`, so it never had a bundle and drew every document without the bundled fonts, with no error.
+- Probe source (Foundation only, run as `wasmkit run --dir <folder> <folder>/Probe.wasm`): print `CommandLine.arguments`; take
+  `URL(fileURLWithPath: arguments[0]).deletingLastPathComponent()` plus `MarkdownPDF_MarkdownPDF.resources`; print `FileManager.default.fileExists`,
+  `contentsOfDirectory` of the folder and of its `Fonts`, `Data(contentsOf: Fonts/DejaVuSans.ttf).count` and whether `Bundle(url: folder)` is nil.
+- Fix (`Sources/MarkdownPDF/BundledFonts.swift`, `BundledFonts.Location.swift`): on WASI the font files are read from `<module folder>/MarkdownPDF_MarkdownPDF.resources/Fonts`
+  by URL (`Location.folder`); every other platform keeps the bundle path (`Location.bundle`). MEASURED: the native playground PDFs of eight documents
+  (plain, nested list, nested quote, 16 deep list, tile and chart above 2^31, the glyph line, Cyrillic/Hebrew/math without emoji, emoji) are byte-identical before and
+  after (cmp 0); the wasm32 module of the same program run under wasmkit with the real folder gives PDFs byte-identical to the native build for the three font
+  documents (463,172, 1,171,100 and 493,370 bytes).
+- A missing font is not silent in the test: `scripts/check-wasm32.sh --run` checks that the glyph line comes out with the Twemoji face (its name is in
+  the PDF) and, as the control, that the same module with only `Twemoji.ttf` removed from its folder comes out without it; the old module (engine 101b931) gives
+  no Twemoji face with the folder present (negative control: 0 matches against 2). The visible fallback of the engine for an absent font file is its base-font path
+  (the colour face is simply not in the PDF), as for any installation that omits the resources; a host that wants to say so (the playground page does, in its
+  status line) must check what it supplied. The pure lookup is tested on the host (`BundledFontsLocationTests`).

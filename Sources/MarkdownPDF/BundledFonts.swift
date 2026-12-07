@@ -51,25 +51,32 @@ enum BundledFonts {
     /// bundle is absent. Use it only after proving its preferred path exists, then
     /// fall back to the exact bundle beside a SwiftPM test executable. Loading the
     /// discovered test bundle directly keeps stripped deployments non-fatal.
-    private static var resourceBundle: Bundle? {
+    private static var resourceBundle: Location? {
         #if os(WASI)
-            wasiResourceBundle
+            wasiFontFolder
         #else
-            hostResourceBundle
+            hostResourceBundle.map(Location.bundle)
         #endif
     }
 
     /// On WASI neither `Bundle.main` nor `Bundle.module` may be touched: Foundation's `Bundle.main` traps (`unreachable`) when the host has
-    /// preopened no directory that is an ancestor of the module, and a browser page preopens none at all (MEASURED: the playground page, and
-    /// wasmkit run with `--dir` set to the module's own folder). The resource folder is looked for beside the module, by the absolute path in
-    /// the first argument; a program that is not given one (a browser passes just `mdpdf`) has no bundled fonts, and the engine then keeps the
-    /// base-font path exactly as it does when an installation omits the resources.
-    private static var wasiResourceBundle: Bundle? {
+    /// preopened no directory that is an ancestor of the module, and a browser page preopens none unless it is given one (MEASURED: the
+    /// playground page, and wasmkit run with `--dir` set to the module's own folder). `Bundle(url:)` of the resource folder is nil there as
+    /// well (see `Location`), so the `Fonts` folder is looked for beside the module, by the absolute path in the first argument, and read by
+    /// URL. A program that is not given an absolute path (a browser passes just `mdpdf`), or whose host provides no such folder, has no
+    /// bundled fonts, and the engine then keeps the base-font path exactly as it does when an installation omits the resources.
+    private static var wasiFontFolder: Location? {
         guard let executable = CommandLine.arguments.first, executable.hasPrefix("/") else {
             return nil
         }
-        let directory = URL(fileURLWithPath: executable).deletingLastPathComponent()
-        return Bundle(url: directory.appendingPathComponent(moduleBundleName, isDirectory: true))
+        let fonts = URL(fileURLWithPath: executable).deletingLastPathComponent()
+            .appendingPathComponent(moduleBundleName, isDirectory: true)
+            .appendingPathComponent("Fonts", isDirectory: true)
+        var isDirectory: ObjCBool = false
+        guard FileManager.default.fileExists(atPath: fonts.path, isDirectory: &isDirectory), isDirectory.boolValue else {
+            return nil
+        }
+        return .folder(fonts)
     }
 
     private static var hostResourceBundle: Bundle? {
@@ -122,13 +129,9 @@ enum BundledFonts {
     private static func source(
         named name: String,
         extension fileExtension: String = "ttf",
-        in bundle: Bundle,
+        in bundle: Location,
     ) throws -> PDFOptions.EmbeddedFontSource {
-        guard let url = bundle.url(
-            forResource: name,
-            withExtension: fileExtension,
-            subdirectory: "Fonts",
-        ) else {
+        guard let url = bundle.url(forResource: name, withExtension: fileExtension) else {
             throw BundledFontError.missingResource
         }
         return try PDFOptions.EmbeddedFontSource(
