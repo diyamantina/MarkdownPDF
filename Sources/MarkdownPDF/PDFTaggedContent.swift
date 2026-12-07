@@ -59,9 +59,23 @@ struct PDFTaggedContent {
         }
     }
 
+    /// A link annotation of a page, named by the page and its place in the page's annotations (ISO 32000-1, 14.7.4.3).
+    struct AnnotationRef: Hashable {
+        var pageIndex: Int
+        var index: Int
+    }
+
+    /// The structure element that holds an annotation, under the key the annotation carries as `/StructParent`.
+    struct AnnotationOwner: Equatable {
+        var key: Int
+        var elementID: Int
+    }
+
     enum Kid: Equatable {
         case element(Int)
         case mark(Mark)
+        /// An object reference (`/Type /OBJR`) to an annotation of a page.
+        case annotation(AnnotationRef)
     }
 
     enum Role: String, Equatable {
@@ -88,6 +102,7 @@ struct PDFTaggedContent {
         case tableOfContents = "TOC"
         case tableOfContentsItem = "TOCI"
         case index = "Index"
+        case link = "Link"
 
         static func heading(level: Int) -> Role {
             switch level {
@@ -120,6 +135,12 @@ struct PDFTaggedContent {
     var language: String
     var elements: [Element]
     var marksByPage: [Int: [Mark]]
+    /// The first key of the parent tree that is not a page's: the keys of the annotations follow the pages' (ISO 32000-1, 14.7.4.4).
+    var annotationKeyBase = 0
+    /// The `/StructParent` of each annotation held by an object reference.
+    var annotationKeys: [AnnotationRef: Int] = [:]
+    /// The same, in key order, with the element that holds the annotation: the entries of the parent tree.
+    var annotationOwners: [AnnotationOwner] = []
 
     var documentElementID: Int {
         0

@@ -52,13 +52,36 @@ struct PDFTaggedContentBuilder {
         return (role: elements[elementID].role, mcid: mcid)
     }
 
-    func build(language: String) -> PDFTaggedContent {
-        PDFTaggedContent(
+    /// Adds an object reference to a link annotation as the next kid of the element on top of the stack.
+    mutating func addAnnotation(_ annotation: PDFTaggedContent.AnnotationRef) {
+        guard let elementID = elementStack.last, elementID != 0 else {
+            return
+        }
+        elements[elementID].kids.append(.annotation(annotation))
+    }
+
+    /// `pageCount` is the number of pages of the document: the keys of the annotations in the parent tree start after the pages' keys.
+    func build(language: String, pageCount: Int) -> PDFTaggedContent {
+        let marks = marksByPage.mapValues { marks in
+            marks.sorted { $0.mcid < $1.mcid }
+        }
+        let base = max(pageCount, (marks.keys.max() ?? -1) + 1)
+        var keys: [PDFTaggedContent.AnnotationRef: Int] = [:]
+        var owners: [PDFTaggedContent.AnnotationOwner] = []
+        for element in elements {
+            for case let .annotation(annotation) in element.kids {
+                let key = base + owners.count
+                keys[annotation] = key
+                owners.append(PDFTaggedContent.AnnotationOwner(key: key, elementID: element.id))
+            }
+        }
+        return PDFTaggedContent(
             language: language,
             elements: elements,
-            marksByPage: marksByPage.mapValues { marks in
-                marks.sorted { $0.mcid < $1.mcid }
-            },
+            marksByPage: marks,
+            annotationKeyBase: base,
+            annotationKeys: keys,
+            annotationOwners: owners,
         )
     }
 }

@@ -860,7 +860,7 @@ private struct Layout {
             subject: options.subject,
             keywords: options.keywords,
             streamCompression: options.streamCompression,
-            taggedContent: taggedContentBuilder?.build(language: options.taggedPDF.language),
+            taggedContent: taggedContentBuilder?.build(language: options.taggedPDF.language, pageCount: pages.count),
             conformance: options.conformance,
             documentStrings: options.documentStrings,
         ).data()
@@ -4827,7 +4827,7 @@ private struct Layout {
         }
         markBlockQuoteContentDrawn()
 
-        let marked = beginMarkedContentForCurrentElement()
+        var marked = beginMarkedContentForCurrentElement()
         defer { endMarkedContentIfNeeded(marked) }
 
         if applyBidi, let bidiLine = try bidiLine(from: runs, x: x, maxWidth: maxWidth) {
@@ -4837,8 +4837,39 @@ private struct Layout {
             return
         }
 
+        // In a tagged document the runs of one link are a `Link` structure element of their own, inside the block: the line's marked
+        // content is split at the link's edges (ISO 32000-1, 14.8.4.4.2). `lineIsTagged` is false for an untagged document and
+        // wherever the line is already inside other marked content; nothing is split then.
+        let lineIsTagged = marked
+        var openLink: (element: Int?, destination: String, marked: Bool, firstAnnotation: Int)?
+        defer {
+            if let link = openLink {
+                endLinkElement(link)
+            }
+        }
+
         var cursor = x
         for run in runs {
+            var destination: String?
+            if lineIsTagged, run.inlineMathBox == nil, !run.text.isEmpty, let address = run.linkDestination, !address.isEmpty {
+                destination = address
+            }
+            if let link = openLink, link.destination != destination {
+                endLinkElement(link)
+                openLink = nil
+            }
+            if lineIsTagged {
+                if let destination {
+                    if openLink == nil {
+                        endMarkedContentIfNeeded(marked)
+                        marked = false
+                        let element = beginStructureElement(.link)
+                        openLink = (element, destination, beginMarkedContentForCurrentElement(), currentPage.linkAnnotations.count)
+                    }
+                } else if !marked {
+                    marked = beginMarkedContentForCurrentElement()
+                }
+            }
             if let destination = run.namedDestination {
                 addNamedDestination(destination, x: cursor, y: y + run.baselineOffset + run.size)
             }
@@ -4865,6 +4896,17 @@ private struct Layout {
             )
             cursor += try textWidth(run)
         }
+    }
+
+    /// Ends a `Link` element: its marked content, then one annotation over the link's runs on this line as its single object
+    /// reference (ISO 32000-1, 14.8.4.4.2), then the element.
+    private mutating func endLinkElement(_ link: (element: Int?, destination: String, marked: Bool, firstAnnotation: Int)) {
+        endMarkedContentIfNeeded(link.marked)
+        if let index = currentPage.mergeLinkAnnotations(from: link.firstAnnotation), var builder = taggedContentBuilder {
+            builder.addAnnotation(PDFTaggedContent.AnnotationRef(pageIndex: currentPageIndex, index: index))
+            taggedContentBuilder = builder
+        }
+        endStructureElement(link.element)
     }
 
     private func bidiLine(

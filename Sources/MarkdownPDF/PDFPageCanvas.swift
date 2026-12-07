@@ -8,6 +8,31 @@ final class PDFPageCanvas {
 
     private var contentStream = PDFContentStream()
     private(set) var linkAnnotations: [PDFLinkAnnotation] = []
+
+    /// Replaces the annotations from `first` on, which belong to one link on one line, by a single annotation over their union
+    /// (ISO 32000-1, 14.8.4.4.2: a `Link` element holds one object reference). Returns the index of that annotation, or nil when
+    /// there is none. The target is the first annotation's; the runs of one link share it.
+    @discardableResult
+    func mergeLinkAnnotations(from first: Int) -> Int? {
+        guard first < linkAnnotations.count else {
+            return nil
+        }
+        var merged = linkAnnotations[first]
+        for annotation in linkAnnotations[(first + 1)...] {
+            let minX = min(merged.x, annotation.x)
+            let minY = min(merged.y, annotation.y)
+            let maxX = max(merged.x + merged.width, annotation.x + annotation.width)
+            let maxY = max(merged.y + merged.height, annotation.y + annotation.height)
+            merged.x = minX
+            merged.y = minY
+            merged.width = maxX - minX
+            merged.height = maxY - minY
+        }
+        linkAnnotations.removeSubrange(first...)
+        linkAnnotations.append(merged)
+        return first
+    }
+
     private(set) var headingDestinations: [PDFHeadingDestination] = []
     private(set) var namedDestinations: [PDFHeadingDestination] = []
     private(set) var resourceUsage = PDFPageResourceUsage()

@@ -65,6 +65,18 @@ public struct PDFDocumentReader: Sendable {
         public var width: Double
         public var height: Double
         public var target: LinkTarget
+        /// The annotation's `/StructParent`, the key of its entry in the parent tree, or nil when it has none.
+        public var structParent: Int?
+    }
+
+    /// The annotation an object reference (`/Type /OBJR`) of a structure element points to (ISO 32000-1, 14.7.4.3).
+    public struct AnnotationReference: Equatable, Sendable {
+        /// The annotation's `/Subtype`, such as `Link`.
+        public var subtype: String
+        /// Where it leads, when it is a link with an address or a destination.
+        public var target: LinkTarget?
+        /// The annotation's `/StructParent`, or nil when it has none.
+        public var structParent: Int?
     }
 
     /// One page, in reading order of the content stream.
@@ -164,6 +176,8 @@ public struct PDFDocumentReader: Sendable {
         public var alternateText: String?
         /// How many pieces of marked page content the element holds directly.
         public var markedContentCount: Int
+        /// The annotations the element holds by object reference, in order.
+        public var annotations: [AnnotationReference] = []
         public var children: [StructureElement]
 
         /// The element and everything under it, parents before children.
@@ -410,27 +424,31 @@ public struct PDFDocumentReader: Sendable {
                 continue
             }
             let rect = try (store.resolve(dictionary["Rect"]).array ?? []).map { try store.resolve($0).number ?? 0 }
-            guard rect.count == 4 else {
+            guard rect.count == 4, let target = try linkTarget(of: dictionary, store: store) else {
                 continue
             }
-            let action = try store.resolve(dictionary["A"]).dictionary ?? [:]
-            let target: LinkTarget
-            if let uri = try store.resolve(action["URI"]).bytes {
-                target = .uri(textString(uri))
-            } else if let name = try destinationName(dictionary["Dest"] ?? action["D"], store: store) {
-                target = .destination(name)
-            } else {
-                continue
-            }
-            links.append(Link(
+            try links.append(Link(
                 x: min(rect[0], rect[2]),
                 y: min(rect[1], rect[3]),
                 width: abs(rect[2] - rect[0]),
                 height: abs(rect[3] - rect[1]),
                 target: target,
+                structParent: store.resolve(dictionary["StructParent"]).number.map { Int($0) },
             ))
         }
         return links
+    }
+
+    /// Where a link annotation leads: its URI action, or its destination.
+    static func linkTarget(of annotation: [String: PDFReadValue], store: PDFReadObjects) throws -> LinkTarget? {
+        let action = try store.resolve(annotation["A"]).dictionary ?? [:]
+        if let uri = try store.resolve(action["URI"]).bytes {
+            return .uri(textString(uri))
+        }
+        if let name = try destinationName(annotation["Dest"] ?? action["D"], store: store) {
+            return .destination(name)
+        }
+        return nil
     }
 
     private static func destinationName(_ value: PDFReadValue?, store: PDFReadObjects) throws -> String? {

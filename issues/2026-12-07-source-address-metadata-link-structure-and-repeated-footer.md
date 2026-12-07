@@ -18,7 +18,12 @@ TileDownHQ/tile-down: each article PDF should link back to its source post). Rea
    corpus of 210 files is byte for byte unchanged. Known and not done: a control character that XML 1.0 forbids (for example U+0001) in any
    of these texts, or in the title and author, is written into the XMP packet as it is, which makes the packet invalid XML; the Info entry is fine.
 2. No `Link` structure element: the roles of `PDFTaggedContent.Role` have none, and no object reference ties the annotation to the tree, so a tagged
-   PDF has links that a screen reader does not list as links (PDF/UA gap). Status: not done.
+   PDF has links that a screen reader does not list as links (PDF/UA gap). Status: done for a link on one line, in the branch `link-structure`
+   (not on main until its hash is granted): a `Link` element inside the block, its marked content split out of the line's, one object
+   reference to one annotation per link and line, the annotation's `/StructParent` and the parent tree entry (ISO 32000-1, 14.7.4.3, 14.7.4.4,
+   14.8.4.4.2). NOT done: a link that wraps onto another line is one `Link` element per line, where the standard asks for one element, one
+   object reference and a `QuadPoints` annotation over the whole span (issue `2026-12-07-link-wrapped-over-lines-is-one-element-per-line`);
+   the PDF/UA-1 clause on links was not read (not obtained), so nothing is claimed about it.
 3. No repeated header or footer text (a line with a link on every page, marked as an artifact like the page numbers). Status: not done.
 
 ## Done means

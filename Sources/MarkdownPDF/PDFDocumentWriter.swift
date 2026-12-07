@@ -79,12 +79,19 @@ struct PDFDocumentWriter {
             page.headingDestinations.map(\.name) + page.namedDestinations.map(\.name)
         })
         var pageRefs: [PDFSyntax.Reference] = []
+        var pageAnnotationRefs: [[PDFSyntax.Reference]] = []
         for page in pages {
             let contentData = Data(page.commands.utf8)
             let contentRef = builder.addPageContentStream(contentData)
-            let annotationRefs = page.linkAnnotations.map {
-                builder.addLinkAnnotation($0, knownDestinations: knownDestinationNames)
+            let pageIndex = pageRefs.count
+            let annotationRefs = page.linkAnnotations.enumerated().map { index, annotation in
+                builder.addLinkAnnotation(
+                    annotation,
+                    knownDestinations: knownDestinationNames,
+                    structParent: taggedContent?.annotationKeys[PDFTaggedContent.AnnotationRef(pageIndex: pageIndex, index: index)],
+                )
             }
+            pageAnnotationRefs.append(annotationRefs)
 
             let pageRef = builder.addDictionary(
                 PDFPageDictionary(
@@ -141,7 +148,12 @@ struct PDFDocumentWriter {
             )
             : nil
         let taggedRefs = taggedContent.map {
-            builder.addTaggedContent($0, pageReferences: pageRefs, documentStrings: documentStrings)
+            builder.addTaggedContent(
+                $0,
+                pageReferences: pageRefs,
+                annotationReferences: pageAnnotationRefs,
+                documentStrings: documentStrings,
+            )
         }
 
         builder.set(
@@ -480,6 +492,7 @@ struct PDFDocumentWriter {
         mutating func addTaggedContent(
             _ taggedContent: PDFTaggedContent,
             pageReferences: [PDFSyntax.Reference],
+            annotationReferences: [[PDFSyntax.Reference]],
             documentStrings: PDFOptions.DocumentStrings,
         ) -> (structTreeRoot: PDFSyntax.Reference, parentTree: PDFSyntax.Reference) {
             let structTreeRoot = reserve()
@@ -491,6 +504,7 @@ struct PDFDocumentWriter {
                 parentTree: parentTree,
                 elementReferences: elementReferences,
                 pageReferences: pageReferences,
+                annotationReferences: annotationReferences,
                 documentStrings: documentStrings,
             )
 
@@ -527,6 +541,7 @@ struct PDFDocumentWriter {
         mutating func addLinkAnnotation(
             _ annotation: PDFLinkAnnotation,
             knownDestinations: Set<String>,
+            structParent: Int? = nil,
         ) -> PDFSyntax.Reference {
             let minX = annotation.x
             let minY = annotation.y
@@ -562,6 +577,9 @@ struct PDFDocumentWriter {
                 } else {
                     entries.append(uriAction(fallbackURI))
                 }
+            }
+            if let structParent {
+                entries.append(.init("StructParent", .int(structParent)))
             }
 
             return addDictionary(

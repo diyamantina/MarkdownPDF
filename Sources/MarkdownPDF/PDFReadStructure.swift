@@ -62,9 +62,10 @@ enum PDFReadStructure {
         level: Int,
         store: PDFReadObjects,
         visited: inout Set<Int>,
-    ) throws -> (elements: [PDFDocumentReader.StructureElement], marks: Int) {
+    ) throws -> (elements: [PDFDocumentReader.StructureElement], marks: Int, annotations: [PDFDocumentReader.AnnotationReference]) {
         var elements: [PDFDocumentReader.StructureElement] = []
         var marks = 0
+        var annotations: [PDFDocumentReader.AnnotationReference] = []
         let direct = value ?? .null
         let list: [PDFReadValue] = if case let .array(items) = try store.resolve(direct) {
             items
@@ -83,22 +84,54 @@ enum PDFReadStructure {
                 case "MCR":
                     marks += 1
                 case "OBJR":
-                    continue
+                    if let reference = try annotationReference(members["Obj"], store: store) {
+                        annotations.append(reference)
+                    }
                 default:
                     try checkDepth(level, of: "structure tree")
                     let under = try kids(members["K"], level: level + 1, store: store, visited: &visited)
-                    try elements.append(PDFDocumentReader.StructureElement(
-                        type: store.resolve(members["S"]).name ?? "",
-                        alternateText: store.resolve(members["Alt"]).bytes.map(PDFDocumentReader.textString),
-                        markedContentCount: under.marks,
-                        children: under.elements,
-                    ))
+                    try elements.append(element(members, under: under, store: store))
                 }
             default:
                 continue
             }
         }
-        return (elements, marks)
+        return (elements, marks, annotations)
+    }
+
+    // The two helpers below are kept out of `kids` on purpose: `kids` calls itself once for each level of the tree, and every local it
+    // holds is paid for at every level of the stack. A test thread has a small stack, and a debug build a large frame: the version that
+    // built both values inline overflowed it on a deep tree (MEASURED: a stack guard fault in `kids`, in the full test run).
+
+    /// An object reference (ISO 32000-1, 14.7.4.3): the annotation it points to, when it is one.
+    @inline(never)
+    private static func annotationReference(
+        _ object: PDFReadValue?,
+        store: PDFReadObjects,
+    ) throws -> PDFDocumentReader.AnnotationReference? {
+        guard let annotation = try store.resolve(object).dictionary else {
+            return nil
+        }
+        return try PDFDocumentReader.AnnotationReference(
+            subtype: store.resolve(annotation["Subtype"]).name ?? "",
+            target: PDFDocumentReader.linkTarget(of: annotation, store: store),
+            structParent: store.resolve(annotation["StructParent"]).number.map { Int($0) },
+        )
+    }
+
+    @inline(never)
+    private static func element(
+        _ members: [String: PDFReadValue],
+        under: (elements: [PDFDocumentReader.StructureElement], marks: Int, annotations: [PDFDocumentReader.AnnotationReference]),
+        store: PDFReadObjects,
+    ) throws -> PDFDocumentReader.StructureElement {
+        try PDFDocumentReader.StructureElement(
+            type: store.resolve(members["S"]).name ?? "",
+            alternateText: store.resolve(members["Alt"]).bytes.map(PDFDocumentReader.textString),
+            markedContentCount: under.marks,
+            annotations: under.annotations,
+            children: under.elements,
+        )
     }
 
     // MARK: Soundness
