@@ -34,6 +34,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   brackets (CommonMark 0.31.2, section 6.3). It used to end at the first `)`, keep the backslashes and keep the brackets. The Markdown
   reader is the package ExtendedMarkdown (revision 7128d76 or later); addresses it did not accept before are read as before. The 210 files
   of the corpus are byte for byte unchanged.
+- An autolink (`<https://...>`) on a line of its own, at the start of a paragraph, in a list item or in a quote, is a link. It used to be read
+  as an HTML block and drawn as raw text, brackets included, with no link annotation. An HTML block now starts by the seven start conditions
+  of CommonMark 0.31.2, section 4.6 (ExtendedMarkdown, the revision that holds `Block.HTMLStart`). The 210 files of the corpus are byte for
+  byte unchanged.
 - A link's URI action is 7-bit ASCII, as the specification asks: an address with a letter outside ASCII is written with that
   letter percent-encoded as UTF-8 (`%C3%A9`). It used to be written as one Latin-1 byte, and a letter outside Latin-1 as a
   question mark. The text on the page is unchanged, an address that is already encoded is not encoded twice, and the 210
