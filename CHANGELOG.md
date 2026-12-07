@@ -32,6 +32,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   letter percent-encoded as UTF-8 (`%C3%A9`). It used to be written as one Latin-1 byte, and a letter outside Latin-1 as a
   question mark. The text on the page is unchanged, an address that is already encoded is not encoded twice, and the 210
   files of the corpus are byte for byte unchanged.
+- The XMP packet is well formed XML whatever the texts hold: a character XML 1.0 does not allow (a control such as U+0001, or
+  U+FFFE and U+FFFF) in the title, author, subject, keywords or source address is left out of the packet. It used to be written as
+  it was, which made the packet invalid. The Info dictionary reads such a character back as a question mark; that is not changed.
+  The 210 files of the corpus are byte for byte unchanged.
 - The PDF reader refuses a file whose arrays and dictionaries nest deeper than 64 levels, as malformed. It used to
   recurse without a limit, and a deep enough file ended the process.
 - The PDF reader also refuses a page tree, structure tree or outline deeper than 128 levels, and a stream length that

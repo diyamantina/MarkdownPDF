@@ -149,13 +149,28 @@ struct PDFDocumentMetadata {
     """
 }
 
+private extension Unicode.Scalar {
+    var isXMLCharacter: Bool {
+        switch value {
+        case 0x9, 0xA, 0xD, 0x20 ... 0xD7FF, 0xE000 ... 0xFFFD, 0x10000 ... 0x10FFFF:
+            true
+        default:
+            false
+        }
+    }
+}
+
 private extension String {
     var emptyAsNil: String? {
         isEmpty ? nil : self
     }
 
+    /// The text as XML 1.0 character data: the characters XML does not allow are left out (not even a character reference can carry
+    /// them), and the five markup characters are escaped. The allowed set is the `Char` production of XML 1.0, fifth edition, 2.2:
+    /// U+0009, U+000A, U+000D, U+0020 to U+D7FF, U+E000 to U+FFFD, U+10000 to U+10FFFF.
     var xmlEscaped: String {
-        replacingOccurrences(of: "&", with: "&amp;")
+        String(String.UnicodeScalarView(unicodeScalars.filter(\.isXMLCharacter)))
+            .replacingOccurrences(of: "&", with: "&amp;")
             .replacingOccurrences(of: "<", with: "&lt;")
             .replacingOccurrences(of: ">", with: "&gt;")
             .replacingOccurrences(of: "\"", with: "&quot;")

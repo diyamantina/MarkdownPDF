@@ -16,7 +16,10 @@ TileDownHQ/tile-down: each article PDF should link back to its source post). Rea
    Status: done in the branch `feat-source-url` (not on main until its hash is granted): `PDFOptions.sourceURL`, `subject`, `keywords`, written
    to Info (`/Source`, `/Subject`, `/Keywords`) and XMP (`dc:source`, `dc:description`, `pdf:Keywords`), read back by `PDFDocumentReader`; the
    corpus of 210 files is byte for byte unchanged. Known and not done: a control character that XML 1.0 forbids (for example U+0001) in any
-   of these texts, or in the title and author, is written into the XMP packet as it is, which makes the packet invalid XML; the Info entry is fine.
+   of these texts, or in the title and author, is written into the XMP packet as it is, which makes the packet invalid XML. Status: done in the
+   branch `fix-xmp-control` (the character is left out of the packet; test with the XML 1.0 `Char` production as oracle). Correction, MEASURED:
+   the Info entry is not "fine": it reads back the control character as a question mark (`T?itle`). That alteration is not done (it is the
+   Info string encoding's choice; to be looked at on its own).
 2. No `Link` structure element: the roles of `PDFTaggedContent.Role` have none, and no object reference ties the annotation to the tree, so a tagged
    PDF has links that a screen reader does not list as links (PDF/UA gap). Status: done for a link on one line, in the branch `link-structure`
    (not on main until its hash is granted): a `Link` element inside the block, its marked content split out of the line's, one object
