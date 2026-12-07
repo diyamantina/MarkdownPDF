@@ -20,3 +20,5 @@ annotations under one Link are deprecated since PDF 1.7.
 - One annotation with `/QuadPoints` (8 numbers for each line) and a `/Rect` that bounds them.
 - A link that crosses a page break: the annotations are on two pages, and one annotation cannot be on two; the standard's answer is not read.
 - The reading order and the existing output of untagged documents must stay as they are (corpus run).
+- A sharper proof that the tagged writer and the reader recursion need the big wasm stack: a tagged input without links against one with
+  links, run at a stack between 65536 and 16777216 bytes (the 64 KiB control fails every input but one, so it does not isolate them). Not run.

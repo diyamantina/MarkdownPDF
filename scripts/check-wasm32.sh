@@ -132,6 +132,10 @@ run() {
     # A tagged document with links: an inline link, a link that wraps over lines, a link at the end of a line, and a list item with a link, so
     # that the tagged writer, the Link element and the reader-side object references run on this stack. Its output is also checked below for
     # a Link structure element and an object reference (a program that skipped the tagged path would still write a PDF).
+    # What the negative control shows (MEASURED 2026-12-07): at STACK_BYTES=65536 this input traps (out of bounds memory access), like
+    # plain-page.md and most others, so it needs the large stack. It does NOT show that the Link code or the reader-side recursion is what
+    # needs it: do not read the control as proof of the new recursion (a tagged input without links against one with links, at a stack
+    # between the two, would be the sharper proof and was not run).
     printf '# Tagged links\n\nAn inline [link](https://example.com/a) in a paragraph, then a [link that wraps over more than one line because it holds many many many many many many many words](https://example.com/b) and a last one at the end of a line [end](https://example.com/c)\nnext line.\n\n- an item with [a link](https://example.com/d)\n' > "$inputs/tagged-links.md"
     for name in "$inputs"/*.md; do
         local args=()
