@@ -10,7 +10,10 @@ struct LinkURIEncodingTests {
     private func uris(of markdown: String) throws -> [String] {
         let data = try MarkdownPDFRenderer(options: PDFOptions(title: "Links")).render(markdown: markdown)
         return try PDFDocumentReader(data: data).links.compactMap { link in
-            if case let .uri(address) = link.target { address } else { nil }
+            guard case let .uri(address) = link.target else {
+                return nil
+            }
+            return address
         }
     }
 
