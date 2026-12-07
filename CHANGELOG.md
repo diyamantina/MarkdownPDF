@@ -7,6 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.20.0] - 2026-12-07
+
+The source address, subject and keywords of a document, links as structure elements in a tagged PDF (a link that wraps is one element), TeX
+glyphs for typeset formulas, a flow that runs down, and fixes for link addresses, autolinks on a line of their own, and the text strings and
+XMP packet of the file. The limits of the library stay as listed in `Docs/NOT-VERIFIED.md`.
+
+WebAssembly: the engine builds for `wasm32-unknown-wasip1` as a dependency (Swift 6.3.3 SDK), and under wasmkit `scripts/check-wasm32.sh --run`
+renders nested lists and quotes, a plain page, tagged links, a chart with numbers above 2^31 and the glyph pages, with a 4 MiB stack; with a
+64 KiB stack 12 of its 13 checks trap, so link the module with a larger stack. Linux: the engine library compiles for Linux (static SDK,
+x86_64) as a dependency; the Linux test target was not built and no test ran on Linux.
+
 ### Added
 
 - `PDFOptions.sourceURL`, `subject` and `keywords`: the address a document was made from (Info `/Source`, XMP `dc:source`), its

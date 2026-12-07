@@ -6,7 +6,7 @@ A Swift library that turns Markdown into PDF. Start with `README.md`, `CONTRIBUT
 
 ## State
 
-- Main before this file: `2c3620b`. Last release: `0.19.0`. Nothing is listed under "Unreleased" in `CHANGELOG.md`.
+- Main before this file: `2c3620b`. Last release: `0.20.0`. Nothing is listed under "Unreleased" in `CHANGELOG.md`.
 - 27 open issues, mirrored in `issues/`. Issue 48 was left open on purpose during the last cleanup.
 
 ## Done on 2026-11-26
