@@ -26,4 +26,6 @@ unset, and the accessibility check of the tagged output.
 
 ## Order
 
-The TileDown session is asked which it needs first; the workaround until then is the body line.
+The TileDown session's order (2026-12-07): part 1 first (`sourceURL`; Subject and Keywords optional, not needed), part 2 second (it also belongs
+to the owner's tagged-PDF order, not only to the back-link), part 3 last (not needed: TileDown puts "Source: <address>" as one body line on page 1,
+which works today). TileDown takes no dependency before part 1 is on main and asks for the pin (the hash on main) then.
