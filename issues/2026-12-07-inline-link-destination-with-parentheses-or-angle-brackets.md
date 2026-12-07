@@ -24,6 +24,7 @@ ExtendedMarkdown e6e744c and 512fe4e: no corpus file holds such a destination.
 
 - The fourth case above.
 - The cases the Markdown reader reads leniently on purpose (a space outside `<...>`, an unbalanced pair, entities, titles in single quotes or
-  parentheses): see `Knowledge/link-destination.md` of ExtendedMarkdown; kept, decision of 2026-12-07.
+  parentheses): see `Knowledge/link-destination.md` of ExtendedMarkdown; kept, decision of 2026-12-07: they stay lenient until the owner says
+  otherwise (a stricter reading turns today's links into text for every consumer; a red-first change then).
 - `Package.resolved` is not tracked in this repository: a clone that resolved earlier keeps the old revision until `swift package update
   ExtendedMarkdown`, and the new tests fail there.
