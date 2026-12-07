@@ -24,9 +24,10 @@ struct PDFLinkAnnotation {
         self.width = width
         self.height = height
         if let name = destination.internalDestinationName {
-            target = .destination(name: name, fallbackURI: destination)
+            target = .destination(name: name, fallbackURI: destination.percentEncodingNonASCII)
         } else {
-            target = .uri(destination.pdfURI)
+            // A URI action is 7-bit ASCII: the address is written percent-encoded, the text on the page is not touched.
+            target = .uri(destination.pdfURI.percentEncodingNonASCII)
         }
     }
 }
@@ -50,5 +51,26 @@ private extension String {
         }
 
         return self
+    }
+
+    /// The address as 7-bit ASCII, which a URI action requires (ISO 32000-1, 12.6.4.7): every character outside ASCII becomes the
+    /// percent-encoded bytes of its UTF-8 form (`%C3%A9` for the letter e with an acute accent). ASCII characters, including a `%` that
+    /// already starts an escape, are left as they are, so an address that is already encoded is not encoded twice.
+    var percentEncodingNonASCII: String {
+        guard contains(where: { !$0.isASCII }) else {
+            return self
+        }
+
+        var encoded = ""
+        for scalar in unicodeScalars {
+            if scalar.isASCII {
+                encoded.unicodeScalars.append(scalar)
+            } else {
+                for byte in String(scalar).utf8 {
+                    encoded += "%" + (byte < 16 ? "0" : "") + String(byte, radix: 16, uppercase: true)
+                }
+            }
+        }
+        return encoded
     }
 }
