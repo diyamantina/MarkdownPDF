@@ -1,4 +1,4 @@
-# Onboarding (2026-11-26)
+# Onboarding (2026-12-07)
 
 ## Purpose
 
@@ -6,24 +6,17 @@ A Swift library that turns Markdown into PDF. Start with `README.md`, `CONTRIBUT
 
 ## State
 
-- Main before this file: `2c3620b`. Last release: `0.20.0`. Nothing is listed under "Unreleased" in `CHANGELOG.md`.
-- 27 open issues, mirrored in `issues/`. Issue 48 was left open on purpose during the last cleanup.
+- Last release: `0.20.0` (tag on `5d5d183`, with a release page). Nothing is listed under "Unreleased" in `CHANGELOG.md`.
+- 36 issue files in `issues/` say `state: open` (plus the one added with this change). The files are the only tracker. Issue 48 was left open on purpose.
+- The Markdown parser is the `ExtendedMarkdown` package (branch `main`); `Package.resolved` is not tracked, so a fresh resolve takes its newest commit.
 
-## Done on 2026-11-26
+## Branches
 
-- A knowledge note on the Metal survey.
-- Issues 88 and 89 closed in the issue cleanup.
+The host has `main` only. The old unmerged branches were deleted on 2026-12-07 on the owner's order, 19 of them with changes that were not on `main` and no backup.
 
-## In flight and local only
+## Not checked
 
-Nothing is uncommitted. Local branches not on the host:
-
-- `corpus-s0`, `corpus-s0b`, `issues-1-0`: equal changes are already on main.
-- `emoji-colr`: checked, already on main. Its commit `3989f11` landed as `e8e9944` with the same changes to sources and tests; only the changelog text differs. Do not land it again.
-
-Many older branches from 1 to 3 June, local and on the host, are not merged. All conflict with current main. Most of the files they add are on main; the rest were removed again by the package restructure (`63c33ab`) or the documentation move (`f68a6a6`). They were not landed. It was not proven line by line that nothing in them is still wanted: issues 53, 66, 67 and 68, which have branches here, are still open.
-
-The host branch `wip/whole-set-coverage` also conflicts; the files it adds are on main.
+No test has run on Linux and Windows was not built for 0.20.0; see `Docs/NOT-VERIFIED.md` and `Knowledge/linux-cross-build.md`.
 
 ## Next steps
 

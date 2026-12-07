@@ -11,10 +11,11 @@
 MarkdownPDF is a Pure Swift Markdown to PDF renderer. It parses Markdown, lays
 the document out, and serializes PDF bytes directly in Swift.
 
-The core renderer builds on macOS, Linux, Windows, and WebAssembly (wasm32-unknown-wasip1).
-The full package, including the witness-based test suite, runs on macOS and Linux;
-WASI is a core build gate on every push, and the Windows core build is verified
-per release. It does not use PDFKit,
+The core renderer is written to build on macOS, Linux, Windows, and WebAssembly
+(wasm32-unknown-wasip1). What was checked for 0.20.0: the full test suite ran on
+macOS; the engine built for WebAssembly and rendered test pages under wasmkit; the
+engine library compiled for Linux (static SDK, x86_64) and no test ran on Linux;
+Windows was not built. It does not use PDFKit,
 CoreGraphics, WebKit, wkhtmltopdf, Chromium, LaTeX, browser renderers,
 JavaScript, Python, shell renderers, or C Markdown/PDF libraries.
 
@@ -82,7 +83,10 @@ The generic renderer currently covers:
 - Headings, paragraphs, block quotes, thematic breaks, and raw HTML as visible
   text.
 - Emphasis, strong text, strike-through, inline code, links, and backslash
-  escapes.
+  escapes. In a tagged PDF a link is a `Link` structure element; a link that wraps
+  over lines is one element with one annotation.
+- A flow graph from a `tile flow` fenced block (`edge: a -> b` lines), running to
+  the right, or from top to bottom with `direction: down`.
 - Ordered lists, unordered lists, fenced code blocks, and GFM tables.
 - Local JPEG and PNG images resolved relative to the input document. PNG support
   covers every colour type and bit depth, Adam7 interlace, and transparency
@@ -166,7 +170,7 @@ degrade visibly and recoverably, never with a silent `?`.
 
 | Product | Kind | Purpose |
 |---|---|---|
-| `MarkdownPDF` | Library | Portable Markdown parser, layout engine, and direct PDF byte writer. |
+| `MarkdownPDF` | Library | Portable layout engine and direct PDF byte writer; reads Markdown with the ExtendedMarkdown package. |
 | `MarkdownPDFLinux` | Library | Linux-facing entry point for the portable renderer. |
 | `MarkdownPDFMac` | Library | macOS-only entry point. It currently delegates to the portable renderer. |
 | `MarkdownPDFResume` | Library | Structured resume JSON to Markdown template. |
@@ -486,9 +490,8 @@ kept, disabled with a reason that names that file, and fail if enabled.
 Set `MARKDOWNPDF_ARTIFACT_DIR` while running tests to preserve witness outputs.
 The visual layout tests write the representative PDF, the extracted text, and
 the word boxes as tab separated lines under that directory, with a `README.txt`
-manifest naming each witness. CI uploads those files as
-`markdownpdf-witness-linux` and `markdownpdf-witness-macos` artifacts for pull
-request review.
+manifest naming each witness. The macOS and Linux workflows, when they run, upload
+those files as `markdownpdf-witness-linux` and `markdownpdf-witness-macos`.
 
 Embedded-font tests use generated Swift TrueType fixtures for deterministic
 coverage, the bundled DejaVu faces for default-selection tests, and installed
@@ -510,14 +513,25 @@ swift build
 swift test
 ```
 
-The same package builds on macOS and Linux, and the core engine builds on Windows
-and WebAssembly (WASI). CI runs style, macOS Swift, Linux Swift, and WASM build
-checks on every push; the Windows core build is verified per release. Build the core for WebAssembly locally with:
+The pre-push hook (`git config core.hooksPath .githooks`) runs the style checks,
+the build and the tests on the machine that pushes; a release also needs
+`scripts/check-heavy.sh`. On the host only the style workflow has run since
+2026-11-25: the Swift workflows for macOS, Linux and WebAssembly last ran then and
+failed.
+
+WebAssembly is checked by building the engine as a dependency of a small package
+and running the result under wasmkit. It needs the Swift toolchain and the
+WebAssembly SDK of the same version:
 
 ```sh
-swift sdk install https://download.swift.org/swift-6.3.2-release/wasm-sdk/swift-6.3.2-RELEASE/swift-6.3.2-RELEASE_wasm.artifactbundle.tar.gz --checksum a61f0584c93283589f8b2f42db05c1f9a182b506c2957271402992655591dd7c
-swift build --swift-sdk swift-6.3.2-RELEASE_wasm
+export SWIFT=/path/to/toolchain/usr/bin/swift WASM_SDK=swift-6.3.3-RELEASE_wasm
+export SCRATCH=/path/for/build/products WASMKIT=/path/to/toolchain/usr/bin/wasmkit
+bash scripts/check-wasm32.sh --build
+bash scripts/check-wasm32.sh --run
 ```
+
+Link your own WebAssembly program with a larger stack than the default 64 KiB, or
+nested lists and quotes trap: `-Xlinker -z -Xlinker stack-size=4194304`.
 
 Useful local checks from the repository root:
 
@@ -554,8 +568,8 @@ The catalog landing page groups every article under Topics.
 
 - Portable behavior means macOS and Linux for the full package, plus Windows and
   WebAssembly (WASI) for the core engine. The tests read their fixtures and
-  discover fonts through POSIX paths, so Windows and WASI are core build gates
-  rather than full test runs.
+  discover fonts through POSIX paths, so Windows and WASI are targets to build,
+  not full test runs.
 - `MarkdownPDFMac` is a macOS target hook, not a separate backend yet. It is
   compiled into the package only on a macOS host.
 - iOS support is not implemented or tested.

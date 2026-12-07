@@ -27,3 +27,8 @@ Why the playground's build got past it: MEASURED, its `Package.resolved` has no 
 dependencies are not resolved. A manifest cache warmed by Xcode's compiler made no difference (third run). The gate builds the engine as a dependency of a
 one-target consumer package (`scripts/check-wasm32.sh --build`), and that build passed. Still open: the compiler crash itself (toolchain 6.3.3 with the
 MacOSX27.2 SDK, a report for the toolchain), and a wasm32 build of the engine as the root package.
+
+## Also the static Linux SDK (2026-12-07)
+
+MEASURED: the root package build with `swift-6.3.3-RELEASE_static-linux-0.1.0` fails the same way, so the Linux test target cannot be built on this
+Mac. The engine as a dependency compiles (`Knowledge/linux-cross-build.md`). No test has run on Linux for 0.20.0.

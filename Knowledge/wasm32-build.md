@@ -61,7 +61,10 @@ Marks: MEASURED (a run on the Studio, 2026-12-06, the log named), DOCUMENTED, UN
   is not linear. UNVERIFIED mechanism: `Layout.render` is one very large function; each container adds its frame (native stacks are 8 MiB, so it never shows).
 - The fix for a program is a linker flag, `-Xlinker -z -Xlinker stack-size=4194304`, on its own `swift build`: a package cannot set one for its
   consumers (`unsafeFlags` is refused for dependencies). `scripts/check-wasm32.sh --build` passes it (default 4 MiB, four times the smallest size measured
-  to pass) and `--run` renders the eight inputs under wasmkit. Negative control: `STACK_BYTES=65536` makes seven of the eight fail.
+  to pass) and `--run` renders the inputs under wasmkit. Negative control with the eight inputs of that day: `STACK_BYTES=65536` made seven of the eight fail.
+- MEASURED (2026-12-07, release commit of 0.20.0 on top of 02543a2, toolchain and SDK 6.3.3, wasmkit of that toolchain): `--run` with 4 MiB passes all
+  13 checks (9 inputs, 2 runs with no preopened directory, the Twemoji face present, and absent when the file is removed). `STACK_BYTES=65536` for both
+  `--build` and `--run` makes 12 of the 13 fail, each with "Trap: out of bounds memory access"; only the list inside a quote still renders.
 - MEASURED: a playground module linked with 16 MiB (`mdpdf.wasm`, engine 5fecad2) was byte-identical (cmp 0) to the native build of the same
   program on 17 inputs, nested ones included. NOT tested: a browser (its JS glue, memory growth for a larger stack).
 - The proper fix is a smaller `Layout.render` frame: issue `2026-12-06-layout-render-needs-a-large-stack-for-nested-containers.md`, open.

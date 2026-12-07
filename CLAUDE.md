@@ -4,8 +4,11 @@ Guidance for coding agents working in this repository.
 
 ## Project
 
-MarkdownPDF is a Pure Swift Markdown to PDF renderer. It owns its parser, layout,
-and PDF serialization code. This repository is the pure engine package
+MarkdownPDF is a Pure Swift Markdown to PDF renderer. It owns its layout and PDF
+serialization code; the Markdown parser is the
+[ExtendedMarkdown](https://codeberg.org/MarkdownPDFHQ/ExtendedMarkdown) package
+(branch `main`), and a change to how Markdown is read is made there. This
+repository is the pure engine package
 (`MarkdownPDF`); the `markdownpdf` and `resumepdf` command-line tools live in the
 separate [MarkdownPDFCli](https://codeberg.org/MarkdownPdfHQ/MarkdownPDFCli) repo, which
 consumes this package. The full package targets macOS and Linux; the core engine

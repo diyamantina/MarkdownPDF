@@ -131,6 +131,17 @@ layout validator normalizes offset Poppler page rows", the three "MuPDF characte
 quad validator" tests) were replaced by tests of the same failures on the
 package's own layout check, three of them through files typed out by hand.
 
+## Platforms and viewers, as of 0.20.0
+
+- Linux: the engine library compiled for Linux (static SDK, x86_64) as a
+  dependency of a small package. The test target was not built and no test ran on
+  Linux.
+- Windows: not built.
+- WebAssembly: built and run on the inputs of `scripts/check-wasm32.sh --run` only;
+  there are no WebAssembly unit tests.
+- A link that wraps over lines is one annotation with `/QuadPoints`. How viewers
+  treat it was not tried.
+
 ## Outside programs still in the tests
 
 `ArabicShaperTests`, `ArabicMarkPositioningTests` and `HebrewShaperTests` compare
