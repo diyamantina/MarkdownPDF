@@ -92,7 +92,7 @@ build() {
     mkdir -p "$consumer/Sources/Probe"
     printf '// swift-tools-version: 6.1\nimport PackageDescription\n\nlet package = Package(\n    name: "wasm32-probe",\n    dependencies: [.package(path: "%s")],\n    targets: [.executableTarget(name: "Probe", dependencies: [.product(name: "MarkdownPDF", package: "%s")])],\n)\n' \
         "$ROOT" "$(basename "$ROOT")" > "$consumer/Package.swift"
-    printf 'import Foundation\nimport MarkdownPDF\n\n// Markdown on standard input, a PDF on standard output, default options.\nlet markdown = String(decoding: FileHandle.standardInput.readDataToEndOfFile(), as: UTF8.self)\ndo {\n    FileHandle.standardOutput.write(try MarkdownPDFRenderer(options: PDFOptions(title: "wasm32 probe")).render(markdown: markdown))\n} catch {\n    FileHandle.standardError.write(Data("render error: \\(error)\\n".utf8))\n    exit(1)\n}\n' > "$consumer/Sources/Probe/main.swift"
+    printf 'import Foundation\nimport MarkdownPDF\n\n// Markdown on standard input, a PDF on standard output, default options; with the argument --tagged, a tagged PDF.\nlet tagged = CommandLine.arguments.dropFirst().contains("--tagged")\nlet markdown = String(decoding: FileHandle.standardInput.readDataToEndOfFile(), as: UTF8.self)\ndo {\n    FileHandle.standardOutput.write(try MarkdownPDFRenderer(options: PDFOptions(title: "wasm32 probe", taggedPDF: tagged ? .enabled : .disabled)).render(markdown: markdown))\n} catch {\n    FileHandle.standardError.write(Data("render error: \\(error)\\n".utf8))\n    exit(1)\n}\n' > "$consumer/Sources/Probe/main.swift"
     # The wasm stack is 64 KiB unless it is linked larger, and a nested container (a list in a list, a quote in a list, a quote in a quote) overflows
     # it: it traps or hangs (Knowledge/wasm32-build.md). A package cannot set a linker flag for its consumers, so every program built on the engine for
     # wasm32 passes this one itself, as the playground does.
@@ -129,11 +129,18 @@ run() {
             fi
         done
     done
+    # A tagged document with links: an inline link, a link that wraps over lines, a link at the end of a line, and a list item with a link, so
+    # that the tagged writer, the Link element and the reader-side object references run on this stack. Its output is also checked below for
+    # a Link structure element and an object reference (a program that skipped the tagged path would still write a PDF).
+    printf '# Tagged links\n\nAn inline [link](https://example.com/a) in a paragraph, then a [link that wraps over more than one line because it holds many many many many many many many words](https://example.com/b) and a last one at the end of a line [end](https://example.com/c)\nnext line.\n\n- an item with [a link](https://example.com/d)\n' > "$inputs/tagged-links.md"
     for name in "$inputs"/*.md; do
-        "$WASMKIT" run --dir "$SCRATCH" "$wasm" < "$name" > "$name.pdf" 2> "$name.err" &
+        local args=()
+        case "$(basename "$name")" in tagged-*) args=(--tagged) ;; esac
+        "$WASMKIT" run --dir "$SCRATCH" "$wasm" ${args[@]+"${args[@]}"} < "$name" > "$name.pdf" 2> "$name.err" &
         pid=$!
         ( sleep 60; kill "$pid" 2>/dev/null ) &
-        if wait "$pid" && [ "$(head -c 5 "$name.pdf")" = "%PDF-" ] && tail -c 8 "$name.pdf" | grep -q '%%EOF'; then
+        if wait "$pid" && [ "$(head -c 5 "$name.pdf")" = "%PDF-" ] && tail -c 8 "$name.pdf" | grep -q '%%EOF' \
+            && { [ ${#args[@]} -eq 0 ] || { grep -aq '/S /Link' "$name.pdf" && grep -aq '/Type /OBJR' "$name.pdf"; }; }; then
             echo "ok    $(basename "$name") ($(wc -c < "$name.pdf" | tr -d ' ') bytes)"
         else
             echo "FAIL  $(basename "$name"): $(head -c 60 "$name.err" | head -1)"
