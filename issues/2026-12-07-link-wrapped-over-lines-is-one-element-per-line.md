@@ -45,5 +45,6 @@ edge being the line from the first point to the second; the entry is ignored whe
 - A sharper proof that the tagged writer and the reader recursion need the big wasm stack: a tagged input without links against one with
   links, run at a stack between 65536 and 16777216 bytes (the 64 KiB control fails every input but one, so it does not isolate them). Not run.
 - A link in a table cell (first and second column) and in a heading that wraps is tested: one element, one annotation, at least two
-  quadrilaterals, text order equal to the untagged file, structure check clean (green at the first run, so these tests were not seen red
-  against the old writer; the assertions on one element and on `/QuadPoints` are the ones the old writer failed in the paragraph case).
+  quadrilaterals, text order equal to the untagged file, structure check clean. Seen red against the old writer (MEASURED, 2026-12-07: a
+  local-only checkout of the three tests and the reader on top of the parent of the fix, a targeted run, then deleted): the heading test
+  failed `links.count == 1` and the `/QuadPoints` count (2 issues), and both table-cell cases failed (4 issues in all).
