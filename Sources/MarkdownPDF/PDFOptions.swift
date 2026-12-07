@@ -95,6 +95,21 @@ public struct PDFOptions: Equatable, Sendable {
     /// both. The default is empty, which preserves existing output byte for byte.
     public var keepTogether: KeepTogether
 
+    /// The address of the page, post or file this document was made from, written to the Info dictionary
+    /// as the custom key `/Source` and to the XMP packet as `dc:source`. The text is kept as given
+    /// (parentheses, a backslash, any Unicode); only leading and trailing whitespace is trimmed and an
+    /// empty value writes nothing. A reader finds the address in the metadata without parsing the pages.
+    /// The default is nil, which leaves the output byte for byte what it was.
+    public var sourceURL: String?
+
+    /// The document subject, written to the Info dictionary `/Subject` and to the XMP packet as
+    /// `dc:description`. Trimmed; empty writes nothing. The default is nil.
+    public var subject: String?
+
+    /// The document keywords as one text, written to the Info dictionary `/Keywords` and to the XMP
+    /// packet as `pdf:Keywords`. Trimmed; empty writes nothing. The default is nil.
+    public var keywords: String?
+
     public init(
         pageSize: PageSize = .a4,
         margins: Margins = .standard,
@@ -122,7 +137,13 @@ public struct PDFOptions: Equatable, Sendable {
         documentStrings: DocumentStrings = .unicode,
         keepTogether: KeepTogether = [],
         omitUndrawableEmoji: Bool = false,
+        sourceURL: String? = nil,
+        subject: String? = nil,
+        keywords: String? = nil,
     ) {
+        self.sourceURL = sourceURL
+        self.subject = subject
+        self.keywords = keywords
         self.omitUndrawableEmoji = omitUndrawableEmoji
         self.pageSize = pageSize
         self.margins = margins

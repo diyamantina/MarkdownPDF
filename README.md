@@ -94,7 +94,7 @@ The generic renderer currently covers:
 - Opt-in full-page cover (`PDFOptions.cover`) as physical page 1 from a PNG or JPEG
   (RGBA PNG composited over white), fitted and centred on the page and left
   unnumbered; the page after it is printed page 1. It is the first outline item and a
-  Figure with alt text when tagged. `PDFOptions.author` adds the author to the PDF
+  Figure with alt text when tagged. `PDFOptions.sourceURL`, `subject` and `keywords` add the address the document came from, its subject and its keywords to the metadata. `PDFOptions.author` adds the author to the PDF
   metadata.
 - Opt-in colophon (`PDFOptions.colophon`) as the last page after the index, with a
   default text or custom Markdown, and opt-in removal of HTML comments

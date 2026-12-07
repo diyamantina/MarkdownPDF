@@ -3,11 +3,15 @@ import Foundation
 struct PDFDocumentMetadata {
     var title: String?
     var author: String?
+    var sourceURL: String?
+    var subject: String?
+    var keywords: String?
     var conformance: PDFOptions.Conformance = .none
     var documentStrings: PDFOptions.DocumentStrings = .winAnsi
 
     var isEmpty: Bool {
-        cleanTitle == nil && cleanAuthor == nil && !conformance.isEnabled
+        cleanTitle == nil && cleanAuthor == nil && cleanSourceURL == nil && cleanSubject == nil && cleanKeywords == nil
+            && !conformance.isEnabled
     }
 
     var infoDictionary: PDFSyntax.Dictionary {
@@ -35,6 +39,16 @@ struct PDFDocumentMetadata {
         if let cleanAuthor {
             entries.insert(.init("Author", .pdfTextString(cleanAuthor, as: documentStrings)), at: cleanTitle == nil ? 0 : 1)
         }
+        // The new entries come after Title, Author and Producer, so a document without them keeps the old bytes.
+        if let cleanSubject {
+            entries.append(.init("Subject", .pdfTextString(cleanSubject, as: documentStrings)))
+        }
+        if let cleanKeywords {
+            entries.append(.init("Keywords", .pdfTextString(cleanKeywords, as: documentStrings)))
+        }
+        if let cleanSourceURL {
+            entries.append(.init("Source", .pdfTextString(cleanSourceURL, as: documentStrings)))
+        }
         return entries
     }
 
@@ -47,6 +61,11 @@ struct PDFDocumentMetadata {
         let authorXML = cleanAuthor.map { author in
             "<dc:creator><rdf:Seq><rdf:li>\(author.xmlEscaped)</rdf:li></rdf:Seq></dc:creator>"
         } ?? ""
+        let subjectXML = cleanSubject.map { subject in
+            "<dc:description><rdf:Alt><rdf:li xml:lang=\"x-default\">\(subject.xmlEscaped)</rdf:li></rdf:Alt></dc:description>"
+        } ?? ""
+        let sourceXML = cleanSourceURL.map { "<dc:source>\($0.xmlEscaped)</dc:source>" } ?? ""
+        let keywordsXML = cleanKeywords.map { "<pdf:Keywords>\($0.xmlEscaped)</pdf:Keywords>" } ?? ""
         let pdfUAAttributes = conformance.isPDFUA1Enabled
             ? " xmlns:pdfuaid=\"http://www.aiim.org/pdfua/ns/id/\""
             : ""
@@ -71,8 +90,8 @@ struct PDFDocumentMetadata {
         <x:xmpmeta xmlns:x="adobe:ns:meta/">
         <rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#">
         <rdf:Description rdf:about="" xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:pdf="http://ns.adobe.com/pdf/1.3/"\(pdfUAAttributes)\(pdfAAttributes)>
-        \(titleXML)\(authorXML)
-        <pdf:Producer>\(Self.producer.xmlEscaped)</pdf:Producer>
+        \(titleXML)\(authorXML)\(subjectXML)\(sourceXML)
+        <pdf:Producer>\(Self.producer.xmlEscaped)</pdf:Producer>\(keywordsXML)
         \(pdfUAIdentifier)
         \(pdfAIdentifier)
         </rdf:Description>
@@ -89,6 +108,18 @@ struct PDFDocumentMetadata {
 
     private var cleanAuthor: String? {
         author?.trimmingCharacters(in: .whitespacesAndNewlines).emptyAsNil
+    }
+
+    private var cleanSourceURL: String? {
+        sourceURL?.trimmingCharacters(in: .whitespacesAndNewlines).emptyAsNil
+    }
+
+    private var cleanSubject: String? {
+        subject?.trimmingCharacters(in: .whitespacesAndNewlines).emptyAsNil
+    }
+
+    private var cleanKeywords: String? {
+        keywords?.trimmingCharacters(in: .whitespacesAndNewlines).emptyAsNil
     }
 
     private static let producer = "MarkdownPDF"

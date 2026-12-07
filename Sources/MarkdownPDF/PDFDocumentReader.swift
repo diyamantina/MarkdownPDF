@@ -200,6 +200,12 @@ public struct PDFDocumentReader: Sendable {
     public let title: String?
     /// The Info dictionary `/Author`, or nil when there is none.
     public let author: String?
+    /// The Info dictionary `/Subject`, or nil when there is none.
+    public let subject: String?
+    /// The Info dictionary `/Keywords`, or nil when there is none.
+    public let keywords: String?
+    /// The Info dictionary custom key `/Source` (``PDFOptions/sourceURL``), or nil when there is none.
+    public let sourceURL: String?
     public let outline: [OutlineItem]
     /// The version the header names, such as `1.4` for `%PDF-1.4`.
     public let version: String
@@ -292,6 +298,9 @@ public struct PDFDocumentReader: Sendable {
         let info = try store.resolve(store.trailer["Info"]).dictionary ?? [:]
         title = try store.resolve(info["Title"]).bytes.map(Self.textString)
         author = try store.resolve(info["Author"]).bytes.map(Self.textString)
+        subject = try store.resolve(info["Subject"]).bytes.map(Self.textString)
+        keywords = try store.resolve(info["Keywords"]).bytes.map(Self.textString)
+        sourceURL = try store.resolve(info["Source"]).bytes.map(Self.textString)
 
         var outline: [OutlineItem] = []
         if let root = try store.resolve(catalog["Outlines"]).dictionary {

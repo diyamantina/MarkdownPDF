@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- `PDFOptions.sourceURL`, `subject` and `keywords`: the address a document was made from (Info `/Source`, XMP `dc:source`), its
+  subject (`/Subject`, `dc:description`) and its keywords (`/Keywords`, `pdf:Keywords`). Unset, the output is byte for byte
+  unchanged (210 files of the corpus compared before and after). `PDFDocumentReader` reads the three back.
+
 ### Changed
 
 - Typeset formulas use TeX's glyphs: a variable is math italic, a typed `-` is the minus sign, lowercase Greek is italic;

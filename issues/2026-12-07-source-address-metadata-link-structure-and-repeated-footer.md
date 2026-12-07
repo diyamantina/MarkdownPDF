@@ -13,7 +13,10 @@ TileDownHQ/tile-down: each article PDF should link back to its source post). Rea
 ## Not there (three parts, each "not done")
 
 1. No field for a source address, and no Subject or Keywords: a `sourceURL` (Info custom key and XMP `dc:source`), optional `subject` and `keywords`.
-   Status: not done.
+   Status: done in the branch `feat-source-url` (not on main until its hash is granted): `PDFOptions.sourceURL`, `subject`, `keywords`, written
+   to Info (`/Source`, `/Subject`, `/Keywords`) and XMP (`dc:source`, `dc:description`, `pdf:Keywords`), read back by `PDFDocumentReader`; the
+   corpus of 210 files is byte for byte unchanged. Known and not done: a control character that XML 1.0 forbids (for example U+0001) in any
+   of these texts, or in the title and author, is written into the XMP packet as it is, which makes the packet invalid XML; the Info entry is fine.
 2. No `Link` structure element: the roles of `PDFTaggedContent.Role` have none, and no object reference ties the annotation to the tree, so a tagged
    PDF has links that a screen reader does not list as links (PDF/UA gap). Status: not done.
 3. No repeated header or footer text (a line with a link on every page, marked as an artifact like the page numbers). Status: not done.

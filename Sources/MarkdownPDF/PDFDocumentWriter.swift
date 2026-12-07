@@ -7,6 +7,9 @@ struct PDFDocumentWriter {
     var images: [PDFImage]
     var title: String?
     var author: String?
+    var sourceURL: String?
+    var subject: String?
+    var keywords: String?
     var streamCompression: PDFOptions.StreamCompression = .disabled
     var taggedContent: PDFTaggedContent?
     var conformance: PDFOptions.Conformance = .none
@@ -121,7 +124,15 @@ struct PDFDocumentWriter {
         let names = resolvedDestinations.isEmpty
             ? nil
             : PDFNamedDestinations(destinations: resolvedDestinations).pdfDictionary
-        let metadata = PDFDocumentMetadata(title: title, author: author, conformance: conformance, documentStrings: documentStrings)
+        let metadata = PDFDocumentMetadata(
+            title: title,
+            author: author,
+            sourceURL: sourceURL,
+            subject: subject,
+            keywords: keywords,
+            conformance: conformance,
+            documentStrings: documentStrings,
+        )
         let metadataRefs = metadata.isEmpty ? nil : builder.addMetadata(metadata)
         let outputIntent = conformance.requiresOutputIntent
             ? PDFOutputIntent(

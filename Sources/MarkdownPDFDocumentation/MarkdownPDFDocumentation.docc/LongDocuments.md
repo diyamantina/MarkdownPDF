@@ -68,6 +68,15 @@ missing. A missing or undecodable image throws
 ``PDFOptions/author`` is document metadata written beside the title: `/Author` in the
 Info dictionary and `dc:creator` in the XMP packet.
 
+``PDFOptions/sourceURL`` records where the document came from, so that a reader of the file finds
+the address without parsing the pages: the custom Info key `/Source` and `dc:source` in the XMP
+packet. ``PDFOptions/subject`` (`/Subject`, `dc:description`) and ``PDFOptions/keywords``
+(`/Keywords`, `pdf:Keywords`) sit beside it. The text is kept exactly as given, with parentheses,
+a backslash and any Unicode; only surrounding whitespace is trimmed, and an empty value writes
+nothing. With none of the three set the output is byte for byte what it was before they existed.
+The reader exposes them as `PDFDocumentReader.sourceURL`, `.subject` and `.keywords`. The key
+`/Source` is not a key the PDF specification defines; a viewer that does not know it ignores it.
+
 ## Titles outside Western European
 
 The title, the author, the outline entries and the alternate description of an image
