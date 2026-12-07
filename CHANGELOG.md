@@ -34,8 +34,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   files of the corpus are byte for byte unchanged.
 - The XMP packet is well formed XML whatever the texts hold: a character XML 1.0 does not allow (a control such as U+0001, or
   U+FFFE and U+FFFF) in the title, author, subject, keywords or source address is left out of the packet. It used to be written as
-  it was, which made the packet invalid. The Info dictionary reads such a character back as a question mark; that is not changed.
-  The 210 files of the corpus are byte for byte unchanged.
+  it was, which made the packet invalid. The 210 files of the corpus are byte for byte unchanged.
+- The text strings of the file (the Info entries, outline titles, alternative texts) hold no control character, so they agree with the
+  XMP packet: a character XML 1.0 does not allow is left out, and U+007F too where the text is written as PDFDocEncoding. Before, a
+  control read back as a question mark, and U+0018 to U+001F, which PDFDocEncoding defines as accents (ISO 32000-1, Table D.2), as an
+  accent. Tab, line feed and carriage return stay.
 - The PDF reader refuses a file whose arrays and dictionaries nest deeper than 64 levels, as malformed. It used to
   recurse without a limit, and a deep enough file ended the process.
 - The PDF reader also refuses a page tree, structure tree or outline deeper than 128 levels, and a stream length that

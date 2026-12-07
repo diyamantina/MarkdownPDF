@@ -252,19 +252,27 @@ enum PDFSyntax {
         /// A PDF text string (ISO 32000-1, 7.9.2.2): a string a reader shows as text,
         /// such as a title or an outline entry.
         ///
-        /// With ``PDFOptions/DocumentStrings/winAnsi`` this is ``pdfString(_:)``,
-        /// unchanged. With ``PDFOptions/DocumentStrings/unicode`` a string of ASCII
+        /// With ``PDFOptions/DocumentStrings/winAnsi`` this is ``pdfString(_:)``.
+        /// With ``PDFOptions/DocumentStrings/unicode`` a string of ASCII
         /// only is still ``pdfString(_:)``, and any other string is the canonically
         /// composed text in UTF-16BE behind a byte order mark, written as a hex
         /// string, so no character is replaced.
+        ///
+        /// A control character is left out of both (the characters XML 1.0 does not
+        /// allow, so the Info strings and the XMP packet agree): PDFDocEncoding leaves
+        /// most of the codes below U+0020 undefined and gives 0x18 to 0x1F other
+        /// characters (ISO 32000-1, Table D.2), and U+001B opens a language escape in
+        /// a UTF-16BE string (7.9.2.2). Where the text is written as PDFDocEncoding, the
+        /// code 0x7F, undefined as well, is left out too.
         static func pdfTextString(_ rawValue: String, as documentStrings: PDFOptions.DocumentStrings) -> Value {
+            let text = String(String.UnicodeScalarView(rawValue.unicodeScalars.filter(\.isXMLCharacter)))
             switch documentStrings {
             case .winAnsi:
-                return .pdfString(rawValue)
+                return .pdfString(text.withoutDelete)
             case .unicode:
-                let composed = rawValue.precomposedStringWithCanonicalMapping
+                let composed = text.precomposedStringWithCanonicalMapping
                 guard composed.unicodeScalars.contains(where: { !$0.isASCII }) else {
-                    return .pdfString(rawValue)
+                    return .pdfString(text.withoutDelete)
                 }
                 var codes = [Self.utf16ByteOrderMark]
                 codes.append(contentsOf: composed.utf16)
@@ -428,6 +436,16 @@ enum PDFSyntax {
     }
 
     private static let serializationLocale = Locale(identifier: "en_US_POSIX")
+}
+
+private extension String {
+    /// The text without U+007F, which PDFDocEncoding leaves undefined (ISO 32000-1, Table D.2).
+    var withoutDelete: String {
+        guard unicodeScalars.contains(where: { $0.value == 0x7F }) else {
+            return self
+        }
+        return String(String.UnicodeScalarView(unicodeScalars.filter { $0.value != 0x7F }))
+    }
 }
 
 extension Data {

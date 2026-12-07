@@ -149,17 +149,6 @@ struct PDFDocumentMetadata {
     """
 }
 
-private extension Unicode.Scalar {
-    var isXMLCharacter: Bool {
-        switch value {
-        case 0x9, 0xA, 0xD, 0x20 ... 0xD7FF, 0xE000 ... 0xFFFD, 0x10000 ... 0x10FFFF:
-            true
-        default:
-            false
-        }
-    }
-}
-
 private extension String {
     var emptyAsNil: String? {
         isEmpty ? nil : self
