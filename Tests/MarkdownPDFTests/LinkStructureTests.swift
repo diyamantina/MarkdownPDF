@@ -143,6 +143,35 @@ struct LinkStructureTests {
         #expect(try PDFDocumentReader.structureIssues(in: pdf(markdown)).isEmpty)
     }
 
+    @Test("A link that wraps inside a table cell is one Link element with one annotation, and the text keeps its order", arguments: [
+        "| Name | Notes |\n| --- | --- |\n| a | [%@](https://example.com/cell) |",
+        "| Name | Notes |\n| --- | --- |\n| [%@](https://example.com/cell) | b |",
+    ])
+    func wrappedLinkInTableCell(template: String) throws {
+        let words = Array(repeating: "word", count: 40).joined(separator: " ")
+        let markdown = template.replacingOccurrences(of: "%@", with: words)
+        let reader = try render(markdown)
+        let links = linkElements(reader)
+        #expect(links.count == 1)
+        #expect(links.first?.annotations.count == 1)
+        #expect((links.first?.annotations.first?.quadPoints.count ?? 0) >= 16)
+        #expect(try reader.pages.map(\.text) == render(markdown, tagged: false).pages.map(\.text))
+        #expect(try PDFDocumentReader.structureIssues(in: pdf(markdown)).isEmpty)
+    }
+
+    @Test("A link that wraps inside a heading is one Link element with one annotation, and the text keeps its order")
+    func wrappedLinkInHeading() throws {
+        let words = Array(repeating: "word", count: 30).joined(separator: " ")
+        let markdown = "# [\(words)](https://example.com/heading)\n\nBody."
+        let reader = try render(markdown)
+        let links = linkElements(reader)
+        #expect(links.count == 1)
+        #expect(links.first?.annotations.count == 1)
+        #expect((links.first?.annotations.first?.quadPoints.count ?? 0) >= 16)
+        #expect(try reader.pages.map(\.text) == render(markdown, tagged: false).pages.map(\.text))
+        #expect(try PDFDocumentReader.structureIssues(in: pdf(markdown)).isEmpty)
+    }
+
     @Test("An untagged document has no structure and no StructParent")
     func untagged() throws {
         let reader = try render("[one](https://example.com/1)", tagged: false)

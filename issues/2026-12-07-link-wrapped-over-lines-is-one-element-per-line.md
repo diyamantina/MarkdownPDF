@@ -33,11 +33,17 @@ edge being the line from the first point to the second; the entry is ignored whe
 
 ## Not done
 
-- A link that crosses a page break: one annotation cannot be on two pages, so it is one `Link` element for each page (tested as that). The
-  standard's answer for that case is not read.
+- A link that crosses a page break: one annotation cannot be on two pages, so it is one `Link` element for each page (tested as that).
+  What the standard says (DOCUMENTED, ISO 32000-1, 14.8.4.4.2, document pages 589 to 590 of the file, read 2026-12-07): nothing. The clause
+  speaks only of a span that "wraps from the end of one line to the beginning of another" (one object reference, `/QuadPoints`), and its
+  NOTE 2 deprecates enclosing several link annotations in one Link element since PDF 1.7. A span over a page break is not mentioned there,
+  so one `Link` element for each page, each with one object reference, is the form that avoids the deprecated one; it is a choice, not a
+  requirement the standard states.
 - How a viewer draws or activates a link annotation with `/QuadPoints` was not tried in any viewer (UNVERIFIED): only the file and the engine's
   own reader were checked. The numbers follow the order the text of Table 173 gives; common viewers are said to write another order, not
   checked here.
 - A sharper proof that the tagged writer and the reader recursion need the big wasm stack: a tagged input without links against one with
   links, run at a stack between 65536 and 16777216 bytes (the 64 KiB control fails every input but one, so it does not isolate them). Not run.
-- A link in a table cell or a heading that wraps was not tested separately (they go through the same function; not shown).
+- A link in a table cell (first and second column) and in a heading that wraps is tested: one element, one annotation, at least two
+  quadrilaterals, text order equal to the untagged file, structure check clean (green at the first run, so these tests were not seen red
+  against the old writer; the assertions on one element and on `/QuadPoints` are the ones the old writer failed in the paragraph case).
