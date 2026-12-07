@@ -67,6 +67,9 @@ public struct PDFDocumentReader: Sendable {
         public var target: LinkTarget
         /// The annotation's `/StructParent`, the key of its entry in the parent tree, or nil when it has none.
         public var structParent: Int?
+        /// The annotation's `/QuadPoints`: eight numbers for each region the link is active in (ISO 32000-1, Table 173), or empty when
+        /// the entry is absent and the rectangle is the region.
+        public var quadPoints: [Double] = []
     }
 
     /// The annotation an object reference (`/Type /OBJR`) of a structure element points to (ISO 32000-1, 14.7.4.3).
@@ -77,6 +80,8 @@ public struct PDFDocumentReader: Sendable {
         public var target: LinkTarget?
         /// The annotation's `/StructParent`, or nil when it has none.
         public var structParent: Int?
+        /// The annotation's `/QuadPoints`, or empty when it has none.
+        public var quadPoints: [Double] = []
     }
 
     /// One page, in reading order of the content stream.
@@ -434,9 +439,15 @@ public struct PDFDocumentReader: Sendable {
                 height: abs(rect[3] - rect[1]),
                 target: target,
                 structParent: store.resolve(dictionary["StructParent"]).number.map { Int($0) },
+                quadPoints: quadPoints(of: dictionary, store: store),
             ))
         }
         return links
+    }
+
+    /// The numbers of an annotation's `/QuadPoints`, or empty when it has none.
+    static func quadPoints(of annotation: [String: PDFReadValue], store: PDFReadObjects) throws -> [Double] {
+        try (store.resolve(annotation["QuadPoints"]).array ?? []).map { try store.resolve($0).number ?? 0 }
     }
 
     /// Where a link annotation leads: its URI action, or its destination.

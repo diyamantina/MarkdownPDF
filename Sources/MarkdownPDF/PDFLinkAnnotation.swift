@@ -11,6 +11,14 @@ struct PDFLinkAnnotation {
     var width: Double
     var height: Double
     var target: Target
+    /// The regions the link is active in, eight numbers for each quadrilateral (ISO 32000-1, Table 173), when the link spans more than
+    /// one: the lines of a wrapped link in a tagged document. Empty when the rectangle is the one region. The rectangle bounds them all.
+    var quadPoints: [Double] = []
+
+    /// This annotation's rectangle as the quadrilateral the specification asks for: counterclockwise, the bottom edge first.
+    var rectangleQuadPoints: [Double] {
+        [x, y, x + width, y, x + width, y + height, x, y + height]
+    }
 
     init(
         x: Double,

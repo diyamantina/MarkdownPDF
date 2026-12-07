@@ -116,6 +116,7 @@ enum PDFReadStructure {
             subtype: store.resolve(annotation["Subtype"]).name ?? "",
             target: PDFDocumentReader.linkTarget(of: annotation, store: store),
             structParent: store.resolve(annotation["StructParent"]).number.map { Int($0) },
+            quadPoints: PDFDocumentReader.quadPoints(of: annotation, store: store),
         )
     }
 

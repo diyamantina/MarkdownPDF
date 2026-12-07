@@ -568,6 +568,9 @@ struct PDFDocumentWriter {
                     ]),
                 ),
             ]
+            if !annotation.quadPoints.isEmpty {
+                entries.append(.init("QuadPoints", .pdfArray(annotation.quadPoints.map { .number($0) })))
+            }
             switch annotation.target {
             case let .uri(uri):
                 entries.append(uriAction(uri))

@@ -33,6 +33,31 @@ final class PDFPageCanvas {
         return first
     }
 
+    /// Adds the active area of the annotation at `line`, the last one, to the annotation at `index`, an earlier line of the same link,
+    /// as one more quadrilateral, widens its rectangle to hold both, and removes the later annotation (ISO 32000-1, 14.8.4.4.2: the link
+    /// element holds one object reference, and the annotation names the area of each line in `/QuadPoints`).
+    func absorbLinkAnnotation(at line: Int, into index: Int) {
+        guard index < line, line == linkAnnotations.count - 1 else {
+            return
+        }
+        let added = linkAnnotations[line]
+        var target = linkAnnotations[index]
+        if target.quadPoints.isEmpty {
+            target.quadPoints = target.rectangleQuadPoints
+        }
+        target.quadPoints += added.rectangleQuadPoints
+        let minX = min(target.x, added.x)
+        let minY = min(target.y, added.y)
+        let maxX = max(target.x + target.width, added.x + added.width)
+        let maxY = max(target.y + target.height, added.y + added.height)
+        target.x = minX
+        target.y = minY
+        target.width = maxX - minX
+        target.height = maxY - minY
+        linkAnnotations[index] = target
+        linkAnnotations.removeLast()
+    }
+
     private(set) var headingDestinations: [PDFHeadingDestination] = []
     private(set) var namedDestinations: [PDFHeadingDestination] = []
     private(set) var resourceUsage = PDFPageResourceUsage()

@@ -13,6 +13,10 @@ struct LinkStructureTests {
         return try PDFDocumentReader(data: MarkdownPDFRenderer(options: options).render(markdown: markdown))
     }
 
+    private func pdf(_ markdown: String) throws -> Data {
+        try MarkdownPDFRenderer(options: PDFOptions(title: "Links", taggedPDF: .enabled)).render(markdown: markdown)
+    }
+
     private func linkElements(_ reader: PDFDocumentReader) -> [PDFDocumentReader.StructureElement] {
         reader.structure.flatMap(\.flattened).filter { $0.type == "Link" }
     }
@@ -57,18 +61,86 @@ struct LinkStructureTests {
         #expect(linkElements(reader).flatMap(\.annotations).count == 1)
     }
 
-    /// A link that wraps is, today, one Link element per line, each with its own annotation. The standard asks for one element and
-    /// one object reference with a QuadPoints annotation over the whole wrapped span: that is not done (the issue file
-    /// `2026-12-07-link-wrapped-over-lines-is-one-element-per-line`).
-    @Test("A link wrapped over lines has a Link element on each line, each with one annotation to the same address")
+    /// A link that wraps from one line to the next is one Link element with a single object reference, and its annotation names the active
+    /// area of each line in `/QuadPoints` (ISO 32000-1, 14.8.4.4.2 and Table 173). The untagged file of the same text is the key for the number
+    /// of lines: the page text read back as lines (the paragraph holds nothing but the link; an untagged file has one annotation for each
+    /// word, so it cannot be the key).
+    @Test("A link wrapped over lines is one Link element, one object reference, one annotation with a quadrilateral for each line")
     func wrappedLink() throws {
         let words = Array(repeating: "word", count: 80).joined(separator: " ")
-        let reader = try render("[\(words)](https://example.com/long)")
+        let markdown = "[\(words)](https://example.com/long)"
+        let reader = try render(markdown)
+        let lines = reader.pages.flatMap(\.lines).count
+        #expect(lines >= 2)
         let links = linkElements(reader)
-        #expect(links.count >= 2)
+        #expect(links.count == 1)
+        #expect(links.first?.annotations.count == 1)
+        #expect(links.first?.annotations.first?.target == .uri("https://example.com/long"))
+        #expect(links.first?.annotations.first?.quadPoints.count == 8 * lines)
+        #expect(reader.links.count == 1)
+        #expect(reader.links.first?.quadPoints.count == 8 * lines)
+        #expect(try PDFDocumentReader.structureIssues(in: pdf(markdown)).isEmpty)
+    }
+
+    @Test("The rectangle of a wrapped link bounds its quadrilaterals, each given counterclockwise from the lower left")
+    func quadrilateralsInsideRectangle() throws {
+        let words = Array(repeating: "word", count: 80).joined(separator: " ")
+        let link = try #require(render("[\(words)](https://example.com/long)").links.first)
+        let numbers = link.quadPoints
+        try #require(numbers.count >= 16 && numbers.count % 8 == 0)
+        let tolerance = 0.001
+        for start in stride(from: 0, to: numbers.count, by: 8) {
+            let quad = Array(numbers[start ..< start + 8])
+            let xs = stride(from: 0, to: 8, by: 2).map { quad[$0] }
+            let ys = stride(from: 1, to: 8, by: 2).map { quad[$0] }
+            #expect(xs.min().map { $0 >= link.x - tolerance } == true)
+            #expect(xs.max().map { $0 <= link.x + link.width + tolerance } == true)
+            #expect(ys.min().map { $0 >= link.y - tolerance } == true)
+            #expect(ys.max().map { $0 <= link.y + link.height + tolerance } == true)
+            // lower left, lower right, upper right, upper left: the bottom edge is the first side (Table 173)
+            #expect(quad[1] == quad[3])
+            #expect(quad[5] == quad[7])
+            #expect(quad[0] == quad[6])
+            #expect(quad[2] == quad[4])
+            #expect(quad[1] < quad[5])
+            #expect(quad[0] < quad[2])
+        }
+    }
+
+    @Test("A link that starts and ends inside a line wraps into one element, and the text around it stays in the paragraph")
+    func wrappedLinkInsideText() throws {
+        let words = Array(repeating: "word", count: 60).joined(separator: " ")
+        let markdown = "Before the link [\(words)](https://example.com/mid) and after the link, more text."
+        let reader = try render(markdown)
+        #expect(linkElements(reader).count == 1)
+        #expect(linkElements(reader).first?.annotations.count == 1)
+        #expect(try reader.pages.map(\.text) == render(markdown, tagged: false).pages.map(\.text))
+        #expect(try PDFDocumentReader.structureIssues(in: pdf(markdown)).isEmpty)
+    }
+
+    @Test("Two different links that wrap are two elements, and a link in a list item wraps into one")
+    func wrappedLinksInBlocks() throws {
+        let words = Array(repeating: "word", count: 50).joined(separator: " ")
+        let markdown = "[\(words)](https://example.com/one) [\(words)](https://example.com/two)\n\n- item [\(words)](https://example.com/three)"
+        let reader = try render(markdown)
+        let addresses = linkElements(reader).flatMap(\.annotations).compactMap(\.target)
+        #expect(addresses == [.uri("https://example.com/one"), .uri("https://example.com/two"), .uri("https://example.com/three")])
+        #expect(linkElements(reader).allSatisfy { $0.annotations.count == 1 })
+        #expect(try PDFDocumentReader.structureIssues(in: pdf(markdown)).isEmpty)
+    }
+
+    /// One annotation cannot be on two pages, so a link that crosses a page break is one element for each page: the standard's answer for
+    /// that case is not read (the issue file).
+    @Test("A link that crosses a page break is one Link element for each page, each with one annotation")
+    func linkAcrossPages() throws {
+        let words = Array(repeating: "word", count: 1500).joined(separator: " ")
+        let markdown = "[\(words)](https://example.com/pages)"
+        let reader = try render(markdown)
+        #expect(reader.pages.count >= 2)
+        let links = linkElements(reader)
+        #expect(links.count == reader.pages.count)
         #expect(links.allSatisfy { $0.annotations.count == 1 })
-        #expect(Set(links.flatMap(\.annotations).compactMap(\.target)) == [.uri("https://example.com/long")])
-        #expect(reader.links.count == links.count)
+        #expect(try PDFDocumentReader.structureIssues(in: pdf(markdown)).isEmpty)
     }
 
     @Test("An untagged document has no structure and no StructParent")

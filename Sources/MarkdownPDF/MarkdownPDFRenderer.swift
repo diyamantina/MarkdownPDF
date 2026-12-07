@@ -607,6 +607,10 @@ private struct Layout {
     var headingNames = PDFHeadingDestinationName()
     var embeddedFonts: PDFEmbeddedFontCatalog
     var taggedContentBuilder: PDFTaggedContentBuilder?
+    /// A link whose line ended inside it, kept open as the current structure element so that the next line, when it goes on with the same
+    /// link, is part of the same `Link` element and the same annotation (ISO 32000-1, 14.8.4.4.2). Anything else that touches the structure
+    /// tree ends it first (`flushSuspendedLink`).
+    var suspendedLink: SuspendedLink?
     var markedContentDepth = 0
     var y: Double
     var listDepth = 0
@@ -849,7 +853,9 @@ private struct Layout {
     }
 
     func pdfData() throws -> Data {
-        try PDFDocumentWriter(
+        var finished = self
+        finished.flushSuspendedLink()
+        return try PDFDocumentWriter(
             pageSize: options.pageSize,
             fontSet: options.fontSet,
             pages: pages,
@@ -860,7 +866,7 @@ private struct Layout {
             subject: options.subject,
             keywords: options.keywords,
             streamCompression: options.streamCompression,
-            taggedContent: taggedContentBuilder?.build(language: options.taggedPDF.language, pageCount: pages.count),
+            taggedContent: finished.taggedContentBuilder?.build(language: options.taggedPDF.language, pageCount: pages.count),
             conformance: options.conformance,
             documentStrings: options.documentStrings,
         ).data()
@@ -4754,6 +4760,7 @@ private struct Layout {
         _ role: PDFTaggedContent.Role,
         attributes: PDFTaggedContent.Attributes = PDFTaggedContent.Attributes(),
     ) -> Int? {
+        flushSuspendedLink()
         guard var builder = taggedContentBuilder else {
             return nil
         }
@@ -4763,6 +4770,7 @@ private struct Layout {
     }
 
     private mutating func endStructureElement(_ id: Int?) {
+        flushSuspendedLink()
         guard let id, var builder = taggedContentBuilder else {
             return
         }
@@ -4771,6 +4779,12 @@ private struct Layout {
     }
 
     private mutating func beginMarkedContentForCurrentElement() -> Bool {
+        flushSuspendedLink()
+        return beginMarkedContentInCurrentElement()
+    }
+
+    /// Marked content for the element on top of the stack, whatever it is, without ending a link kept open.
+    private mutating func beginMarkedContentInCurrentElement() -> Bool {
         guard markedContentDepth == 0,
               var builder = taggedContentBuilder,
               let mark = builder.markCurrentElement(onPage: currentPageIndex)
@@ -4827,11 +4841,16 @@ private struct Layout {
         }
         markBlockQuoteContentDrawn()
 
-        var marked = beginMarkedContentForCurrentElement()
+        // A link the previous line ended inside goes on in this line when the line begins with the same link, below the previous line, on
+        // the same page. Anything else ends it first.
+        let bidi = try applyBidi ? bidiLine(from: runs, x: x, maxWidth: maxWidth) : nil
+        let continued = takeSuspendedLink(continuedBy: runs, atY: y, usesBidi: bidi != nil)
+
+        var marked = continued == nil ? beginMarkedContentForCurrentElement() : false
         defer { endMarkedContentIfNeeded(marked) }
 
-        if applyBidi, let bidiLine = try bidiLine(from: runs, x: x, maxWidth: maxWidth) {
-            for run in bidiLine.visualRuns.sorted(by: { $0.sourceScalarOffset < $1.sourceScalarOffset }) {
+        if let bidi {
+            for run in bidi.visualRuns.sorted(by: { $0.sourceScalarOffset < $1.sourceScalarOffset }) {
                 try drawBidiPositionedRun(run, y: y)
             }
             return
@@ -4840,11 +4859,21 @@ private struct Layout {
         // In a tagged document the runs of one link are a `Link` structure element of their own, inside the block: the line's marked
         // content is split at the link's edges (ISO 32000-1, 14.8.4.4.2). `lineIsTagged` is false for an untagged document and
         // wherever the line is already inside other marked content; nothing is split then.
-        let lineIsTagged = marked
-        var openLink: (element: Int?, destination: String, marked: Bool, firstAnnotation: Int)?
+        let lineIsTagged = marked || continued != nil
+        var openLink: OpenLink?
+        if let continued {
+            openLink = OpenLink(
+                element: continued.element,
+                destination: continued.destination,
+                marked: beginMarkedContentInCurrentElement(),
+                firstAnnotation: currentPage.linkAnnotations.count,
+                continuing: continued.annotation,
+            )
+        }
+        // A line that ends inside a link leaves it open: the next line may go on with it.
         defer {
             if let link = openLink {
-                endLinkElement(link)
+                suspendLink(link, atY: y)
             }
         }
 
@@ -4864,7 +4893,13 @@ private struct Layout {
                         endMarkedContentIfNeeded(marked)
                         marked = false
                         let element = beginStructureElement(.link)
-                        openLink = (element, destination, beginMarkedContentForCurrentElement(), currentPage.linkAnnotations.count)
+                        openLink = OpenLink(
+                            element: element,
+                            destination: destination,
+                            marked: beginMarkedContentForCurrentElement(),
+                            firstAnnotation: currentPage.linkAnnotations.count,
+                            continuing: nil,
+                        )
                     }
                 } else if !marked {
                     marked = beginMarkedContentForCurrentElement()
@@ -4898,15 +4933,98 @@ private struct Layout {
         }
     }
 
-    /// Ends a `Link` element: its marked content, then one annotation over the link's runs on this line as its single object
-    /// reference (ISO 32000-1, 14.8.4.4.2), then the element.
-    private mutating func endLinkElement(_ link: (element: Int?, destination: String, marked: Bool, firstAnnotation: Int)) {
+    /// A `Link` element being drawn on the current line: its structure element, its address, whether its marked content is open, where its
+    /// runs' annotations begin in the page's list, and the annotation of an earlier line of the same link that this line adds to.
+    struct OpenLink {
+        var element: Int?
+        var destination: String
+        var marked: Bool
+        var firstAnnotation: Int
+        var continuing: Int?
+    }
+
+    /// A `Link` element whose line ended inside the link: still the current structure element, with the annotation its lines share.
+    struct SuspendedLink {
+        var element: Int?
+        var destination: String
+        /// The index of the link's annotation in its page's list, or nil when no run of it made one.
+        var annotation: Int?
+        var pageIndex: Int
+        /// The baseline of the line it ended on: the next line goes on with the link only when it is below this one.
+        var lastY: Double
+    }
+
+    /// Ends a line's part of a link: its marked content, then the annotation over the link's runs on this line, added as one more
+    /// quadrilateral to the annotation of the earlier lines when there is one (ISO 32000-1, 14.8.4.4.2). Returns the link's annotation.
+    private mutating func closeLinkLine(_ link: OpenLink) -> Int? {
         endMarkedContentIfNeeded(link.marked)
-        if let index = currentPage.mergeLinkAnnotations(from: link.firstAnnotation), var builder = taggedContentBuilder {
-            builder.addAnnotation(PDFTaggedContent.AnnotationRef(pageIndex: currentPageIndex, index: index))
-            taggedContentBuilder = builder
+        guard let line = currentPage.mergeLinkAnnotations(from: link.firstAnnotation) else {
+            return link.continuing
         }
+        guard let first = link.continuing else {
+            return line
+        }
+        currentPage.absorbLinkAnnotation(at: line, into: first)
+        return first
+    }
+
+    /// Ends a `Link` element: the last line's part, then its annotation as its single object reference, then the element.
+    private mutating func endLinkElement(_ link: OpenLink) {
+        let annotation = closeLinkLine(link)
+        addLinkReference(annotation, onPage: currentPageIndex)
         endStructureElement(link.element)
+    }
+
+    /// Leaves a link open at the end of a line, as the current structure element, for the next line to go on with.
+    private mutating func suspendLink(_ link: OpenLink, atY y: Double) {
+        let annotation = closeLinkLine(link)
+        suspendedLink = SuspendedLink(
+            element: link.element,
+            destination: link.destination,
+            annotation: annotation,
+            pageIndex: currentPageIndex,
+            lastY: y,
+        )
+    }
+
+    /// The link kept open by the last line when `runs` go on with it, or nil, in which case it is ended.
+    private mutating func takeSuspendedLink(continuedBy runs: [PDFTextRun], atY y: Double, usesBidi: Bool) -> SuspendedLink? {
+        guard let link = suspendedLink else {
+            return nil
+        }
+        if !usesBidi,
+           taggedContentBuilder != nil,
+           markedContentDepth == 0,
+           link.pageIndex == currentPageIndex,
+           y < link.lastY,
+           let first = runs.first,
+           first.inlineMathBox == nil,
+           !first.text.isEmpty,
+           first.linkDestination == link.destination
+        {
+            suspendedLink = nil
+            return link
+        }
+        flushSuspendedLink()
+        return nil
+    }
+
+    /// Ends a link kept open: its object reference and its element. Everything that adds to the structure tree calls this first.
+    private mutating func flushSuspendedLink() {
+        guard let link = suspendedLink else {
+            return
+        }
+        suspendedLink = nil
+        addLinkReference(link.annotation, onPage: link.pageIndex)
+        endStructureElement(link.element)
+    }
+
+    private mutating func addLinkReference(_ annotation: Int?, onPage pageIndex: Int) {
+        guard let annotation, var builder = taggedContentBuilder else {
+            return
+        }
+        builder.addAnnotation(PDFTaggedContent.AnnotationRef(pageIndex: pageIndex, index: annotation))
+        taggedContentBuilder = builder
     }
 
     private func bidiLine(
@@ -5360,6 +5478,8 @@ private struct Layout {
         trial.isMeasuring = true
         trial.pages = Array(repeating: PDFPageCanvas(), count: pages.count - 1) + [PDFPageCanvas()]
         trial.indexRegistry = IndexRegistry()
+        // The link kept open belongs to the real tree; the copy has a tree of its own.
+        trial.suspendedLink = nil
         if taggedContentBuilder != nil {
             trial.taggedContentBuilder = PDFTaggedContentBuilder()
         }

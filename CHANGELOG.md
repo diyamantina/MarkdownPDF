@@ -14,9 +14,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   unchanged (210 files of the corpus compared before and after). `PDFDocumentReader` reads the three back.
 - In a tagged document a link is a `Link` structure element inside its block: the marked content of the link text, and one object
   reference to one link annotation over the link's words on a line. The annotation carries `/StructParent` and the parent tree maps it
-  to the element (ISO 32000-1, 14.7.4.3, 14.7.4.4, 14.8.4.4.2). A link that wraps is one element for each line (a known limit).
-  Untagged output is byte for byte unchanged; of 42 tagged corpus files 12 change, all with links, and their text is equal.
-  `PDFDocumentReader` reads the object references (`StructureElement.annotations`) and each link's `structParent`.
+  to the element (ISO 32000-1, 14.7.4.3, 14.7.4.4, 14.8.4.4.2). A link that wraps over lines of one page is one element with one
+  object reference, and its annotation gives the active area of each line in `/QuadPoints`; a link that crosses a page break is
+  one element for each page (a known limit). Untagged output is byte for byte unchanged; of 42 tagged corpus files 12 change, all
+  with links, and their text is equal. `PDFDocumentReader` reads the object references (`StructureElement.annotations`), each
+  link's `structParent` and `quadPoints`.
 
 ### Changed
 
