@@ -1,20 +1,29 @@
 # An inline link destination with parentheses or angle brackets is read wrong
 
-Status: OPEN. Found 2026-12-07 while writing the tests of the URI encoding fix (engine main 38938a2, read from the link annotations of rendered PDFs
-with the engine's own reader; MEASURED, not yet a test).
+Status: DONE for the first three cases (the cause was in the Markdown reader, the package ExtendedMarkdown, fixed there at 7128d76 and read
+against CommonMark 0.31.2 in 512fe4e; this repository takes it by resolving `main`, `Package.resolved` being untracked here); the fourth case
+is OPEN with its cause not found. Found 2026-12-07 while writing the tests of the URI encoding fix (engine main 38938a2, read from the link
+annotations of rendered PDFs with the engine's own reader).
 
-## What happens (MEASURED)
+## What happened (MEASURED, 11 issues red in `LinkDestinationFormsTests` against ExtendedMarkdown e6e744c, green against 512fe4e)
 
-- `[link](https://example.com/docs/blog/café%20(x)/)`: a balanced pair of parentheses in the destination is allowed by CommonMark; the
-  annotation's address is `https://example.com/docs/blog/café%20(x`: it ends at the first `)` after the nested one (the `)` and `/` are lost).
-- `[link](https://example.com/docs/blog/café%20\(x\)/)`: with escaped parentheses the address is `https://example.com/docs/blog/café%20\(x\`:
-  the backslashes stay and the rest is cut.
-- `[a link](<https://example.com/x>)`: a destination in angle brackets keeps its brackets: the annotation's address is `<https://example.com/x>`
-  (CommonMark: the destination is the text inside the brackets). Written twice, one annotation per word of the link text, as for any link.
-- `<https://example.com/a_(b)_c>` alone in a paragraph produced no link annotation at all in the same test (found: none); the TileDown report
-  has an autolink of that kind that does produce one in their build, so the cause may be the extended Markdown package they use. UNVERIFIED.
+- `[link](https://example.com/docs/x_(y)/)`: the address ended at the first `)` after the nested one (the `)` and `/` were lost).
+- `[link](https://example.com/a\(x\)/)`: the backslashes stayed and the rest was cut.
+- `[a link](<https://example.com/x>)`: the address kept its brackets.
+- `<https://example.com/a_(b)_c>` alone in a paragraph produced no link annotation at all in the same test (found: none). In ExtendedMarkdown
+  this text already parses as a link (test `autolink`, passing before and after), so the cause is not the parser. UNVERIFIED which (the
+  renderer's autolink handling, or the test that found it). NOT DONE: find it.
+
+## What is done here
+
+`Tests/MarkdownPDFTests/LinkDestinationFormsTests.swift`: the address read from the annotation by the engine's reader for the five forms, plain
+addresses unchanged, text after a link with a balanced pair stays text. The corpus (210 files, all variants) is byte for byte equal between
+ExtendedMarkdown e6e744c and 512fe4e: no corpus file holds such a destination.
 
 ## Not done
 
-Each of the four: the cause in the parser, a test with the engine's reader as the oracle (the address read from the annotation), and the fix;
-ASCII addresses without these characters must stay byte for byte unchanged (the corpus run).
+- The fourth case above.
+- The cases the Markdown reader reads leniently on purpose (a space outside `<...>`, an unbalanced pair, entities, titles in single quotes or
+  parentheses): see `Knowledge/link-destination.md` of ExtendedMarkdown; kept, decision of 2026-12-07.
+- `Package.resolved` is not tracked in this repository: a clone that resolved earlier keeps the old revision until `swift package update
+  ExtendedMarkdown`, and the new tests fail there.
