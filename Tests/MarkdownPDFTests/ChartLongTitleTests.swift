@@ -25,4 +25,14 @@ struct ChartLongTitleTests {
         #expect(!text.contains(Self.words.joined(separator: " ")))
         try PDFValidation.requireSoundStructure(data, name: "chart-long-title-\(index)")
     }
+
+    @Test("the legend is below the last line of the title", arguments: ["bar", "line"])
+    func legendBelowTitle(kind: String) throws {
+        let markdown = "```chart\ntype: \(kind)\ntitle: \(Self.words.joined(separator: " "))\ncategories: One, Two\nseries: Legendword = 1, 2\n```\n"
+        let words = try PDFDocumentReader(data: MarkdownPDFRenderer().render(markdown: markdown)).pages.flatMap(\.words)
+        let legend = try #require(words.first { $0.text == "Legendword" })
+        let lastOfTitle = try #require(words.first { $0.text == "titleword30" })
+
+        #expect(legend.y < lastOfTitle.y - 8, "legend \(legend.y), title \(lastOfTitle.y)")
+    }
 }

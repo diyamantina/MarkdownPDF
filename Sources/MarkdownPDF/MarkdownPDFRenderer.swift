@@ -2555,7 +2555,7 @@ private struct Layout {
         }
 
         try drawCategoricalXAxis(categories: plan.chart.categories, plotFrame: plotFrame)
-        try drawChartLegend(plan.chart.series.map(\.name), topY: topY)
+        try drawChartLegend(plan.chart.series.map(\.name), topY: topY - chartTitleHeight(plan.titleLines) + chartTitleHeight(Array(plan.titleLines.prefix(1))))
     }
 
     private mutating func drawLineChart(_ plan: ChartRenderPlan, topY: Double) throws {
@@ -2583,7 +2583,7 @@ private struct Layout {
         } else {
             try drawCategoricalXAxis(categories: plan.chart.categories, plotFrame: plotFrame)
         }
-        try drawChartLegend(plan.chart.series.map(\.name), topY: topY)
+        try drawChartLegend(plan.chart.series.map(\.name), topY: topY - chartTitleHeight(plan.titleLines) + chartTitleHeight(Array(plan.titleLines.prefix(1))))
     }
 
     private mutating func drawScatterChart(_ plan: ChartRenderPlan, topY: Double) throws {
@@ -2625,7 +2625,7 @@ private struct Layout {
         }
 
         try drawNumericXAxis(ticks: plan.xTicks, domain: plan.xDomain, plotFrame: plotFrame)
-        try drawChartLegend(plan.chart.series.map(\.name), topY: topY)
+        try drawChartLegend(plan.chart.series.map(\.name), topY: topY - chartTitleHeight(plan.titleLines) + chartTitleHeight(Array(plan.titleLines.prefix(1))))
     }
 
     private mutating func drawCartesianBase(

@@ -19,7 +19,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   description, an image size, an icon or an `id` were printed as their source, though the web page takes those lines.
   They are drawn, and the lines are not used in print.
 - A chart or a Mermaid pie whose title is wider than the page was printed as its source. The title is wrapped and the
-  chart is drawn.
+  chart is drawn. The legend of a bar, line or scatter chart is below the last line of the title.
 - A `flow` tile running right with more boxes in a column than a page holds was drawn off the bottom of the page. It is
   scaled to the page, as a flow running down is.
 
