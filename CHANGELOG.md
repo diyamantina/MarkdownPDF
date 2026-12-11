@@ -15,6 +15,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - With math typesetting on, a formula in the text of a `callout`, `cta`, `hero` or `cards` tile was printed as its
   source. It is now typeset and tagged as in a paragraph, and a document whose only formula is in such a tile loads the
   math face.
+- A `cta` tile with `width` or `headingLevel`, a `hero` with `imageWidth` or `imageHeight`, and `cards` with an image
+  description, an image size, an icon or an `id` were printed as their source, though the web page takes those lines.
+  They are drawn, and the lines are not used in print.
 
 ## [0.20.0] - 2026-12-07
 

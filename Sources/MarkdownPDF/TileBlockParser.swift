@@ -148,7 +148,8 @@ enum TileBlockParser {
     }
 
     private static func cta(_ lines: [Line]) throws -> TileBlock.CTA {
-        let values = try values(lines, allowed: ["title", "body", "primary", "secondary"], tile: "cta")
+        // `width` and `headingLevel` lay out the web page; the print has no use for them.
+        let values = try values(lines, allowed: ["title", "body", "primary", "secondary", "width", "headingLevel"], tile: "cta")
         guard let title = nonEmpty(values["title"]) else {
             throw Refusal("the cta tile needs a title line")
         }
@@ -158,7 +159,7 @@ enum TileBlockParser {
     /// Lines the page's hero takes that the print has no use for: the picture and the layout.
     private static let heroLines = [
         "eyebrow", "kicker", "title", "body", "lede", "primary", "secondary",
-        "image", "imageDark", "imageAlt", "imageLink", "layout", "width", "headingLevel", "wheel",
+        "image", "imageDark", "imageAlt", "imageWidth", "imageHeight", "imageLink", "layout", "width", "headingLevel", "wheel",
     ]
 
     private static func hero(_ lines: [Line]) throws -> TileBlock.Hero {
@@ -202,7 +203,9 @@ enum TileBlockParser {
                 }
                 cards.append(.init(title: line.value, badge: nil, body: nil, link: nil))
                 seen = []
-            case "badge", "eyebrow", "body", "link", "image", "imageDark":
+            // The picture and icon lines and the anchor name are for the web page; the print takes them and draws none.
+            case "badge", "eyebrow", "body", "link", "image", "imageDark", "imageAlt", "imageWidth", "imageHeight",
+                 "icon", "iconFile", "iconLabel", "iconSVG", "id":
                 guard !cards.isEmpty else {
                     throw Refusal("the line \(line.key) comes before any card line")
                 }
