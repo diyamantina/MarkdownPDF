@@ -6191,25 +6191,23 @@ extension Layout {
         let wordWidth = try inkWidth(ofLine: [word])
         let width = min(contentWidth, labelWidth + wordWidth + 4 * padding)
         ensureSpace(height)
-        let figure = beginStructureElement(
-            .figure, attributes: PDFTaggedContent.Attributes(alternateDescription: "Status"),
-        )
-        let marked = beginMarkedContentForCurrentElement()
         markBlockQuoteContentDrawn()
         let left = options.margins.left
-        currentPage.drawRectangle(
-            x: left, y: y - height, width: width, height: height,
-            stroke: Self.tileInk(pill.status), fill: Self.tileFill(pill.status),
-        )
-        let baseline = y - padding - size * 0.8
-        var x = left + padding * 2
-        if let label {
-            try drawRuns([label], x: x, y: baseline)
-            x += labelWidth
+        asDecoration { renderer in
+            renderer.currentPage.drawRectangle(
+                x: left, y: renderer.y - height, width: width, height: height,
+                stroke: Self.tileInk(pill.status), fill: Self.tileFill(pill.status),
+            )
         }
-        try drawRuns([word], x: x, y: baseline)
-        endMarkedContentIfNeeded(marked)
-        endStructureElement(figure)
+        let baseline = y - padding - size * 0.8
+        try inElement(.paragraph) { renderer in
+            var x = left + padding * 2
+            if let label {
+                try renderer.drawRuns([label], x: x, y: baseline)
+                x += labelWidth
+            }
+            try renderer.drawRuns([word], x: x, y: baseline)
+        }
         y -= height + figureTrailingSpacing
     }
 
@@ -6264,6 +6262,8 @@ extension Layout {
         let textWidth = contentWidth - 20
         let gap = size * 0.9
         let accent = PDFColor(red: 0.11, green: 0.26, blue: 0.73)
+        let list = beginStructureElement(.list)
+        defer { endStructureElement(list) }
         for (index, event) in timeline.events.enumerated() {
             let stamp = event.time.map { event.date + " " + $0 } ?? event.date
             let titleLines = try wrappedLines([tileRun(event.title, bold: true, size: size, color: .black)], maxWidth: textWidth)
@@ -6273,24 +6273,30 @@ extension Layout {
             let lineHeight = size * 1.35
             let height = lineHeight * Double(1 + titleLines.count + bodyLines.count)
             ensureSpace(height)
-            let figure = beginStructureElement(
-                .figure, attributes: PDFTaggedContent.Attributes(alternateDescription: "Timeline event"),
-            )
-            let marked = beginMarkedContentForCurrentElement()
             markBlockQuoteContentDrawn()
             let isLast = index == timeline.events.count - 1
             let railBottom = y - height - (isLast ? 0 : gap)
             let railTop = index == 0 ? y - lineHeight * 0.6 : y + gap
-            currentPage.drawLine(x1: railX, y1: railTop, x2: railX, y2: railBottom, width: 1.2, color: Self.tileRule)
             var baseline = y - size * 0.8
-            currentPage.drawCircle(x: railX, y: baseline + size * 0.3, radius: 3.2, stroke: nil, fill: accent)
-            try drawRuns([tileRun(stamp, size: size * 0.85, color: Self.tileMuted)], x: textX, y: baseline)
-            for line in titleLines + bodyLines {
-                baseline -= lineHeight
-                try drawRuns(line, x: textX, y: baseline)
+            asDecoration { renderer in
+                renderer.currentPage.drawLine(x1: railX, y1: railTop, x2: railX, y2: railBottom, width: 1.2, color: Self.tileRule)
+                renderer.currentPage.drawCircle(x: railX, y: baseline + size * 0.3, radius: 3.2, stroke: nil, fill: accent)
             }
-            endMarkedContentIfNeeded(marked)
-            endStructureElement(figure)
+            try inElement(.listItem) { renderer in
+                try renderer.inElement(.listBody) { renderer in
+                    try renderer.inElement(.paragraph) { renderer in
+                        try renderer.drawRuns([renderer.tileRun(stamp, size: size * 0.85, color: Self.tileMuted)], x: textX, y: baseline)
+                    }
+                    for lines in [titleLines, bodyLines] where !lines.isEmpty {
+                        try renderer.inElement(.paragraph) { renderer in
+                            for line in lines {
+                                baseline -= lineHeight
+                                try renderer.drawRuns(line, x: textX, y: baseline)
+                            }
+                        }
+                    }
+                }
+            }
             y -= height + (isLast ? figureTrailingSpacing : gap)
         }
     }
@@ -6312,14 +6318,36 @@ extension Layout {
         return try wrappedLines(runs, maxWidth: width)
     }
 
-    /// Draws the lines from `top`, one below the other, and returns the baseline of the last one.
+    /// Draws inside a structure element of its own. The text drawn there is tagged as that element's content.
+    private mutating func inElement<Result>(
+        _ role: PDFTaggedContent.Role,
+        _ draw: (inout Self) throws -> Result,
+    ) rethrows -> Result {
+        let element = beginStructureElement(role)
+        defer { endStructureElement(element) }
+        return try draw(&self)
+    }
+
+    /// Draws what carries no words (a box, a rail, an arrow) as an artifact of a tagged document.
+    private mutating func asDecoration(_ draw: (inout Self) -> Void) {
+        let artifact = beginArtifactIfTagged()
+        defer { endMarkedContentIfNeeded(artifact) }
+        draw(&self)
+    }
+
+    /// Draws the lines from `top`, one below the other, as one paragraph, and returns the baseline of the last one.
     private mutating func drawPanelLines(_ lines: [[PDFTextRun]], x: Double, top: Double, lineHeight: Double) throws -> Double {
-        var baseline = top
-        for line in lines {
-            baseline -= lineHeight
-            try drawRuns(line, x: x, y: baseline + lineHeight * 0.22)
+        guard !lines.isEmpty else {
+            return top
         }
-        return baseline
+        return try inElement(.paragraph) { renderer in
+            var baseline = top
+            for line in lines {
+                baseline -= lineHeight
+                try renderer.drawRuns(line, x: x, y: baseline + lineHeight * 0.22)
+            }
+            return baseline
+        }
     }
 
     private mutating func drawCallout(_ callout: TileBlock.Callout) throws {
@@ -6331,19 +6359,17 @@ extension Layout {
         let body = try callout.body.map { try panelLines($0, size: size, width: inner) } ?? []
         let height = 2 * padding + lineHeight * Double(title.count + body.count)
         ensureSpace(height)
-        let figure = beginStructureElement(.figure, attributes: PDFTaggedContent.Attributes(alternateDescription: "Note"))
-        let marked = beginMarkedContentForCurrentElement()
         markBlockQuoteContentDrawn()
         let left = options.margins.left
-        currentPage.drawRectangle(
-            x: left, y: y - height, width: contentWidth, height: height,
-            stroke: Self.tileRule, fill: PDFColor(red: 0.94, green: 0.96, blue: 1.0),
-        )
-        currentPage.drawRectangle(x: left, y: y - height, width: 3.5, height: height, stroke: nil, fill: Self.tileAccent)
-        let last = try drawPanelLines(title + body, x: left + padding + 4, top: y - padding, lineHeight: lineHeight)
-        _ = last
-        endMarkedContentIfNeeded(marked)
-        endStructureElement(figure)
+        asDecoration { renderer in
+            renderer.currentPage.drawRectangle(
+                x: left, y: renderer.y - height, width: renderer.contentWidth, height: height,
+                stroke: Self.tileRule, fill: PDFColor(red: 0.94, green: 0.96, blue: 1.0),
+            )
+            renderer.currentPage.drawRectangle(x: left, y: renderer.y - height, width: 3.5, height: height, stroke: nil, fill: Self.tileAccent)
+        }
+        let cursor = try drawPanelLines(title, x: left + padding + 4, top: y - padding, lineHeight: lineHeight)
+        _ = try drawPanelLines(body, x: left + padding + 4, top: cursor, lineHeight: lineHeight)
         y -= height + figureTrailingSpacing
     }
 
@@ -6358,11 +6384,15 @@ extension Layout {
                 color: fill ? .white : Self.tileAccent, linkDestination: button.destination,
             )
             let width = try inkWidth(ofLine: [label]) + 20
-            currentPage.drawRoundedRectangle(
-                x: cursor, y: top - height, width: width, height: height, radius: 5,
-                stroke: Self.tileAccent, fill: fill ? Self.tileAccent : .white, lineWidth: 1,
-            )
-            try drawRuns([label], x: cursor + 10, y: top - height + 5 + size * 0.2)
+            asDecoration { renderer in
+                renderer.currentPage.drawRoundedRectangle(
+                    x: cursor, y: top - height, width: width, height: height, radius: 5,
+                    stroke: Self.tileAccent, fill: fill ? Self.tileAccent : .white, lineWidth: 1,
+                )
+            }
+            try inElement(.paragraph) { renderer in
+                try renderer.drawRuns([label], x: cursor + 10, y: top - height + 5 + size * 0.2)
+            }
             cursor += width + 8
         }
         return height
@@ -6378,21 +6408,19 @@ extension Layout {
         let buttonsHeight = cta.buttons.isEmpty ? 0 : size + 10 + 8
         let height = 2 * padding + lineHeight * 1.2 * Double(title.count) + lineHeight * Double(body.count) + buttonsHeight
         ensureSpace(height)
-        let figure = beginStructureElement(.figure, attributes: PDFTaggedContent.Attributes(alternateDescription: cta.title))
-        let marked = beginMarkedContentForCurrentElement()
         markBlockQuoteContentDrawn()
         let left = options.margins.left
-        currentPage.drawRoundedRectangle(
-            x: left, y: y - height, width: contentWidth, height: height, radius: 8,
-            stroke: Self.tileRule, fill: PDFColor(red: 0.97, green: 0.98, blue: 0.99), lineWidth: 1,
-        )
+        asDecoration { renderer in
+            renderer.currentPage.drawRoundedRectangle(
+                x: left, y: renderer.y - height, width: renderer.contentWidth, height: height, radius: 8,
+                stroke: Self.tileRule, fill: PDFColor(red: 0.97, green: 0.98, blue: 0.99), lineWidth: 1,
+            )
+        }
         var cursor = try drawPanelLines(title, x: left + padding, top: y - padding, lineHeight: lineHeight * 1.2)
         cursor = try drawPanelLines(body, x: left + padding, top: cursor, lineHeight: lineHeight)
         if !cta.buttons.isEmpty {
             _ = try drawButtons(cta.buttons, x: left + padding, top: cursor - 8, size: size)
         }
-        endMarkedContentIfNeeded(marked)
-        endStructureElement(figure)
         y -= height + figureTrailingSpacing
     }
 
@@ -6406,8 +6434,6 @@ extension Layout {
         let height = lineHeight * 0.9 * Double(eyebrow.count) + lineHeight * 2.2 * Double(title.count)
             + lineHeight * 1.15 * Double(body.count) + buttonsHeight + 6
         ensureSpace(height)
-        let figure = beginStructureElement(.figure, attributes: PDFTaggedContent.Attributes(alternateDescription: hero.title ?? "Introduction"))
-        let marked = beginMarkedContentForCurrentElement()
         markBlockQuoteContentDrawn()
         let left = options.margins.left
         var cursor = try drawPanelLines(eyebrow, x: left, top: y, lineHeight: lineHeight * 0.9)
@@ -6416,8 +6442,6 @@ extension Layout {
         if !hero.buttons.isEmpty {
             _ = try drawButtons(hero.buttons, x: left, top: cursor - 10, size: size)
         }
-        endMarkedContentIfNeeded(marked)
-        endStructureElement(figure)
         y -= height + figureTrailingSpacing
     }
 
@@ -6432,6 +6456,8 @@ extension Layout {
         let rows = stride(from: 0, to: grid.cards.count, by: grid.columns).map {
             Array(grid.cards[$0 ..< min($0 + grid.columns, grid.cards.count)])
         }
+        let list = beginStructureElement(.list)
+        defer { endStructureElement(list) }
         for row in rows {
             struct Prepared {
                 var badge: [[PDFTextRun]]
@@ -6454,21 +6480,23 @@ extension Layout {
             let lines = prepared.map { $0.badge.count + $0.title.count + $0.body.count }.max() ?? 1
             let height = 2 * padding + lineHeight * Double(lines)
             ensureSpace(height)
-            let figure = beginStructureElement(.figure, attributes: PDFTaggedContent.Attributes(alternateDescription: "Cards"))
-            let marked = beginMarkedContentForCurrentElement()
             markBlockQuoteContentDrawn()
             for (index, item) in prepared.enumerated() {
                 let left = options.margins.left + Double(index) * (width + gap)
-                currentPage.drawRoundedRectangle(
-                    x: left, y: y - height, width: width, height: height, radius: 6,
-                    stroke: Self.tileRule, fill: PDFColor(red: 0.99, green: 0.99, blue: 1.0), lineWidth: 1,
-                )
-                var cursor = try drawPanelLines(item.badge, x: left + padding, top: y - padding, lineHeight: lineHeight)
-                cursor = try drawPanelLines(item.title, x: left + padding, top: cursor, lineHeight: lineHeight)
-                _ = try drawPanelLines(item.body, x: left + padding, top: cursor, lineHeight: lineHeight)
+                asDecoration { renderer in
+                    renderer.currentPage.drawRoundedRectangle(
+                        x: left, y: renderer.y - height, width: width, height: height, radius: 6,
+                        stroke: Self.tileRule, fill: PDFColor(red: 0.99, green: 0.99, blue: 1.0), lineWidth: 1,
+                    )
+                }
+                try inElement(.listItem) { renderer in
+                    try renderer.inElement(.listBody) { renderer in
+                        var cursor = try renderer.drawPanelLines(item.badge, x: left + padding, top: renderer.y - padding, lineHeight: lineHeight)
+                        cursor = try renderer.drawPanelLines(item.title, x: left + padding, top: cursor, lineHeight: lineHeight)
+                        _ = try renderer.drawPanelLines(item.body, x: left + padding, top: cursor, lineHeight: lineHeight)
+                    }
+                }
             }
-            endMarkedContentIfNeeded(marked)
-            endStructureElement(figure)
             y -= height + gap
         }
         y += gap - figureTrailingSpacing - 4
@@ -6591,21 +6619,21 @@ extension Layout {
         let rows = stride(from: 0, to: cards.count, by: perRow).map {
             Array(cards[$0 ..< min($0 + perRow, cards.count)])
         }
+        let list = beginStructureElement(.list)
+        defer { endStructureElement(list) }
         for row in rows {
             ensureSpace(cardHeight)
-            let figure = beginStructureElement(
-                .figure, attributes: PDFTaggedContent.Attributes(alternateDescription: "Figures"),
-            )
-            let marked = beginMarkedContentForCurrentElement()
             markBlockQuoteContentDrawn()
             for (index, card) in row.enumerated() {
-                try drawCard(
-                    card, x: options.margins.left + Double(index) * (cardWidth + gap),
-                    width: cardWidth, height: cardHeight, size: size, padding: padding,
-                )
+                try inElement(.listItem) { renderer in
+                    try renderer.inElement(.listBody) { renderer in
+                        try renderer.drawCard(
+                            card, x: renderer.options.margins.left + Double(index) * (cardWidth + gap),
+                            width: cardWidth, height: cardHeight, size: size, padding: padding,
+                        )
+                    }
+                }
             }
-            endMarkedContentIfNeeded(marked)
-            endStructureElement(figure)
             y -= cardHeight + gap
         }
         // each row was followed by a gap; the last one is followed by the spacing of a figure instead
@@ -6620,34 +6648,46 @@ extension Layout {
         size: Double,
         padding: Double,
     ) throws {
-        currentPage.drawRectangle(
-            x: x, y: y - height, width: width, height: height,
-            stroke: Self.tileRule, fill: PDFColor(red: 0.97, green: 0.98, blue: 0.99),
-        )
+        asDecoration { renderer in
+            renderer.currentPage.drawRectangle(
+                x: x, y: renderer.y - height, width: width, height: height,
+                stroke: Self.tileRule, fill: PDFColor(red: 0.97, green: 0.98, blue: 0.99),
+            )
+        }
         let inner = width - 2 * padding
         var baseline = y - padding - size * 0.75
-        try drawRuns(
-            [tileRun(card.label, size: size * 0.8, color: Self.tileMuted)], x: x + padding, y: baseline, maxWidth: inner,
-        )
+        try inElement(.paragraph) { renderer in
+            try renderer.drawRuns(
+                [renderer.tileRun(card.label, size: size * 0.8, color: Self.tileMuted)], x: x + padding, y: baseline, maxWidth: inner,
+            )
+        }
         baseline -= size * 1.8
-        try drawRuns(
-            [tileRun(card.value, bold: true, size: size * 1.6, color: .black)], x: x + padding, y: baseline, maxWidth: inner,
-        )
+        try inElement(.paragraph) { renderer in
+            try renderer.drawRuns(
+                [renderer.tileRun(card.value, bold: true, size: size * 1.6, color: .black)], x: x + padding, y: baseline, maxWidth: inner,
+            )
+        }
         baseline -= size * 1.2
         if let change = card.change {
             let tone = Self.toneColor(change.tone)
-            drawArrow(change.trend, x: x + padding, baseline: baseline, size: size * 0.8, color: tone)
+            asDecoration { renderer in
+                renderer.drawArrow(change.trend, x: x + padding, baseline: baseline, size: size * 0.8, color: tone)
+            }
             let text = "\(change.trend.rawValue) \(change.delta)"
-            try drawRuns(
-                [tileRun(text, size: size * 0.8, color: tone)],
-                x: x + padding + size * 1.1, y: baseline, maxWidth: inner - size * 1.1,
-            )
+            try inElement(.paragraph) { renderer in
+                try renderer.drawRuns(
+                    [renderer.tileRun(text, size: size * 0.8, color: tone)],
+                    x: x + padding + size * 1.1, y: baseline, maxWidth: inner - size * 1.1,
+                )
+            }
         }
         if let note = card.note {
             baseline -= size * 1.0
-            try drawRuns(
-                [tileRun(note, size: size * 0.7, color: Self.tileMuted)], x: x + padding, y: baseline, maxWidth: inner,
-            )
+            try inElement(.paragraph) { renderer in
+                try renderer.drawRuns(
+                    [renderer.tileRun(note, size: size * 0.7, color: Self.tileMuted)], x: x + padding, y: baseline, maxWidth: inner,
+                )
+            }
         }
     }
 

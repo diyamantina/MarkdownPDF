@@ -1,6 +1,6 @@
 ---
 title: "The text of boxed tiles is hidden from a screen reader in a tagged PDF"
-state: open
+state: closed
 labels: [bug, accessibility]
 created: 2026-12-10
 updated: 2026-12-10
@@ -48,6 +48,12 @@ Text is tagged as what it is: titles as headings or paragraphs, bodies as paragr
 In `Sources/MarkdownPDF/MarkdownPDFRenderer.swift`, `drawCallout` (line 6325), `drawCTA` (6371), `drawHero` (6399), `drawCards` (6424), `drawPill` (6183), `drawTimeline` (6260) and `drawKPI` (6583) begin a `.figure` element and one marked content sequence around the whole box. Inside it `drawRuns` cannot open marked content of its own (`markedContentDepth` is not zero), so no `Link` element is made for a linked run.
 
 Severity: high. In a tagged document the content of these blocks cannot be reached with VoiceOver, and the link of a button is not in the tree.
+
+## Done, 2026-12-11
+
+The seven tiles of the table draw their boxes, rails and arrows as artifacts and their words as `P` elements, with
+`Link` elements for linked runs and `L`, `LI`, `LBody` for cards, timeline events and figures. `TileTaggingTests` reads
+the structure tree of each. VoiceOver and a PDF/UA validator were still not run.
 
 ## Not checked
 

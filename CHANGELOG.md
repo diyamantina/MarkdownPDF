@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- In a tagged PDF the words of the `callout`, `cta`, `hero`, `cards`, `pill`, `timeline` and `kpi` tiles were behind one
+  `Figure` with a short description, so a screen reader never read them. They are now paragraphs, links and, for cards,
+  timeline events and figures, lists; the boxes, rails and arrows are artifacts. What the page shows is unchanged.
+
 ## [0.20.0] - 2026-12-07
 
 The source address, subject and keywords of a document, links as structure elements in a tagged PDF (a link that wraps is one element), TeX
