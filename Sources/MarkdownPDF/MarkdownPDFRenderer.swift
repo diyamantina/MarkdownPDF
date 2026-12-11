@@ -2244,17 +2244,15 @@ private struct Layout {
             return .fallback("content area is too narrow for native chart rendering")
         }
 
-        let height = min(contentHeight, max(190, min(260, contentWidth * 0.55)))
+        // A title wider than the chart is wrapped, and the chart is as much taller as the further lines need.
+        let titleLines = try chartTitleLines(chart.title)
+        let furtherTitleHeight = Double(max(0, titleLines.count - 1)) * chartTitleLineHeight
+        let height = min(contentHeight, max(190, min(260, contentWidth * 0.55)) + furtherTitleHeight)
         guard height >= 170 else {
             return .fallback("content area is too short for native chart rendering")
         }
         guard chart.series.count <= chartPalette.count else {
             return .fallback("too many series for the portable chart palette")
-        }
-        if let title = chart.title,
-           try textWidth(PDFTextRun(text: title, font: .helveticaBold, size: chartTitleSize)) > contentWidth - 16
-        {
-            return .fallback("chart title is wider than the content area")
         }
         for series in chart.series {
             guard !series.name.isEmpty else {
@@ -2269,17 +2267,35 @@ private struct Layout {
 
         switch chart.kind {
         case .pie, .doughnut:
-            return try pieChartRenderPlan(for: chart, height: height)
+            return try pieChartRenderPlan(for: chart, height: height, titleLines: titleLines)
         case .bar, .line, .scatter:
-            return try cartesianChartRenderPlan(for: chart, height: height)
+            return try cartesianChartRenderPlan(for: chart, height: height, titleLines: titleLines)
         }
     }
 
-    private func pieChartRenderPlan(for chart: ExtendedMarkdown.Core.Chart, height: Double) throws -> ChartRenderPlanResult {
+    private var chartTitleLineHeight: Double {
+        chartTitleSize * 1.25
+    }
+
+    private func chartTitleLines(_ title: String?) throws -> [String] {
+        guard let title, !title.isEmpty else {
+            return []
+        }
+        let run = PDFTextRun(text: title, font: .helveticaBold, size: chartTitleSize)
+        return try wrappedLines([run], maxWidth: contentWidth - 16)
+            .map { $0.map(\.text).joined().trimmingCharacters(in: .whitespaces) }
+    }
+
+    /// The room above the plot: the title's lines, or a small margin without one.
+    private func chartTitleHeight(_ lines: [String]) -> Double {
+        lines.isEmpty ? 8 : 26 + Double(lines.count - 1) * chartTitleLineHeight
+    }
+
+    private func pieChartRenderPlan(for chart: ExtendedMarkdown.Core.Chart, height: Double, titleLines: [String]) throws -> ChartRenderPlanResult {
         guard let series = chart.series.first, !series.points.isEmpty else {
             return .fallback("pie chart has no slices")
         }
-        let titleHeight = chart.title == nil ? 8.0 : 26.0
+        let titleHeight = chartTitleHeight(titleLines)
         // The legend draws `label value`, so the column is sized from those entries, not from the labels alone: a long label and its number
         // ran past the chart box and the right margin. The 24 is the swatch, its gap and the right inset; the cap keeps the plot, and a label
         // longer than the cap is shortened in `drawPieChart`, never its number.
@@ -2301,10 +2317,11 @@ private struct Layout {
             yDomain: (0, 0),
             pieRadius: radius,
             legendWidth: legendWidth,
+            titleLines: titleLines,
         ))
     }
 
-    private func cartesianChartRenderPlan(for chart: ExtendedMarkdown.Core.Chart, height: Double) throws -> ChartRenderPlanResult {
+    private func cartesianChartRenderPlan(for chart: ExtendedMarkdown.Core.Chart, height: Double, titleLines: [String]) throws -> ChartRenderPlanResult {
         let allPoints = chart.series.flatMap(\.points)
         guard !allPoints.isEmpty else {
             return .fallback("chart has no data points")
@@ -2320,7 +2337,7 @@ private struct Layout {
         // The y labels end 6 points left of the plot. The column is 68 points at most, unless the widest label would then start left of the chart's
         // frame: the column is as wide as that label needs. The plot gets narrower, and a plot that is too narrow is reported below.
         let leftAxisWidth = max(min(max(38, yLabelWidth + 10), 68), widestYLabel + 6 + chartLabelBounds.lowerBound - options.margins.left)
-        let titleHeight = chart.title == nil ? 8.0 : 26.0
+        let titleHeight = chartTitleHeight(titleLines)
         let legendHeight = 30.0
         let bottomAxisHeight = chart.xLabel == nil ? 34.0 : 48.0
         // The y-axis title has a row of its own between the legend and the plot, over the top gridline, so it never runs through the first bar.
@@ -2387,6 +2404,7 @@ private struct Layout {
             yDomain: (yFirst, yLast),
             pieRadius: nil,
             legendWidth: nil,
+            titleLines: titleLines,
         ))
     }
 
@@ -2422,11 +2440,11 @@ private struct Layout {
             fill: PDFColor(red: 0.98, green: 0.985, blue: 0.99),
         )
 
-        if let title = plan.chart.title {
+        for (index, line) in plan.titleLines.enumerated() {
             try drawChartText(
-                title,
+                line,
                 x: options.margins.left + contentWidth / 2,
-                y: topY - 17,
+                y: topY - 17 - Double(index) * chartTitleLineHeight,
                 font: .helveticaBold,
                 size: chartTitleSize,
                 alignment: .center,
@@ -2453,7 +2471,7 @@ private struct Layout {
             return
         }
 
-        let titleHeight = plan.chart.title == nil ? 8.0 : 26.0
+        let titleHeight = chartTitleHeight(plan.titleLines)
         let centerX = options.margins.left + radius + 14
         let centerY = topY - titleHeight - (plan.height - titleHeight) / 2
         let total = series.points.reduce(0) { $0 + $1.y }
@@ -5880,6 +5898,7 @@ private struct Layout {
         var yDomain: (min: Double, max: Double)
         var pieRadius: Double?
         var legendWidth: Double?
+        var titleLines: [String]
     }
 
     private struct ChartFrame {

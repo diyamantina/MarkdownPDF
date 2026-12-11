@@ -1,6 +1,6 @@
 ---
 title: "A chart whose title is wider than the page is printed as its source"
-state: open
+state: closed
 labels: [bug]
 created: 2026-12-10
 updated: 2026-12-10
@@ -31,6 +31,12 @@ The title is wrapped over as many lines as it needs and the chart is drawn.
 
 Severity: high. A reader gets source code in place of the figure, and the writer is not told unless the PDF is read.
 
-## Not checked
+## Done, 2026-12-11
+
+The title is wrapped, and the chart is as much taller as its further lines need. `ChartLongTitleTests` holds it for a
+bar chart, a line chart and a Mermaid pie. The drawn page was not looked at. Long category labels still refuse the
+chart, as before.
+
+## Not checked before the fix
 
 Long category labels, series names and axis labels.

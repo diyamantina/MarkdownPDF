@@ -18,6 +18,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - A `cta` tile with `width` or `headingLevel`, a `hero` with `imageWidth` or `imageHeight`, and `cards` with an image
   description, an image size, an icon or an `id` were printed as their source, though the web page takes those lines.
   They are drawn, and the lines are not used in print.
+- A chart or a Mermaid pie whose title is wider than the page was printed as its source. The title is wrapped and the
+  chart is drawn.
 
 ## [0.20.0] - 2026-12-07
 
