@@ -1002,7 +1002,7 @@ private struct Layout {
                 try renderMermaidBlock(code)
             } else if isChartCodeBlock(info) {
                 try renderChartFenceBlock(code)
-            } else if let tileType = tileFenceType(info) {
+            } else if let tileType = TileBlock.fenceType(info) {
                 try renderTileBlock(type: tileType, code: code)
             } else if isVerticalCodeBlock(info) {
                 try renderVerticalBlock(code)
@@ -6116,14 +6116,6 @@ private extension PDFTextRun {
 /// is drawn from the exact numbers of ``TileBlock``.
 extension Layout {
     /// The tile type of a ```` ```tile TYPE ```` fence, or nil when the fence is not a tile fence.
-    private func tileFenceType(_ info: String?) -> String? {
-        let words = info?.split(whereSeparator: \.isWhitespace).map(String.init) ?? []
-        guard words.count == 2, words[0].lowercased() == "tile" else {
-            return nil
-        }
-        return words[1].lowercased()
-    }
-
     private mutating func renderTileBlock(type: String, code: String) throws {
         switch TileBlock.parse(type: type, body: code) {
         case let .tile(tile):
@@ -6314,7 +6306,8 @@ extension Layout {
         width: Double,
     ) throws -> [[PDFTextRun]] {
         let font = standardFont(for: bold ? .bold : .regular)
-        let runs = try flatten(ExtendedMarkdown.Core.InlineParser().parse(markdown), font: font, size: size, color: color)
+        let parser = ExtendedMarkdown.Core.InlineParser(options: .init(mathTypesetting: options.mathTypesetting.isEnabled))
+        let runs = try flatten(parser.parse(markdown), font: font, size: size, color: color)
         return try wrappedLines(runs, maxWidth: width)
     }
 

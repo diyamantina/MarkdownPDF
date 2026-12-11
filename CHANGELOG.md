@@ -12,6 +12,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - In a tagged PDF the words of the `callout`, `cta`, `hero`, `cards`, `pill`, `timeline` and `kpi` tiles were behind one
   `Figure` with a short description, so a screen reader never read them. They are now paragraphs, links and, for cards,
   timeline events and figures, lists; the boxes, rails and arrows are artifacts. What the page shows is unchanged.
+- With math typesetting on, a formula in the text of a `callout`, `cta`, `hero` or `cards` tile was printed as its
+  source. It is now typeset and tagged as in a paragraph, and a document whose only formula is in such a tile loads the
+  math face.
 
 ## [0.20.0] - 2026-12-07
 

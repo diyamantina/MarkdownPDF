@@ -1,6 +1,6 @@
 ---
 title: "A formula in a callout, cta, hero or cards tile is printed as its source"
-state: open
+state: closed
 labels: [bug, tiles, math]
 created: 2026-12-11
 updated: 2026-12-11
@@ -38,7 +38,18 @@ Mending the first without the second would leave such a document without a face 
 
 Medium: published pages show TeX source in place of a formula, with no warning.
 
-## Not checked
+## Done, 2026-12-11
+
+Both causes are mended: tile text is parsed with math typesetting when it is on, and the search for formulas reads the
+text of a tile. `TileFormulaTests` holds it for the body of `callout` and `cta`, the eyebrow of `hero` and the badge of
+`cards`: the math face is embedded and a fraction has a `Formula` element, as in a paragraph. A formula drawn as plain
+glyphs has no `Formula` element, in a tile as in a paragraph. Dollar amounts in a tile stay text.
+
+Not done: `pill`, `timeline` and `kpi` take their words as plain text, and display math `$$...$$` in a tile was not
+tried. A tall formula in a tile gets the line height of a paragraph line, as it does in a paragraph. The drawn page was
+not looked at.
+
+## Not checked before the fix
 
 The title, eyebrow and badge lines were not rendered on their own (they take the same function). The `pill`, `timeline` and `kpi` tiles and display math `$$...$$` were not tried.
 

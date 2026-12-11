@@ -36,4 +36,30 @@ extension TileBlock {
         var columns: Int
         var cards: [Card]
     }
+
+    /// The type named by the info string of a fence ```` ```tile TYPE ````, or nil when the fence is no tile.
+    static func fenceType(_ info: String?) -> String? {
+        let words = info?.split(whereSeparator: \.isWhitespace).map(String.init) ?? []
+        guard words.count == 2, words[0].lowercased() == "tile" else {
+            return nil
+        }
+        return words[1].lowercased()
+    }
+
+    /// The texts of the tile that are read as inline Markdown, in the order they are drawn. Empty for a tile that is not
+    /// text in a box.
+    var inlineMarkdownTexts: [String] {
+        switch self {
+        case let .callout(callout):
+            [callout.title, callout.body].compactMap(\.self)
+        case let .cta(cta):
+            [cta.title, cta.body].compactMap(\.self)
+        case let .hero(hero):
+            [hero.eyebrow, hero.title, hero.body].compactMap(\.self)
+        case let .cards(grid):
+            grid.cards.flatMap { [$0.badge, $0.title, $0.body].compactMap(\.self) }
+        case .pill, .progress, .kpi, .timeline, .flow:
+            []
+        }
+    }
 }

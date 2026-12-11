@@ -1,3 +1,4 @@
+import ExtendedMarkdownCore
 import Foundation
 
 /// Whether a document holds a formula, and whether one needs symbols the base fonts do not have (an integral, an infinity, a Greek letter, a
@@ -68,9 +69,23 @@ private extension MarkdownBlock {
             test(math)
         case let .table(table):
             (table.headers + table.rows.flatMap(\.self)).contains { $0.contains { $0.containsMath(where: test) } }
-        case .codeBlock, .html, .thematicBreak, .pageBreak:
+        case let .codeBlock(info, code):
+            // A tile is written as a fence, and the text in its box can hold formulas. Only a document parsed with math
+            // typesetting asks, so the texts are read the same way.
+            tileTexts(info: info, code: code).contains { text in
+                ExtendedMarkdown.Core.InlineParser(options: .init(mathTypesetting: true)).parse(text)
+                    .contains { $0.containsMath(where: test) }
+            }
+        case .html, .thematicBreak, .pageBreak:
             false
         }
+    }
+
+    private func tileTexts(info: String?, code: String) -> [String] {
+        guard let type = TileBlock.fenceType(info), case let .tile(tile) = TileBlock.parse(type: type, body: code) else {
+            return []
+        }
+        return tile.inlineMarkdownTexts
     }
 }
 
