@@ -6525,14 +6525,11 @@ extension Layout {
         typealias Units = TileBlock.Flow.Layout
         let runsDown = flow.direction == .down
         let titleHeight = flow.title == nil ? 0 : size * 1.8
-        var scale = min(1.0, contentWidth / Double(layout.width))
-        if runsDown {
-            scale = min(scale, (contentHeight - titleHeight) / Double(layout.height))
-        }
+        // The whole picture is on one page: it is scaled to the width and, with its title, to the height.
+        let widthScale = min(1.0, contentWidth / Double(layout.width))
+        let scale = min(widthScale, (contentHeight - titleHeight) / Double(layout.height))
         let height = Double(layout.height) * scale
-        if runsDown {
-            ensureSpace(titleHeight + height)
-        }
+        ensureSpace(titleHeight + height)
         if let title = flow.title {
             ensureSpace(size * 2.4)
             try drawRuns([tileRun(title, bold: true, size: size, color: .black)], x: options.margins.left, y: y - size)
@@ -6601,12 +6598,13 @@ extension Layout {
                 x: px(boxLeft), y: py(boxTop) - boxHeight, width: Double(layout.boxWidth) * scale, height: boxHeight,
                 radius: Double(Units.radius) * scale, stroke: stroke, fill: fill, lineWidth: max(0.6, 1.2 * scale),
             )
-            // the text is centred, as large as fits the box up to a limit; running down it only shrinks with the picture
+            // the text is centred, as large as fits the box up to a limit; running down, or shrunk to the height of the
+            // page, it only shrinks with the picture
             let available = Double(layout.boxWidth - 12) * scale
             let probe = tileRun(node.shown, bold: true, size: 10, color: .black)
             let natural = try inkWidth(ofLine: [probe])
             let fitting = 10 * available / max(natural, 1)
-            let textSize = runsDown ? min(13 * scale, fitting) : max(5, min(10 * max(scale, 0.8), fitting))
+            let textSize = runsDown || scale < widthScale ? min(13 * scale, fitting) : max(5, min(10 * max(scale, 0.8), fitting))
             let run = tileRun(node.shown, bold: true, size: textSize, color: status.map { Self.tileInk($0) } ?? .black)
             let textWidth = try inkWidth(ofLine: [run])
             let centerX = px(boxLeft) + Double(layout.boxWidth) * scale / 2

@@ -1,6 +1,6 @@
 ---
 title: "A tall flow running right is drawn off the bottom of the page"
-state: open
+state: closed
 labels: ["bug"]
 created: 2026-12-03
 updated: 2026-12-03
@@ -20,6 +20,11 @@ Render a flow with the thirty lines `edge: root -> leaf1` to `edge: root -> leaf
 
 The whole picture is inside a page, for example by scaling it to the page height as well, as a flow with
 `direction: down` is.
+
+## Done, 2026-12-11
+
+A flow is scaled to the height of the page in both directions, and the title stays with its picture. Held by
+`TileFlowTests` with the thirty edges above. The text in a picture shrunk this way is small; the page was not looked at.
 
 ## Where
 

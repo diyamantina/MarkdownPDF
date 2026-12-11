@@ -240,6 +240,18 @@ struct TileFlowTests {
         #expect(starts.allSatisfy { $0.y >= 54 - 0.01 }, Comment(rawValue: "\(starts.map(\.y).min() ?? 0)"))
     }
 
+    @Test("a column too tall for one page running right is scaled until it fits, whole, on a page")
+    func tallColumnRight() throws {
+        let body = "title: Tall\n" + (1 ... 30).map { "edge: root -> leaf\($0)" }.joined(separator: "\n")
+        let data = try MarkdownPDFRenderer().render(markdown: "```tile flow\n\(body)\n```\n")
+        let reader = try PDFDocumentReader(data: data)
+        let words = reader.pages.flatMap(\.words)
+        #expect(reader.pages.count == 1)
+        #expect(words.count == 32, Comment(rawValue: "\(words.map(\.text))"))
+        let starts = try pathStarts(body)
+        #expect(starts.allSatisfy { $0.y >= 54 - 0.01 }, Comment(rawValue: "\(starts.map(\.y).min() ?? 0)"))
+    }
+
     @Test("a refused flow prints as a code block that says why")
     func refused() throws {
         let words = try pdfWords("edge: a -> b\nedge: b -> a").map(\.text)

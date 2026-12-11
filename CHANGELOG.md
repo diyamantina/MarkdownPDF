@@ -20,6 +20,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   They are drawn, and the lines are not used in print.
 - A chart or a Mermaid pie whose title is wider than the page was printed as its source. The title is wrapped and the
   chart is drawn.
+- A `flow` tile running right with more boxes in a column than a page holds was drawn off the bottom of the page. It is
+  scaled to the page, as a flow running down is.
 
 ## [0.20.0] - 2026-12-07
 
