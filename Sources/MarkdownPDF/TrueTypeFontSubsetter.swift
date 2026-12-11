@@ -543,7 +543,7 @@ struct TrueTypeFontSubsetter {
                 )
             }
             return try (0 ..< expectedEntries).map { index in
-                try Int(reader.uint32(at: index * 4))
+                try reader.size32(at: index * 4)
             }
         default:
             throw TrueTypeFontSubsetError.malformedGlyph(

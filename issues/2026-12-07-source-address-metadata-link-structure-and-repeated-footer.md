@@ -1,6 +1,7 @@
 # A document cannot carry its source address, a link is not in the structure tree, and there is no repeated footer line
 
-Status: OPEN. Found 2026-12-07 on a question from the TileDown session (its issue `issues/2026-12-07-the-pdf-links-back-to-its-source-post.md` in
+Status: OPEN for part 3 only (a repeated footer line, a feature TileDown does not need). Parts 1 and 2 are on main and released in 0.20.0 (their
+tests passed on 2026-12-11); the "not on main" notes below are old. Found 2026-12-07 on a question from the TileDown session (its issue `issues/2026-12-07-the-pdf-links-back-to-its-source-post.md` in
 TileDownHQ/tile-down: each article PDF should link back to its source post). Read from the engine source at main 869aeae; nothing was run.
 
 ## What is there (DOCUMENTED, read in code)

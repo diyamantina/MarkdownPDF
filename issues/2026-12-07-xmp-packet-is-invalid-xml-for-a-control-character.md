@@ -1,6 +1,7 @@
 # The XMP packet is not valid XML when a metadata text holds a control character XML 1.0 forbids
 
-Status: OPEN. Found 2026-12-07 while adding `sourceURL`, `subject` and `keywords` (landed at main 6ad343c); it was there for the title and the
+Status: CLOSED 2026-12-11: fixed on main and released in 0.20.0; `XMPControlCharacterTests` passed on 2026-12-11. The text below is the record
+of the finding. Found 2026-12-07 while adding `sourceURL`, `subject` and `keywords` (landed at main 6ad343c); it was there for the title and the
 author before. Read from the code; the reproduction below is the expected result of reading it, not yet run as a test.
 
 ## What happens (DOCUMENTED, read in `PDFDocumentMetadata.swift`)

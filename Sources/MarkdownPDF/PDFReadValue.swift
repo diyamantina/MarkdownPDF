@@ -36,6 +36,18 @@ indirect enum PDFReadValue: Equatable {
         return nil
     }
 
+    /// The number as a whole number, cut toward zero, or nil when this is not a number. A file can hold a number that no
+    /// `Int` holds (`Int` is 32 bits on wasm32): that is a fault of the file, reported as one and never converted.
+    func integer(_ what: String) throws -> Int? {
+        guard let number else {
+            return nil
+        }
+        guard let integer = Int(exactly: number.rounded(.towardZero)) else {
+            throw PDFDocumentReader.ReadError.malformed("\(what) is out of range")
+        }
+        return integer
+    }
+
     var name: String? {
         if case let .name(value) = self {
             return value

@@ -119,10 +119,10 @@ enum PNGDecoder {
             guard index + 12 <= bytes.count else {
                 throw DecodeError.truncated
             }
-            let length = Int(readUInt32(bytes, index))
             let typeStart = index + 4
             let dataStart = index + 8
-            guard length <= 0x7FFF_FFFF, dataStart + length + 4 <= bytes.count else {
+            // `Int` is 32 bits on wasm32: convert with a check, and compare by subtraction so no sum can overflow.
+            guard let length = Int(exactly: readUInt32(bytes, index)), length <= 0x7FFF_FFFF, length <= bytes.count - dataStart - 4 else {
                 throw DecodeError.truncated
             }
             let type = Array(bytes[typeStart ..< dataStart])
@@ -173,11 +173,10 @@ enum PNGDecoder {
     }
 
     private static func parseHeader(_ data: [UInt8]) throws -> Header {
-        let width = Int(readUInt32(data, 0))
-        let height = Int(readUInt32(data, 4))
         let depth = Int(data[8])
         let colorType = Int(data[9])
-        guard width > 0, height > 0, width <= 0x7FFF_FFFF, height <= 0x7FFF_FFFF,
+        guard let width = Int(exactly: readUInt32(data, 0)), let height = Int(exactly: readUInt32(data, 4)),
+              width > 0, height > 0, width <= 0x7FFF_FFFF, height <= 0x7FFF_FFFF,
               width <= maximumPixelCount / height
         else {
             throw DecodeError.invalidHeader

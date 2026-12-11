@@ -289,11 +289,11 @@ private struct Format12CMap {
 
     init(reader: TrueTypeByteReader, offset: Int) throws {
         try reader.requireRange(offset: offset, count: 16)
-        let length = try Int(reader.uint32(at: offset + 4))
+        let length = try reader.size32(at: offset + 4)
         guard length >= 16, (length - 16).isMultiple(of: 12) else {
             throw TrueTypeGlyphMappingError.malformedCMap(format: 12, reason: "length is invalid")
         }
-        let groupCount = try Int(reader.uint32(at: offset + 12))
+        let groupCount = try reader.size32(at: offset + 12)
         guard groupCount == (length - 16) / 12 else {
             throw TrueTypeGlyphMappingError.malformedCMap(format: 12, reason: "group count does not match length")
         }

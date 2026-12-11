@@ -1,9 +1,9 @@
 ---
 title: "Numbers read from a PDF, a font or an image are converted with Int and trap on wasm32 (and on any machine for the huge ones)"
-state: open
+state: closed
 labels: ["bug"]
 created: 2026-12-06
-updated: 2026-12-06
+updated: 2026-12-11
 ---
 
 ## What happens
@@ -29,6 +29,14 @@ Double from the document itself, bounded by the page and the fonts, not reachabl
 
 Handled: `formatChartNumber` (`MarkdownPDFRenderer.swift`, `Int64`; see `Knowledge/wasm32-build.md`).
 
-## Not done
+## Done, 2026-12-11
 
-The conversions above are not changed and not covered by a test. The search is by pattern and can miss one (UNVERIFIED that the list is complete). A fix is a checked conversion that throws a named error for an out-of-range value, with a planted malformed file as the test.
+The conversions of file values listed above are checked: the reader throws `ReadError.malformed`, a font throws
+`TrueTypeFontError.malformedTable`, an image fails to decode. Found with them and fixed: a negative cross-reference
+count, a stream length near `Int.max` overflowing a sum, a huge object number before `R`, and a width table or character
+map range naming millions of codes. `PDFReaderHostileNumberTests` plants each in a small file; with the old conversion
+put back the test process dies with "Double value cannot be converted to Int".
+
+Not done: no run on wasm32 (the font side is proved with `Int32` standing for `Int`, the image side by reading only). The
+search is by pattern and can miss a conversion. A file with very many ranges of 65536 codes each can still take much
+memory.

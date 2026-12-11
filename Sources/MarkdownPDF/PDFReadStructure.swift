@@ -33,7 +33,7 @@ enum PDFReadStructure {
             }
             var components: Int?
             if case let .stream(members, _) = try store.resolve(intent["DestOutputProfile"]) {
-                components = try store.resolve(members["N"]).number.map { Int($0) } ?? 0
+                components = try store.resolve(members["N"]).integer("an output profile /N") ?? 0
             }
             try intents.append(PDFDocumentReader.OutputIntent(
                 subtype: store.resolve(intent["S"]).name ?? "",
@@ -115,7 +115,7 @@ enum PDFReadStructure {
         return try PDFDocumentReader.AnnotationReference(
             subtype: store.resolve(annotation["Subtype"]).name ?? "",
             target: PDFDocumentReader.linkTarget(of: annotation, store: store),
-            structParent: store.resolve(annotation["StructParent"]).number.map { Int($0) },
+            structParent: store.resolve(annotation["StructParent"]).integer("an annotation /StructParent"),
             quadPoints: PDFDocumentReader.quadPoints(of: annotation, store: store),
         )
     }
@@ -154,12 +154,16 @@ enum PDFReadStructure {
             issues.append(Issue(object: nil, message: "the file does not end with %%EOF"))
         }
 
-        if let size = store.trailer["Size"]?.number.map({ Int($0) }) {
-            if let highest = store.offsets.keys.max(), highest >= size {
-                issues.append(Issue(object: nil, message: "the trailer /Size \(size) does not cover object \(highest)"))
+        do {
+            if let size = try store.trailer["Size"]?.integer("the trailer /Size") {
+                if let highest = store.offsets.keys.max(), highest >= size {
+                    issues.append(Issue(object: nil, message: "the trailer /Size \(size) does not cover object \(highest)"))
+                }
+            } else {
+                issues.append(Issue(object: nil, message: "the trailer has no /Size"))
             }
-        } else {
-            issues.append(Issue(object: nil, message: "the trailer has no /Size"))
+        } catch {
+            issues.append(Issue(object: nil, message: describe(error)))
         }
 
         for number in store.offsets.keys.sorted() {
@@ -198,7 +202,7 @@ enum PDFReadStructure {
             }
             var scanner = PDFReadScanner(store.bytes, at: offset)
             let value = try scanner.indirectObject { lengthObject in
-                try store.resolve(.reference(lengthObject)).number.map { Int($0) }
+                try store.resolve(.reference(lengthObject)).integer("a stream /Length")
             }
             if case .stream = value {
                 // The stream data is followed by one end of line at most, then the keyword.
@@ -269,7 +273,7 @@ enum PDFReadStructure {
             for kid in try store.resolve(dictionary["Kids"]).array ?? [] {
                 count += try pageCount(under: kid, parent: number, depth: depth + 1, store: store, visited: &visited, issues: &issues)
             }
-            let declared = try store.resolve(dictionary["Count"]).number.map { Int($0) }
+            let declared = try store.resolve(dictionary["Count"]).integer("a page tree /Count")
             if declared != count {
                 issues.append(Issue(object: number, message: "its /Count is \(declared.map(String.init) ?? "missing") and it holds \(count) pages"))
             }

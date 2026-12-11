@@ -1,7 +1,7 @@
 # A link that wraps over lines is one Link element per line, not one element for the whole link
 
-Status: DONE for a link that wraps within a page (branch `link-wrapped-one-element`, not on main until its hash is granted); OPEN for a link
-that crosses a page break. Left open by the slice that made links `Link` structure elements (2026-12-07). Read from ISO 32000-1:2008,
+Status: CLOSED 2026-12-11: on main and released in 0.20.0 for a link that wraps within a page (`LinkStructureTests` passed on 2026-12-11). A
+link that crosses a page break stays one element for each page, a stated limit (below). Left open by the slice that made links `Link` structure elements (2026-12-07). Read from ISO 32000-1:2008,
 14.8.4.4.2 and Table 173 (the reading is in the reading record).
 
 ## What happened (MEASURED, `LinkStructureTests.wrappedLink` before the change)

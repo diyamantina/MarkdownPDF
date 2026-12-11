@@ -1,6 +1,6 @@
 # A control character in a document text is written to the Info dictionary as a question mark
 
-Status: DONE in the branch `info-text-strings` (not on main until its hash is granted). Found 2026-12-07 while fixing the XMP packet (engine
+Status: CLOSED 2026-12-11: on main and released in 0.20.0; `InfoTextStringTests` passed on 2026-12-11. Found 2026-12-07 while fixing the XMP packet (engine
 main 6f78737); decided on the reading of ISO 32000-1 below.
 
 ## What happened (MEASURED)

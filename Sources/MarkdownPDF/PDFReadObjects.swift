@@ -18,7 +18,7 @@ struct PDFReadObjects {
             throw PDFDocumentReader.ReadError.malformed("the file has no startxref")
         }
         var scanner = PDFReadScanner(bytes, at: marker + 9)
-        guard let start = try scanner.value(allowReferences: false).number.map({ Int($0) }) else {
+        guard let start = try scanner.value(allowReferences: false).integer("the startxref offset") else {
             throw PDFDocumentReader.ReadError.malformed("startxref is not followed by an offset")
         }
 
@@ -40,11 +40,18 @@ struct PDFReadObjects {
                 if section.consume("trailer") {
                     break
                 }
-                guard let first = try section.value(allowReferences: false).number, let count = try section.value(allowReferences: false).number else {
+                guard let first = try section.value(allowReferences: false).integer("a cross-reference object number"),
+                      let count = try section.value(allowReferences: false).integer("a cross-reference entry count")
+                else {
                     throw PDFDocumentReader.ReadError.malformed("a cross-reference subsection has no header")
                 }
-                for index in 0 ..< Int(count) {
-                    guard let position = try section.value(allowReferences: false).number, try section.value(allowReferences: false).number != nil else {
+                guard first >= 0, count >= 0, first <= Int.max - count else {
+                    throw PDFDocumentReader.ReadError.malformed("a cross-reference subsection header is out of range")
+                }
+                for index in 0 ..< count {
+                    guard let position = try section.value(allowReferences: false).integer("a cross-reference offset"),
+                          try section.value(allowReferences: false).number != nil
+                    else {
                         throw PDFDocumentReader.ReadError.malformed("a cross-reference entry is not two numbers")
                     }
                     section.skipWhitespace()
@@ -53,9 +60,9 @@ struct PDFReadObjects {
                         throw PDFDocumentReader.ReadError.malformed("a cross-reference entry is neither in use nor free")
                     }
                     // An older section never overrides a newer one.
-                    let number = Int(first) + index
+                    let number = first + index
                     if inUse, offsets[number] == nil {
-                        offsets[number] = Int(position)
+                        offsets[number] = position
                     }
                 }
             }
@@ -66,7 +73,7 @@ struct PDFReadObjects {
                 throw PDFDocumentReader.ReadError.unsupported("an encrypted file")
             }
             newestTrailer = newestTrailer ?? trailer
-            next = trailer["Prev"]?.number.map { Int($0) }
+            next = try trailer["Prev"]?.integer("the trailer /Prev")
         }
         guard let newestTrailer else {
             throw PDFDocumentReader.ReadError.malformed("the file has no trailer")
@@ -113,7 +120,7 @@ struct PDFReadObjects {
                 guard lengths < 32 else {
                     throw PDFDocumentReader.ReadError.malformed("the length of object \(number) cannot be reached")
                 }
-                return try resolve(.reference(lengthObject), lengths: lengths + 1).number.map { Int($0) }
+                return try resolve(.reference(lengthObject), lengths: lengths + 1).integer("a stream /Length")
             }
         }
         return current

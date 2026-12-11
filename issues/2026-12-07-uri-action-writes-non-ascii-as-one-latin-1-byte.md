@@ -1,6 +1,7 @@
 # A link's URI action holds a non-ASCII letter as one Latin-1 byte, not as percent-encoded UTF-8
 
-Status: OPEN. Reported 2026-12-07 by the TileDown session, MEASURED by them on a built file (the engine of that day).
+Status: CLOSED 2026-12-11: fixed on main and released in 0.20.0; `LinkURIEncodingTests` passed on 2026-12-11. The text below is the record of
+the finding. Reported 2026-12-07 by the TileDown session, MEASURED by them on a built file (the engine of that day).
 
 ## What happens
 

@@ -280,8 +280,8 @@ struct TrueTypeFontParser {
             let checksum = try reader.uint32(at: offset + 4)
             let tableOffset = try reader.uint32(at: offset + 8)
             let length = try reader.uint32(at: offset + 12)
-            let tableOffsetInt = Int(tableOffset)
-            let lengthInt = Int(length)
+            let tableOffsetInt = try TrueTypeByteReader.narrowed(tableOffset, to: Int.self, table: tag)
+            let lengthInt = try TrueTypeByteReader.narrowed(length, to: Int.self, table: tag)
             guard tableOffsetInt <= reader.count, lengthInt <= reader.count - tableOffsetInt else {
                 throw TrueTypeFontError.invalidTableBounds(
                     tag: tag,
@@ -435,7 +435,7 @@ struct TrueTypeFontParser {
             let platformID = try reader.uint16(at: recordOffset)
             let encodingID = try reader.uint16(at: recordOffset + 2)
             let subtableOffset = try reader.uint32(at: recordOffset + 4)
-            let subtableOffsetInt = Int(subtableOffset)
+            let subtableOffsetInt = try TrueTypeByteReader.narrowed(subtableOffset, to: Int.self, table: "cmap")
             guard subtableOffsetInt <= reader.count - 2 else {
                 throw TrueTypeFontError.invalidTableBounds(
                     tag: "cmap",
@@ -447,7 +447,7 @@ struct TrueTypeFontParser {
 
             let format = try reader.uint16(at: subtableOffsetInt)
             let length = try cmapSubtableLength(format: format, offset: subtableOffsetInt, reader: reader)
-            let lengthInt = Int(length)
+            let lengthInt = try TrueTypeByteReader.narrowed(length, to: Int.self, table: "cmap")
             guard subtableOffsetInt <= reader.count, lengthInt <= reader.count - subtableOffsetInt else {
                 throw TrueTypeFontError.invalidTableBounds(
                     tag: "cmap",
@@ -712,14 +712,14 @@ struct TrueTypeFontParser {
                 reason: "unsupported collection version 0x\(hex(version))",
             )
         }
-        let numFonts = try Int(reader.uint32(at: 8))
+        let numFonts = try reader.size32(at: 8)
         guard numFonts > 0 else {
             throw TrueTypeFontError.malformedFontCollection(reason: "the collection declares zero faces")
         }
         guard faceIndex >= 0, faceIndex < numFonts else {
             throw TrueTypeFontError.fontCollectionFaceIndexOutOfRange(index: faceIndex, count: numFonts)
         }
-        return try Int(reader.uint32(at: 12 + faceIndex * 4))
+        return try reader.size32(at: 12 + faceIndex * 4)
     }
 
     private static func hex(_ value: UInt32) -> String {

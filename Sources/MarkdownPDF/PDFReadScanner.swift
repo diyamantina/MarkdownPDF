@@ -132,13 +132,13 @@ struct PDFReadScanner {
             throw PDFDocumentReader.ReadError.malformed("unexpected '\(text.isEmpty ? String(UnicodeScalar(bytes[start])) : text)' where an object should be")
         }
         // `12 0 R` is a reference: look ahead for a generation number and the R.
-        if allowReferences, number >= 0, number == number.rounded() {
+        if allowReferences, number >= 0, let object = Int(exactly: number) {
             let afterNumber = position
             skipWhitespace()
             if Double(word()) != nil {
                 skipWhitespace()
                 if word() == "R" {
-                    return .reference(Int(number))
+                    return .reference(object)
                 }
             }
             position = afterNumber
@@ -294,11 +294,12 @@ struct PDFReadScanner {
             position += 1
         }
         let count: Int? = switch members["Length"] {
-        case let .number(value)?: Int(value)
+        case let .number(value)?: Int(exactly: value.rounded(.towardZero))
         case let .reference(number)?: try length(number)
         default: nil
         }
-        guard let count, count >= 0, position + count <= bytes.count else {
+        // Subtraction, not a sum: a length near `Int.max` would overflow `position + count`.
+        guard let count, count >= 0, count <= bytes.count - position else {
             throw PDFDocumentReader.ReadError.malformed("a stream has no usable length")
         }
         let body = Array(bytes[position ..< position + count])

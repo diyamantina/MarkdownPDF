@@ -19,6 +19,20 @@ struct TrueTypeByteReader {
         }
     }
 
+    /// A 32 bit length, offset or count of the font as a machine integer. `Int` is 32 bits on wasm32, where half of the
+    /// values a font can hold do not fit: such a font is damaged, and converting the value would end the process.
+    static func narrowed<Narrow: FixedWidthInteger>(_ value: UInt32, to _: Narrow.Type, table: String) throws -> Narrow {
+        guard let narrow = Narrow(exactly: value) else {
+            throw TrueTypeFontError.malformedTable(tag: table, reason: "the value \(value) is out of range")
+        }
+        return narrow
+    }
+
+    /// The 32 bit value at `offset` as a length, offset or count.
+    func size32(at offset: Int) throws -> Int {
+        try Self.narrowed(uint32(at: offset), to: Int.self, table: table)
+    }
+
     func tag(at offset: Int) throws -> String {
         try requireRange(offset: offset, count: 4)
         let tagBytes = Array(bytes[offset ..< offset + 4])

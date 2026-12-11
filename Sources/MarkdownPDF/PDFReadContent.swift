@@ -76,9 +76,11 @@ enum PDFReadContent {
             if composite {
                 font.defaultWidth = try store.resolve(descendant["DW"]).number ?? 1000
                 font.widths = try compositeWidths(store.resolve(descendant["W"]).array ?? [], store: store)
-            } else if let first = try store.resolve(dictionary["FirstChar"]).number {
-                for (offset, width) in try (store.resolve(dictionary["Widths"]).array ?? []).enumerated() {
-                    font.widths[Int(first) + offset] = try store.resolve(width).number
+            } else if let first = try store.resolve(dictionary["FirstChar"]).integer("a font /FirstChar") {
+                let widths = try store.resolve(dictionary["Widths"]).array ?? []
+                try checkCodes(from: first, count: widths.count)
+                for (offset, width) in widths.enumerated() {
+                    font.widths[first + offset] = try store.resolve(width).number
                 }
             } else {
                 // A standard font carries no widths in the file. Its advances are the
@@ -101,22 +103,37 @@ enum PDFReadContent {
         return fonts
     }
 
+    /// The highest character identifier a font can use (ISO 32000-1, Annex C), and so the most codes one range of a
+    /// width table or of a character map can name.
+    private static let highestCode = 0xFFFF
+
+    /// A width table names codes `first` to `first + count - 1`. A file that names others is damaged, and filling a
+    /// table for whatever it names would take all the memory there is.
+    private static func checkCodes(from first: Int, count: Int) throws {
+        guard first >= 0, first <= highestCode, count <= highestCode - first + 1 else {
+            throw PDFDocumentReader.ReadError.malformed("a width table names a character code that is out of range")
+        }
+    }
+
     /// Reads a `/W` array: `c [w1 w2 ...]` gives consecutive codes from `c` their own
     /// widths, and `first last w` gives every code of the range one width.
     private static func compositeWidths(_ entries: [PDFReadValue], store: PDFReadObjects) throws -> [Int: Double] {
         var widths: [Int: Double] = [:]
         var index = 0
         while index + 1 < entries.count {
-            guard let first = try store.resolve(entries[index]).number.map({ Int($0) }) else {
+            guard let first = try store.resolve(entries[index]).integer("a /W array code") else {
                 throw PDFDocumentReader.ReadError.malformed("a /W array does not start an entry with a code")
             }
             let second = try store.resolve(entries[index + 1])
             if let list = second.array {
+                try checkCodes(from: first, count: list.count)
                 for (offset, width) in list.enumerated() {
                     widths[first + offset] = try store.resolve(width).number
                 }
                 index += 2
-            } else if let last = second.number.map({ Int($0) }), index + 2 < entries.count, let width = try store.resolve(entries[index + 2]).number, first <= last {
+            } else if let last = try second.integer("a /W array code"), index + 2 < entries.count, let width = try store.resolve(entries[index + 2]).number, first <= last {
+                try checkCodes(from: first, count: 1)
+                try checkCodes(from: last, count: 1)
                 for code in first ... last {
                     widths[code] = width
                 }
@@ -131,7 +148,8 @@ enum PDFReadContent {
     /// Reads the `bfchar` and `bfrange` sections of a `/ToUnicode` CMap.
     static func characterMap(_ bytes: [UInt8]) throws -> [Int: String] {
         func code(_ value: PDFReadValue) -> Int? {
-            value.bytes.map { $0.reduce(0) { $0 << 8 | Int($1) } }
+            // A code is one or two bytes; four is already more than any font here uses, and more would not fit.
+            value.bytes.flatMap { $0.count <= 3 ? $0.reduce(0) { $0 << 8 | Int($1) } : nil }
         }
         var map: [Int: String] = [:]
         var scanner = PDFReadScanner(bytes)
@@ -148,6 +166,9 @@ enum PDFReadContent {
                 for triple in stride(from: 0, to: operands.count - 2, by: 3) {
                     guard let low = code(operands[triple]), let high = code(operands[triple + 1]), low <= high else {
                         continue
+                    }
+                    guard high - low <= highestCode else {
+                        throw PDFDocumentReader.ReadError.malformed("a character map range is out of range")
                     }
                     if let targets = operands[triple + 2].array {
                         for (offset, target) in targets.enumerated() where low + offset <= high {
