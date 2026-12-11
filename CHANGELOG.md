@@ -22,6 +22,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   chart is drawn. The legend of a bar, line or scatter chart is below the last line of the title.
 - A `flow` tile running right with more boxes in a column than a page holds was drawn off the bottom of the page. It is
   scaled to the page, as a flow running down is.
+- A vector, hat, tilde or bar inside a sentence printed as its spoken form (`vec(v)`). It is drawn over the letter. With
+  the bundled math face the accents, in a sentence and in a formula of its own, stand just above their letters; a hat
+  stood far above them.
 
 ## [0.20.0] - 2026-12-07
 

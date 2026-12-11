@@ -4335,7 +4335,7 @@ private struct Layout {
                 strikethrough: strikethrough,
                 linkDestination: linkDestination,
             )]
-        case .fraction, .radical, .space:
+        case .fraction, .radical, .space, .accent:
             if let run = inlineMathBoxRun(
                 for: node,
                 size: size,
@@ -4354,7 +4354,7 @@ private struct Layout {
                 strikethrough: strikethrough,
                 linkDestination: linkDestination,
             )]
-        case .accent, .matrix, .scaledDelimiter:
+        case .matrix, .scaledDelimiter:
             return [inlineMathTextRun(
                 MathLinearizer().linearize(node),
                 size: size,
@@ -5367,7 +5367,7 @@ private struct Layout {
 
     private func mathLayout(for style: PDFOptions.ElementStyle) throws -> MathLayout {
         let font = standardFont(for: style.fontRole)
-        return try MathLayout(
+        var layout = try MathLayout(
             font: MathFontStyle(font),
             color: MathColor(style.color),
             measureText: { try textWidth(PDFTextRun($0, face: mathFace)) },
@@ -5381,6 +5381,11 @@ private struct Layout {
             symbolStyle: .unicodeWhereCovered,
             symbolCoverage: { embeddedFonts.covers($0, font: mathFace ?? font) },
         )
+        // Where the accents' ink lies is known for the bundled face, so they stand just above their letters.
+        if options.embeddedFonts.math == BundledFonts.latinModernMath {
+            layout.accentInk = MathLayout.latinModernAccentInk
+        }
+        return layout
     }
 
     /// The face typeset formulas are drawn with: the embedded math font when there is one, else the text faces.

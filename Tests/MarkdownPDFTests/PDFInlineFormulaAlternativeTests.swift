@@ -19,6 +19,11 @@ struct PDFInlineFormulaAlternativeTests {
         #"\frac{a}{b}"#,
         #"\sqrt{b^2 - 4ac}"#,
         #"\frac{n(n+1)}{2}"#,
+        // An accent is drawn over its letter, not written out as "vec(v)".
+        #"\vec{v}"#,
+        #"\hat{x}"#,
+        #"\tilde{n}"#,
+        #"\bar{x}"#,
     ]
 
     @Test("an inline box formula is a Formula inside the paragraph, with its spoken form", arguments: sources)

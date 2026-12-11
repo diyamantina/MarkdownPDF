@@ -1,6 +1,6 @@
 ---
 title: "A vector or hat inside a sentence prints as its spoken form"
-state: open
+state: closed
 labels: ["bug"]
 created: 2026-12-03
 updated: 2026-12-03
@@ -18,6 +18,12 @@ formulas between `$$` are drawn with the accent over the letter.
 ## What should happen
 
 The accent is drawn over the letter inside a sentence too.
+
+## Done, 2026-12-11
+
+An accent in a sentence is drawn as a box, as a fraction is, and tagged as a formula with its spoken form. The hat's
+height was mended in MathTypeset (`latinModernAccentInk`, at f0157bc). Seen on a drawn page: vector, hat, tilde, bar,
+a hat over a capital, in a sentence and alone. Matrices and scaled delimiters in a sentence are still text.
 
 ## Evidence
 
