@@ -297,6 +297,22 @@ private extension MarkdownBlock {
         return false
     }
 
+    /// Whether the block is a picture drawn whole: an image alone in its paragraph, or a flow tile.
+    var isPicture: Bool {
+        switch self {
+        case let .paragraph(content):
+            if content.count == 1, case .image = content[0] {
+                true
+            } else {
+                false
+            }
+        case let .codeBlock(info, _):
+            TileBlock.fenceType(info) == "flow"
+        default:
+            false
+        }
+    }
+
     /// The list cut down to its first item, or nil when the block is not a list or
     /// the list is empty.
     var firstListItemAlone: MarkdownBlock? {
@@ -632,7 +648,8 @@ private struct Layout {
 
     /// Where the last heading ended. A block that starts exactly there is not moved
     /// to the next page on its own, which would leave the heading behind.
-    var headingEnd: (page: Int, y: Double)?
+    /// `atTop`: the headings that end here began at the top of their page.
+    var headingEnd: (page: Int, y: Double, atTop: Bool)?
 
     /// One entry per open block quote, innermost last.
     ///
@@ -812,6 +829,11 @@ private struct Layout {
                     in: blocks,
                     contentsIndex: unitIndex == 0 && tableOfContentsEntries != nil ? tableOfContentsInsertionIndex : nil,
                 )
+                try keepHeadingsWithTheirPicture(
+                    at: index,
+                    in: blocks,
+                    contentsIndex: unitIndex == 0 && tableOfContentsEntries != nil ? tableOfContentsInsertionIndex : nil,
+                )
                 keepHeadingWithNextBlock(block, isLast: endsPage)
                 try render(block)
                 if unitIndex == 0, tableOfContentsInsertionIndex == index + 1, let tableOfContentsEntries {
@@ -903,6 +925,7 @@ private struct Layout {
             let size = headingSize(level)
             let topSpacing = headingTopSpacing(level)
             ensureSpace(size * 1.8 + topSpacing)
+            let atTop = y >= pageTopY - 1 || roomUnderTopHeading != nil
             addHeadingTopSpacing(topSpacing)
             addHeadingDestination(level: level, content: content, y: y + size * 0.4)
             try drawWrapped(
@@ -913,7 +936,7 @@ private struct Layout {
                 indexable: true,
             )
             y -= size * style.spacingAfterMultiplier
-            headingEnd = (currentPageIndex, y)
+            headingEnd = (currentPageIndex, y, atTop)
         case let .paragraph(content):
             if !content.isEmpty, content.allSatisfy(\.isIndexMarker) {
                 // A paragraph of nothing but index markers draws nothing and takes no
@@ -4036,7 +4059,7 @@ private struct Layout {
         }
 
         let maxWidth = contentWidth
-        let maxHeight = imageMaxHeight
+        let maxHeight = min(imageMaxHeight, roomUnderTopHeading ?? imageMaxHeight)
         let widthScale = maxWidth / Double(image.width)
         let heightScale = maxHeight / Double(image.height)
         let scale = min(1, widthScale, heightScale)
@@ -5565,6 +5588,40 @@ private struct Layout {
         }
     }
 
+    /// Moves a run of headings to the next page when the picture under them would move there without them. A picture
+    /// is not split, and ``roomUnderTopHeading`` lets one that is too tall for the page under its headings be scaled.
+    private mutating func keepHeadingsWithTheirPicture(
+        at index: Int,
+        in blocks: [MarkdownBlock],
+        contentsIndex: Int?,
+    ) throws {
+        guard !isMeasuring, y < pageTopY, blocks[index].isHeading, index == 0 || !blocks[index - 1].isHeading,
+              let picture = blocks[index...].firstIndex(where: { !$0.isHeading }), blocks[picture].isPicture,
+              !(contentsIndex.map { $0 > index && $0 <= picture } ?? false)
+        else {
+            return
+        }
+        let body: (inout Layout) throws -> Void = { layout in
+            for block in blocks[index ... picture] {
+                layout.keepHeadingWithNextBlock(block, isLast: false)
+                try layout.render(block)
+            }
+        }
+        if try !fits(onFreshPage: false, body), try fits(onFreshPage: true, body) {
+            startNewPage()
+        }
+    }
+
+    /// The height left on this page when what was drawn last is a heading that began at the top of it, else nil. A
+    /// picture there takes at most this height: on any other page it would be drawn without its heading.
+    private var roomUnderTopHeading: Double? {
+        guard let end = headingEnd, end.atTop, end.page == currentPageIndex, end.y == y else {
+            return nil
+        }
+        // Half a point less, so that a picture scaled to the room is not moved on by rounding.
+        return y - options.margins.bottom - 0.5
+    }
+
     private mutating func startNewPage() {
         pages.append(PDFPageCanvas())
         drawPageBackgroundIfNeeded()
@@ -6532,7 +6589,7 @@ extension Layout {
         let titleHeight = flow.title == nil ? 0 : size * 1.8
         // The whole picture is on one page: it is scaled to the width and, with its title, to the height.
         let widthScale = min(1.0, contentWidth / Double(layout.width))
-        let scale = min(widthScale, (contentHeight - titleHeight) / Double(layout.height))
+        let scale = min(widthScale, (min(contentHeight, roomUnderTopHeading ?? contentHeight) - titleHeight) / Double(layout.height))
         let height = Double(layout.height) * scale
         ensureSpace(titleHeight + height)
         if let title = flow.title {

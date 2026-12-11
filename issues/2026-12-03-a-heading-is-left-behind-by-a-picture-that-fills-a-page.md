@@ -1,9 +1,9 @@
 ---
 title: "A heading is left at the foot of a page when the picture after it fills a whole page"
-state: open
+state: closed
 labels: ["bug"]
 created: 2026-12-03
-updated: 2026-12-03
+updated: 2026-12-11
 ---
 
 ## What happens
@@ -22,6 +22,11 @@ last thing on page 1 and the flow is alone on page 2.
 
 The heading is on the page of its picture, for example because the picture is scaled to the room left under the heading.
 
-## Not checked
+## Done, 2026-12-11
 
-Whether a Mermaid diagram or an image of full page height does the same.
+A heading, or a run of headings, goes to the next page with the image or `flow` tile under it, and a picture too tall for
+the page under its headings is scaled to the room left. This holds with and without `keepTogether`: images had the same
+fault with the default options. `HeadingWithPictureTests` puts the heading at many places on a page and failed before the
+fix; a Mermaid chart already stayed with its heading and is tested there too. The page was looked at once.
+
+Not done: a picture inside a list or a quote is placed as before.

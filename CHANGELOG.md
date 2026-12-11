@@ -28,6 +28,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - A damaged or hostile PDF with a number no machine integer holds, or a width table or character map naming millions of
   codes, ended the process in `PDFDocumentReader`. It is now refused with an error. The same check covers 32 bit values of
   fonts and PNG files on wasm32.
+- A heading stayed at the foot of a page when the image or `flow` tile under it moved to the next page. The heading
+  goes with it, and a picture too tall to share a page with its heading is scaled to the room under it.
 
 ## [0.20.0] - 2026-12-07
 
