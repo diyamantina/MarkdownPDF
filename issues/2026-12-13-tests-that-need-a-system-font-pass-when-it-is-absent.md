@@ -1,6 +1,6 @@
 ---
 title: "Tests that need a system font pass when the font is absent"
-state: open
+state: closed
 labels: ["bug"]
 created: 2026-12-13
 updated: 2026-12-13
@@ -34,3 +34,12 @@ prerequisite.
 
 The reference is the list of prerequisites per test. Planted fault: a font path that does not exist must show as
 skipped, never as passed.
+
+## Comments
+
+### 2026-12-13
+
+Done. `SystemFont` is the one place that names a macOS font path; each test that needs one carries its trait, and
+reading an absent font throws. `SystemFontTests` fails when another test file names the system font folder. Planted
+fault, run by hand: with the Arial path changed to a file that does not exist, the eight tests that need it were
+reported as skipped with the reason. The large WWDC fixture test is now reported as skipped when its variable is unset.

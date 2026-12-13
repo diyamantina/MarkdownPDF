@@ -89,8 +89,7 @@ empty, or when a suite named here is not in the test target.
 - **Negative controls**: malformed tables are refused with a typed error; bounded truncation and corruption of CFF
   throws and never crashes.
 - **Parity**: none, no pair of paths is compared.
-- **Open**: tests that need a macOS system font return early when it is absent and are counted as passed
-  (issue file `2026-12-13-tests-that-need-a-system-font-pass-when-it-is-absent`).
+- **Open**: on a machine without the macOS fonts those cases are skipped, so the CFF paths are checked on macOS only.
 
 ## 4. Text shaping
 
@@ -111,7 +110,7 @@ empty, or when a suite named here is not in the test target.
 - **Negative controls**: rules that must not match, leading marks, malformed GSUB and class tables.
 - **Parity**: none.
 - **Open**: bidirectional order is checked by hand cases, not by the Unicode conformance file (issue file
-  `2026-12-13-bidi-order-has-only-hand-cases`); early returns as in section 3.
+  `2026-12-13-bidi-order-has-only-hand-cases`). Cases that need a macOS font are checked on macOS only.
 
 ## 5. Colour emoji and symbols
 

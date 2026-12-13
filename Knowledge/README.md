@@ -17,4 +17,5 @@ Every claim carries one of three marks: MEASURED (read in a run, with the test o
 - `bold-in-base-fonts.md`: why bold can look letter-spaced with the unembedded base fonts.
 - [math-italic.md](math-italic.md): italic variables: the character map the math face needs, what a copy of a formula gives, which formulas switch the face on.
 - [metal-and-data-parallel-work.md](metal-and-data-parallel-work.md): why the performance work here needs no Metal path unless a profile names data-parallel work.
+- [skipped-tests.md](skipped-tests.md): why a test must be skipped with a reason and never return early, and how the system fonts are named in one place.
 - [mathtypeset-dependency.md](mathtypeset-dependency.md): a fresh clone takes the newest MathTypeset, and how the renders of two revisions are compared and a difference traced to its commit.

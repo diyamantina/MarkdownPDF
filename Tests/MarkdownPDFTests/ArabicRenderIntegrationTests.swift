@@ -125,16 +125,10 @@ struct ArabicRenderIntegrationTests {
         }
     }
 
-    @Test("A Hebrew paragraph still renders (non-joining, unaffected by Arabic shaping)")
+    @Test("A Hebrew paragraph still renders (non-joining, unaffected by Arabic shaping)", SystemFont.arial.installed)
     func hebrewStillRenders() throws {
-        let (options, _) = try Self.notoOptions()
         // Noto Naskh Arabic has no Hebrew, so use Arial which has both.
-        let arialPath = "/System/Library/Fonts/Supplemental/Arial.ttf"
-        guard FileManager.default.fileExists(atPath: arialPath) else {
-            return
-        }
-        let arial = try Data(contentsOf: URL(fileURLWithPath: arialPath))
-        _ = options
+        let arial = try SystemFont.arial.data()
         let opts = PDFOptions(embeddedFonts: .allRoles(PDFOptions.EmbeddedFontSource(data: arial, baseName: "Arial")))
         let data = try MarkdownPDFRenderer(options: opts).render(markdown: "\u{05E9}\u{05DC}\u{05D5}\u{05DD}") // שלום
         #expect(!data.isEmpty)

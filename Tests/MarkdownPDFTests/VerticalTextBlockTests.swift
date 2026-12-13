@@ -9,13 +9,8 @@ import Testing
 /// tests cover the block layout and its PDF output.
 @Suite("Vertical text block")
 struct VerticalTextBlockTests {
-    private static let path = "/System/Library/Fonts/Hiragino Sans GB.ttc"
-
-    private static func hiragino() throws -> PDFOptions.EmbeddedFonts? {
-        guard FileManager.default.fileExists(atPath: path) else {
-            return nil
-        }
-        let data = try Data(contentsOf: URL(fileURLWithPath: path))
+    private static func hiragino() throws -> PDFOptions.EmbeddedFonts {
+        let data = try SystemFont.hiragino.data()
         return .allRoles(PDFOptions.EmbeddedFontSource(data: data, baseName: "HiraginoSansGB", faceIndex: 0))
     }
 
@@ -26,9 +21,9 @@ struct VerticalTextBlockTests {
         try PDFDocumentReader(data: pdf).pages.flatMap(\.runs).map(\.x)
     }
 
-    @Test("Extracts in reading order across multiple columns")
+    @Test("Extracts in reading order across multiple columns", SystemFont.hiragino.installed)
     func extractsInReadingOrder() throws {
-        guard let fonts = try Self.hiragino() else { return }
+        let fonts = try Self.hiragino()
         // Long enough to fill more than one column, so a geometry-only extractor would
         // scramble it; a reading-order extractor must recover the source exactly.
         let text = String(repeating: "\u{3042}\u{3044}\u{3046}\u{3048}\u{304A}\u{3002}", count: 30)
@@ -44,9 +39,9 @@ struct VerticalTextBlockTests {
         #expect(columns.count >= 2, "expected multiple columns, got \(columns)")
     }
 
-    @Test("A source line break starts a new column to the left")
+    @Test("A source line break starts a new column to the left", SystemFont.hiragino.installed)
     func newlineStartsColumn() throws {
-        guard let fonts = try Self.hiragino() else { return }
+        let fonts = try Self.hiragino()
         let options = PDFOptions(embeddedFonts: fonts)
         // One line, two glyphs: one column.
         let oneLine = try MarkdownPDFRenderer(options: options).render(markdown: "```vertical\n\u{4E00}\u{4E8C}\n```")
@@ -77,9 +72,9 @@ struct VerticalTextBlockTests {
             .render(markdown: "```vertical\n\u{7E26}\u{66F8}\u{304D}\u{3002}\u{300C}\u{5F15}\u{7528}\u{300D}\n```")
     }
 
-    @Test("A tagged vertical block keeps what PDF/UA-1 and PDF/A-2a require of the file")
+    @Test("A tagged vertical block keeps what PDF/UA-1 and PDF/A-2a require of the file", SystemFont.hiragino.installed)
     func keepsConformancePrerequisites() throws {
-        guard let fonts = try Self.hiragino() else { return }
+        let fonts = try Self.hiragino()
         let pdf = try taggedVerticalConformancePDF(fonts: fonts)
         PDFValidation.expectSoundStructure(pdf, name: "vertical-conformance")
         try PDFValidation.expectConformancePrerequisites(pdf, profiles: [.pdfUA1, .pdfA2A])
@@ -90,18 +85,15 @@ struct VerticalTextBlockTests {
         .disabled("not verified: needs a PDF/A and PDF/UA validator inside MarkdownPDF, see Docs/NOT-VERIFIED.md"),
     )
     func conforms() throws {
-        guard let fonts = try Self.hiragino() else { return }
-        _ = try taggedVerticalConformancePDF(fonts: fonts)
+        _ = try taggedVerticalConformancePDF(fonts: Self.hiragino())
         PDFValidation.notVerified("a full PDF/UA-1 and PDF/A-2a conformance run")
     }
 
-    @Test("Without vertical metrics the block falls back and keeps its text")
+    @Test("Without vertical metrics the block falls back and keeps its text", SystemFont.arial.installed)
     func fallsBackAndKeepsText() throws {
         // An embedded Latin font has no vertical metrics; the block must fall back to a code
         // block that still shows the text rather than rendering tofu.
-        let arialPath = "/System/Library/Fonts/Supplemental/Arial.ttf"
-        guard FileManager.default.fileExists(atPath: arialPath) else { return }
-        let arial = try Data(contentsOf: URL(fileURLWithPath: arialPath))
+        let arial = try SystemFont.arial.data()
         let options = PDFOptions(embeddedFonts: .allRoles(PDFOptions.EmbeddedFontSource(data: arial, baseName: "Arial")))
         let pdf = try MarkdownPDFRenderer(options: options).render(markdown: "```vertical\nHello World\n```")
         let text = try PDFValidation.text(pdf)

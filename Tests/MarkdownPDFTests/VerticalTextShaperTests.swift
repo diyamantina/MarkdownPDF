@@ -9,22 +9,15 @@ import Testing
 /// which this reproduces.
 @Suite("Vertical text shaper")
 struct VerticalTextShaperTests {
-    private static let path = "/System/Library/Fonts/Hiragino Sans GB.ttc"
-
-    private static func shaper() throws -> VerticalTextShaper? {
-        guard FileManager.default.fileExists(atPath: path) else {
-            return nil
-        }
-        let data = try Data(contentsOf: URL(fileURLWithPath: path))
+    private static func shaper() throws -> VerticalTextShaper {
+        let data = try SystemFont.hiragino.data()
         let metadata = try TrueTypeFontParser().parse(data, faceIndex: 0)
         return VerticalTextShaper(fontData: data, metadata: metadata)
     }
 
-    @Test("Applies vertical forms and vertical advances, matching CoreText")
+    @Test("Applies vertical forms and vertical advances, matching CoreText", SystemFont.hiragino.installed)
     func shapesVertically() throws {
-        guard let shaper = try Self.shaper() else {
-            return
-        }
+        let shaper = try Self.shaper()
         #expect(shaper.hasVerticalMetrics)
         // あ。「い」, whose CoreText vertical typesetting gives these glyph ids.
         let glyphs = try shaper.shape("\u{3042}\u{3002}\u{300C}\u{3044}\u{300D}", fontSize: 1000)
@@ -40,13 +33,11 @@ struct VerticalTextShaperTests {
         #expect(glyphs.map(\.scalar.value) == [0x3042, 0x3002, 0x300C, 0x3044, 0x300D])
     }
 
-    @Test("A run of ideographs is unchanged by the vertical forms feature")
+    @Test("A run of ideographs is unchanged by the vertical forms feature", SystemFont.hiragino.installed)
     func ideographsStayUpright() throws {
-        guard let shaper = try Self.shaper() else {
-            return
-        }
+        let shaper = try Self.shaper()
         let vertical = try shaper.shape("\u{6F22}\u{5B57}", fontSize: 1000) // 漢字
-        let data = try Data(contentsOf: URL(fileURLWithPath: Self.path))
+        let data = try SystemFont.hiragino.data()
         let metadata = try TrueTypeFontParser().parse(data, faceIndex: 0)
         let mapper = TrueTypeGlyphMapper(data: data, metadata: metadata, missingGlyphPolicy: .useNotdef)
         let horizontal = try mapper.map(text: "\u{6F22}\u{5B57}", fontSize: 1000).glyphs.map(\.glyphID)

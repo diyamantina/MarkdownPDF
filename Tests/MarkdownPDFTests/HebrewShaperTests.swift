@@ -5,33 +5,31 @@ import Testing
 /// Witness that Hebrew is composed and positioned like the reference shaper: the
 /// letter-modifying marks are reordered next to their consonant, GSUB `ccmp` composes
 /// the presentation forms (shin/sin dot, letter+dagesh), and GPOS places the niqqud.
-/// A system Hebrew font (Arial) provides the `hebr` GSUB/GPOS; the tests skip when it
-/// is absent.
+/// A system Hebrew font (Arial) provides the `hebr` GSUB/GPOS; the tests that need it are
+/// reported as skipped when it is absent.
 @Suite("Hebrew shaper")
 struct HebrewShaperTests {
-    private static let arialPath = "/System/Library/Fonts/Supplemental/Arial.ttf"
-
-    private static func arial() throws -> (data: Data, metadata: TrueTypeFontParser.Metadata)? {
-        guard FileManager.default.fileExists(atPath: arialPath) else {
-            return nil
-        }
-        let data = try Data(contentsOf: URL(fileURLWithPath: arialPath))
+    private static func arial() throws -> (data: Data, metadata: TrueTypeFontParser.Metadata) {
+        let data = try SystemFont.arial.data()
         return try (data, TrueTypeFontParser().parse(data))
     }
 
-    @Test("Detects pointed Hebrew and the font's mark-positioning capability")
-    func detectsPointedHebrew() throws {
+    @Test("Detects pointed Hebrew")
+    func detectsPointedHebrew() {
         #expect(HebrewShaper.containsPointedHebrew("\u{05E9}\u{05B8}\u{05DC}\u{05D5}\u{05DD}")) // שָׁלום (has qamats)
         #expect(!HebrewShaper.containsPointedHebrew("\u{05E9}\u{05DC}\u{05D5}\u{05DD}")) // שלום, no points
-        guard let arial = try Self.arial() else {
-            return
-        }
+    }
+
+    @Test("Detects the font's mark-positioning capability", SystemFont.arial.installed)
+    func detectsMarkPositioning() throws {
+        let arial = try Self.arial()
         #expect(HebrewShaper(fontData: arial.data, metadata: arial.metadata).canPositionHebrewMarks)
     }
 
     @Test(
         "Composed and positioned Hebrew matches hb-shape glyph for glyph",
         .enabled(if: HarfBuzzOracle.isAvailable, "hb-shape not found on PATH"),
+        SystemFont.arial.installed,
         arguments: [
             "\u{05E9}\u{05B8}\u{05C1}\u{05DC}\u{05D5}\u{05B9}\u{05DD}", // שָׁלוֹם (shin dot composes)
             "\u{05E9}\u{05B8}\u{05C2}\u{05E8}\u{05B8}\u{05D4}", // שָׂרָה (sin dot composes)
@@ -51,9 +49,7 @@ struct HebrewShaperTests {
         ],
     )
     func composedHebrewMatchesHarfBuzz(_ word: String) throws {
-        guard let arial = try Self.arial() else {
-            return
-        }
+        let arial = try Self.arial()
         let shaper = HebrewShaper(fontData: arial.data, metadata: arial.metadata)
         let upem = Double(arial.metadata.head.unitsPerEm)
         let mapping = try shaper.shapedMapping(text: word, fontSize: upem)
@@ -64,17 +60,15 @@ struct HebrewShaperTests {
         let engine = mapping.glyphs
             .map { [Int($0.glyphID), Int($0.offset.x.rounded()), Int($0.offset.y.rounded())] }
             .sorted { $0.lexicographicallyPrecedes($1) }
-        let reference = try HarfBuzzOracle.shapeWithPositions(word, fontPath: Self.arialPath, script: "hebr")
+        let reference = try HarfBuzzOracle.shapeWithPositions(word, fontPath: SystemFont.arial.path, script: "hebr")
             .map { [Int($0.glyph), $0.xOffset, $0.yOffset] }
             .sorted { $0.lexicographicallyPrecedes($1) }
         #expect(engine == reference, "\(word): engine \(engine) vs hb \(reference)")
     }
 
-    @Test("A pointed Hebrew run renders with the niqqud recoverable via ToUnicode")
+    @Test("A pointed Hebrew run renders with the niqqud recoverable via ToUnicode", SystemFont.arial.installed)
     func rendersWithToUnicode() throws {
-        guard let arial = try Self.arial() else {
-            return
-        }
+        let arial = try Self.arial()
         let options = PDFOptions(embeddedFonts: .allRoles(
             PDFOptions.EmbeddedFontSource(data: arial.data, baseName: "Arial"),
         ))
@@ -87,11 +81,9 @@ struct HebrewShaperTests {
         }
     }
 
-    @Test("A composed cluster carries an /ActualText override so extraction is base-first")
+    @Test("A composed cluster carries an /ActualText override so extraction is base-first", SystemFont.arial.installed)
     func composedClusterWrapsActualText() throws {
-        guard let arial = try Self.arial() else {
-            return
-        }
+        let arial = try Self.arial()
         let options = PDFOptions(embeddedFonts: .allRoles(
             PDFOptions.EmbeddedFontSource(data: arial.data, baseName: "Arial"),
         ))
@@ -113,11 +105,9 @@ struct HebrewShaperTests {
         #expect(!PDFInspector(plain).text.contains("/ActualText"))
     }
 
-    @Test("Detects when a mapping needs the ActualText override")
+    @Test("Detects when a mapping needs the ActualText override", SystemFont.arial.installed)
     func detectsActualTextNeed() throws {
-        guard let arial = try Self.arial() else {
-            return
-        }
+        let arial = try Self.arial()
         let shaper = HebrewShaper(fontData: arial.data, metadata: arial.metadata)
         // bet + dagesh composes to one glyph over two scalars starting with a base.
         #expect(try shaper.shapedMapping(text: "\u{05D1}\u{05BC}", fontSize: 12).needsActualTextOverride)

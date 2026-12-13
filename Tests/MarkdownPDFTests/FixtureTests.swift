@@ -274,12 +274,11 @@ struct FixtureTests {
         )
     }
 
-    @Test("WWDC large fixture renders selected oversized assets when enabled")
+    @Test(
+        "WWDC large fixture renders selected oversized assets when enabled",
+        .enabled(if: FixtureTests.largeFixtureStressTestsEnabled, "set MARKDOWNPDF_LARGE_FIXTURE_TESTS=1"),
+    )
     func wwdcLargeFixtureRendersSelectedOversizedAssetsWhenEnabled() throws {
-        guard largeFixtureStressTestsEnabled() else {
-            return
-        }
-
         let artifactName = "wwdc-2019-613-ray-tracing-with-metal-large-stress"
         let sourceMarkdown = try fixture(named: "\(wwdcFixtureDirectory)/README.md")
         let markdown = selectedLocalImageFixtureMarkdown(
@@ -884,7 +883,7 @@ struct FixtureTests {
         return String(source.dropFirst(prefix.count))
     }
 
-    private func largeFixtureStressTestsEnabled() -> Bool {
+    private static var largeFixtureStressTestsEnabled: Bool {
         ProcessInfo.processInfo.environment["MARKDOWNPDF_LARGE_FIXTURE_TESTS"] == "1"
     }
 

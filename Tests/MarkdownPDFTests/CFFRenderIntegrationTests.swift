@@ -13,25 +13,13 @@ import Testing
 /// a public repo).
 @Suite("CFF render integration")
 struct CFFRenderIntegrationTests {
-    /// A CID-keyed CFF collection face: Hiragino Sans GB (Adobe-GB1). CJK fonts ship
-    /// this way, so it exercises the primary CIDFontType0C path.
-    private static let cidKeyedCFFPath = "/System/Library/Fonts/Hiragino Sans GB.ttc"
-    /// A single-face name-keyed (non-CID) CFF: STIX General (SIL OFL), exercising the
-    /// OpenType FontFile3 path.
-    private static let nameKeyedCFFPath = "/System/Library/Fonts/Supplemental/STIXGeneral.otf"
+    // Hiragino Sans GB (Adobe-GB1) is a CID-keyed CFF collection face, the way CJK fonts ship, so it
+    // exercises the primary CIDFontType0C path. STIX General is a single-face name-keyed CFF, which
+    // exercises the OpenType FontFile3 path.
 
-    private func fontData(_ path: String) -> Data? {
-        guard FileManager.default.fileExists(atPath: path) else {
-            return nil
-        }
-        return try? Data(contentsOf: URL(fileURLWithPath: path))
-    }
-
-    @Test("A CID-keyed CFF is recognized by the parser and addresses glyphs by CID")
+    @Test("A CID-keyed CFF is recognized by the parser and addresses glyphs by CID", SystemFont.hiragino.installed)
     func parsesCIDKeyedOpenTypeFont() throws {
-        guard let data = fontData(Self.cidKeyedCFFPath) else {
-            return
-        }
+        let data = try SystemFont.hiragino.data()
         let metadata = try TrueTypeFontParser().parse(data, faceIndex: 0)
         let cff = try #require(metadata.cff, "expected a parsed CFF table for an OTTO font")
         #expect(cff.isCIDKeyed)
@@ -60,11 +48,9 @@ struct CFFRenderIntegrationTests {
         #expect(metadata.compositeCID(forGlyph: 42) == 42)
     }
 
-    @Test("A CJK CID-keyed CFF renders: CIDFontType0C FontFile3, real glyphs, ToUnicode")
+    @Test("A CJK CID-keyed CFF renders: CIDFontType0C FontFile3, real glyphs, ToUnicode", SystemFont.hiragino.installed)
     func cidKeyedCFFRendersCJK() throws {
-        guard let data = fontData(Self.cidKeyedCFFPath) else {
-            return
-        }
+        let data = try SystemFont.hiragino.data()
         let options = PDFOptions(embeddedFonts: .allRoles(
             PDFOptions.EmbeddedFontSource(data: data, baseName: "HiraginoSansGB", faceIndex: 0),
         ))
@@ -120,11 +106,9 @@ struct CFFRenderIntegrationTests {
         #expect(drawnCIDs(singleGlyphPDF) == [expectedCID], "the drawn CID must be the charset CID, not the glyph id")
     }
 
-    @Test("A CID-keyed CFF embeds only the glyphs the document uses")
+    @Test("A CID-keyed CFF embeds only the glyphs the document uses", SystemFont.hiragino.installed)
     func cidKeyedCFFSubsetsUsedGlyphs() throws {
-        guard let data = fontData(Self.cidKeyedCFFPath) else {
-            return
-        }
+        let data = try SystemFont.hiragino.data()
         let options = PDFOptions(embeddedFonts: .allRoles(
             PDFOptions.EmbeddedFontSource(data: data, baseName: "HiraginoSansGB", faceIndex: 0),
         ))
@@ -141,11 +125,9 @@ struct CFFRenderIntegrationTests {
         #expect(PDFInspector(pdf).text.contains("/CIDFontType0C"))
     }
 
-    @Test("Every glyph of a real CID-keyed CFF desubroutinizes without aborting")
+    @Test("Every glyph of a real CID-keyed CFF desubroutinizes without aborting", SystemFont.hiragino.installed)
     func desubroutinizesEveryGlyph() throws {
-        guard let data = fontData(Self.cidKeyedCFFPath) else {
-            return
-        }
+        let data = try SystemFont.hiragino.data()
         let metadata = try TrueTypeFontParser().parse(data, faceIndex: 0)
         let record = try #require(metadata.table(named: "CFF "))
         let start = Int(record.offset)
@@ -191,11 +173,9 @@ struct CFFRenderIntegrationTests {
         return codes
     }
 
-    @Test("A name-keyed CFF renders through the OpenType FontFile3 path")
+    @Test("A name-keyed CFF renders through the OpenType FontFile3 path", SystemFont.stixGeneral.installed)
     func nameKeyedCFFRendersLatin() throws {
-        guard let data = fontData(Self.nameKeyedCFFPath) else {
-            return
-        }
+        let data = try SystemFont.stixGeneral.data()
         let options = PDFOptions(embeddedFonts: .allRoles(
             PDFOptions.EmbeddedFontSource(data: data, baseName: "STIXGeneral"),
         ))
@@ -215,11 +195,9 @@ struct CFFRenderIntegrationTests {
         #expect(inspector.text.contains("/FontFile3"))
     }
 
-    @Test("A name-keyed CFF face from a collection embeds as OpenType, never Type1C")
+    @Test("A name-keyed CFF face from a collection embeds as OpenType, never Type1C", SystemFont.stixGeneral.installed)
     func nameKeyedCFFCollectionEmbedsAsOpenType() throws {
-        guard let stix = fontData(Self.nameKeyedCFFPath) else {
-            return
-        }
+        let stix = try SystemFont.stixGeneral.data()
         // STIX General is a name-keyed CFF sfnt; wrap two copies into a genuine 'ttcf'
         // collection (distinct per-face directories) so the writer must reconstruct a
         // standalone single-face sfnt for the selected face and emit it as OpenType. A
