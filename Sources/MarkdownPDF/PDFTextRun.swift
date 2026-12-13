@@ -26,6 +26,9 @@ struct PDFTextRun {
     /// extraction, and its advance width is the box width.
     var inlineMathBox: MathBox?
 
+    /// The inline formula this run is a piece of, if it is one.
+    var formula: Formula?
+
     init(
         text: String,
         font: StandardFont,

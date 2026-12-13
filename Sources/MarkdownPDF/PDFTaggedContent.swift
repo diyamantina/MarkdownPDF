@@ -17,21 +17,28 @@ struct PDFTaggedContent {
         var alternateDescription: String?
         var tableHeaderScope: TableHeaderScope?
         var listNumbering: ListNumbering?
+        /// The text that stands for the element's content (ISO 32000-1, 14.9.4).
+        var actualText: String?
 
         init(
             alternateDescription: String? = nil,
             tableHeaderScope: TableHeaderScope? = nil,
             listNumbering: ListNumbering? = nil,
+            actualText: String? = nil,
         ) {
             self.alternateDescription = alternateDescription
             self.tableHeaderScope = tableHeaderScope
             self.listNumbering = listNumbering
+            self.actualText = actualText
         }
 
         func pdfEntries(documentStrings: MarkdownPDF.Render.Options.DocumentStrings) -> [PDFSyntax.Dictionary.Entry] {
             var entries: [PDFSyntax.Dictionary.Entry] = []
             if let alternateDescription {
                 entries.append(.init("Alt", .pdfTextString(alternateDescription, as: documentStrings)))
+            }
+            if let actualText {
+                entries.append(.init("ActualText", .pdfTextString(actualText, as: documentStrings)))
             }
             if let tableHeaderScope {
                 entries.append(

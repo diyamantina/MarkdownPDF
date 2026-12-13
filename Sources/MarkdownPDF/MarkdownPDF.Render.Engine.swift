@@ -494,6 +494,8 @@ struct Layout {
     /// link, is part of the same `Link` element and the same annotation (ISO 32000-1, 14.8.4.4.2). Anything else that touches the structure
     /// tree ends it first (`flushSuspendedLink`).
     var suspendedLink: SuspendedLink?
+    /// The formula element that is open, on this line or since an earlier one.
+    var openFormula: OpenFormula?
     var markedContentDepth = 0
     var y: Double
     var listDepth = 0
@@ -4169,7 +4171,7 @@ struct Layout {
         try requireEmbeddedMathFont(for: style(for: .inlineMath))
         do {
             let parsed = try MathParser().parse(math.source)
-            return inlineMathRuns(
+            let runs = inlineMathRuns(
                 for: parsed.root,
                 size: size,
                 inheritedColor: inheritedColor,
@@ -4177,6 +4179,7 @@ struct Layout {
                 strikethrough: strikethrough,
                 linkDestination: linkDestination,
             )
+            return marking(runs, asOneFormulaSpoken: parsed.linearizedText)
         } catch let error as MarkdownPDF.Render.Failure {
             throw error
         } catch {
@@ -4188,6 +4191,20 @@ struct Layout {
                 strikethrough: strikethrough,
                 linkDestination: linkDestination,
             )]
+        }
+    }
+
+    /// The runs of one formula, each saying which formula it is a piece of. A formula with nothing to say is not marked: an element with
+    /// no alternative text would be a fault of its own.
+    private func marking(_ runs: [PDFTextRun], asOneFormulaSpoken spoken: String) -> [PDFTextRun] {
+        guard !spoken.allSatisfy(\.isWhitespace) else {
+            return runs
+        }
+        let formula = PDFTextRun.Formula(spoken: spoken, drawsText: runs.contains { $0.inlineMathBox == nil && !$0.text.isEmpty })
+        return runs.map {
+            var run = $0
+            run.formula = formula
+            return run
         }
     }
 
@@ -4780,8 +4797,10 @@ struct Layout {
         // the same page. Anything else ends it first.
         let bidi = try applyBidi ? bidiLine(from: runs, x: x, maxWidth: maxWidth) : nil
         let continued = takeSuspendedLink(continuedBy: runs, atY: y, usesBidi: bidi != nil)
+        // A formula the previous line ended inside is still the current element when this line goes on with it.
+        let formulaContinues = continuesOpenFormula(runs, usesBidi: bidi != nil)
 
-        var marked = continued == nil ? beginMarkedContentForCurrentElement() : false
+        var marked = continued == nil && !formulaContinues ? beginMarkedContentForCurrentElement() : false
         defer { endMarkedContentIfNeeded(marked) }
 
         if let bidi {
@@ -4794,13 +4813,13 @@ struct Layout {
         // In a tagged document the runs of one link are a `Link` structure element of their own, inside the block: the line's marked
         // content is split at the link's edges (ISO 32000-1, 14.8.4.4.2). `lineIsTagged` is false for an untagged document and
         // wherever the line is already inside other marked content; nothing is split then.
-        let lineIsTagged = marked || continued != nil
+        let lineIsTagged = marked || continued != nil || formulaContinues
         var openLink: OpenLink?
         if let continued {
             openLink = OpenLink(
                 element: continued.element,
                 destination: continued.destination,
-                marked: beginMarkedContentInCurrentElement(),
+                marked: formulaContinues ? false : beginMarkedContentInCurrentElement(),
                 firstAnnotation: currentPage.linkAnnotations.count,
                 continuing: continued.annotation,
             )
@@ -4811,42 +4830,66 @@ struct Layout {
                 suspendLink(link, atY: y)
             }
         }
+        // Whether the marked content of the open formula is open. Only one of the line, the link and the formula is open at a time.
+        var formulaMarked = false
+        defer { endMarkedContentIfNeeded(formulaMarked) }
 
         var cursor = x
         for run in runs {
             var destination: String?
-            if lineIsTagged, run.inlineMathBox == nil, !run.text.isEmpty, let address = run.linkDestination, !address.isEmpty {
+            let takesLink = run.formula?.drawsText ?? (run.inlineMathBox == nil && !run.text.isEmpty)
+            if lineIsTagged, takesLink, let address = run.linkDestination, !address.isEmpty {
                 destination = address
+            }
+            // The formula ends before anything around it does: it is the innermost element.
+            if lineIsTagged, let open = openFormula, open.id != run.formula?.id {
+                endMarkedContentIfNeeded(formulaMarked)
+                formulaMarked = false
+                endOpenFormula()
             }
             if let link = openLink, link.destination != destination {
                 endLinkElement(link)
                 openLink = nil
             }
             if lineIsTagged {
-                if let destination {
-                    if openLink == nil {
+                if let destination, openLink == nil {
+                    endMarkedContentIfNeeded(marked)
+                    marked = false
+                    let element = beginStructureElement(.link)
+                    openLink = OpenLink(
+                        element: element,
+                        destination: destination,
+                        marked: false,
+                        firstAnnotation: currentPage.linkAnnotations.count,
+                        continuing: nil,
+                    )
+                }
+                if let formula = run.formula {
+                    if openFormula == nil {
                         endMarkedContentIfNeeded(marked)
                         marked = false
-                        let element = beginStructureElement(.link)
-                        openLink = OpenLink(
-                            element: element,
-                            destination: destination,
-                            marked: beginMarkedContentForCurrentElement(),
-                            firstAnnotation: currentPage.linkAnnotations.count,
-                            continuing: nil,
-                        )
+                        endMarkedContentIfNeeded(openLink?.marked ?? false)
+                        openLink?.marked = false
+                        beginFormula(formula)
+                    }
+                    if !formulaMarked {
+                        formulaMarked = beginMarkedContentInCurrentElement()
+                    }
+                } else if destination != nil {
+                    if openLink?.marked == false {
+                        openLink?.marked = beginMarkedContentInCurrentElement()
                     }
                 } else if !marked {
-                    marked = beginMarkedContentForCurrentElement()
+                    marked = beginMarkedContentInCurrentElement()
                 }
             }
             if let destination = run.namedDestination {
                 addNamedDestination(destination, x: cursor, y: y + run.baselineOffset + run.size)
             }
             if let box = run.inlineMathBox {
-                // A formula drawn as a box has no text of its own: it is a `Formula` element inside its paragraph, with
-                // the spoken (linearized) form as alternative text (PDF/UA-1, 7.7, Matterhorn 17-001 and 17-002; WCAG 2.2, 1.1.1).
-                let formula = beginStructureElement(
+                // A formula drawn as a box has no text of its own. Its `Formula` element is open around it; inside content that is
+                // already marked there is none, and it gets an element of its own with the spoken form (PDF/UA-1, 7.7).
+                let formula = lineIsTagged ? nil : beginStructureElement(
                     .formula,
                     attributes: PDFTaggedContent.Attributes(alternateDescription: run.text),
                 )
@@ -4876,6 +4919,12 @@ struct Layout {
         var marked: Bool
         var firstAnnotation: Int
         var continuing: Int?
+    }
+
+    /// An open `Formula` element: the formula it is for, and the element.
+    struct OpenFormula {
+        var id: UUID
+        var element: Int?
     }
 
     /// A `Link` element whose line ended inside the link: still the current structure element, with the annotation its lines share.
@@ -4933,7 +4982,7 @@ struct Layout {
            link.pageIndex == currentPageIndex,
            y < link.lastY,
            let first = runs.first,
-           first.inlineMathBox == nil,
+           first.formula?.drawsText ?? (first.inlineMathBox == nil),
            !first.text.isEmpty,
            first.linkDestination == link.destination
         {
@@ -4944,8 +4993,46 @@ struct Layout {
         return nil
     }
 
-    /// Ends a link kept open: its object reference and its element. Everything that adds to the structure tree calls this first.
+    /// Opens a `Formula` element, with the spoken form as its alternative text and as the text that stands for its content
+    /// (PDF/UA-1, 7.7, Matterhorn 17-001 and 17-002; WCAG 2.2, 1.1.1). It stays open until a run that is not part of the formula.
+    private mutating func beginFormula(_ formula: PDFTextRun.Formula) {
+        let element = beginStructureElement(
+            .formula,
+            attributes: PDFTaggedContent.Attributes(alternateDescription: formula.spoken, actualText: formula.spoken),
+        )
+        openFormula = OpenFormula(id: formula.id, element: element)
+    }
+
+    private mutating func endOpenFormula() {
+        guard let formula = openFormula else {
+            return
+        }
+        openFormula = nil
+        guard let element = formula.element, var builder = taggedContentBuilder else {
+            return
+        }
+        builder.endElement(element)
+        taggedContentBuilder = builder
+    }
+
+    /// Whether this line goes on with the formula the last line ended inside. When it does not, the formula is ended.
+    private mutating func continuesOpenFormula(_ runs: [PDFTextRun], usesBidi: Bool) -> Bool {
+        guard let open = openFormula, markedContentDepth == 0 else {
+            return false
+        }
+        if !usesBidi, runs.first?.formula?.id == open.id {
+            return true
+        }
+        endOpenFormula()
+        return false
+    }
+
+    /// Ends what was kept open across lines: a formula, then a link with its object reference. Everything that adds to the structure
+    /// tree calls this first.
     private mutating func flushSuspendedLink() {
+        if markedContentDepth == 0 {
+            endOpenFormula()
+        }
         guard let link = suspendedLink else {
             return
         }
@@ -5420,6 +5507,7 @@ struct Layout {
         trial.indexRegistry = IndexRegistry()
         // The link kept open belongs to the real tree; the copy has a tree of its own.
         trial.suspendedLink = nil
+        trial.openFormula = nil
         if taggedContentBuilder != nil {
             trial.taggedContentBuilder = PDFTaggedContentBuilder()
         }

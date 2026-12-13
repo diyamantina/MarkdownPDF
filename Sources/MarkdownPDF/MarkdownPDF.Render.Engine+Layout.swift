@@ -140,7 +140,7 @@ func footnoteLabelKey(_ label: String) -> String {
 
 extension PDFTextRun {
     func withText(_ newText: String) -> PDFTextRun {
-        PDFTextRun(
+        var run = PDFTextRun(
             text: newText,
             font: font,
             size: size,
@@ -153,6 +153,8 @@ extension PDFTextRun {
             inlineMathBox: inlineMathBox,
             isIndexable: isIndexable,
         )
+        run.formula = formula
+        return run
     }
 }
 
