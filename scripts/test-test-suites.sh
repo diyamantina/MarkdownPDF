@@ -52,4 +52,28 @@ while IFS= read -r line || [ -n "$line" ]; do
   check "the listed suite $line exists in Tests/" $?
 done < "${HEAVY_SUITES_FILE:-scripts/heavy-suites.txt}"
 
+# The planted fault of a test process that dies: a stand-in `swift` that writes a record with no end and exits 0. The
+# smoke command must fail; with the whole record it must pass. TESTDONE is emptied, so this holds the built-in check.
+stand_in=$(mktemp -d "${TMPDIR:-.}/planted-swift.XXXXXX")
+trap 'rm -rf "$planted" "$stand_in"' EXIT
+cat > "$stand_in/swift" <<'STAND_IN'
+#!/usr/bin/env bash
+while [ $# -gt 0 ]; do
+  [ "$1" = "--event-stream-output-path" ] && record=$2
+  shift
+done
+printf '{"kind":"event","payload":{"kind":"runStarted"},"version":0}\n' > "$record"
+[ -n "${WHOLE_RUN:-}" ] && printf '{"kind":"event","payload":{"kind":"runEnded"},"version":0}\n' >> "$record"
+exit 0
+STAND_IN
+chmod +x "$stand_in/swift"
+
+if PATH="$stand_in:$PATH" TESTDONE="" bash scripts/test-suites.sh smoke > /dev/null 2>&1; then
+  check "a test run that ends midway and exits 0 fails the gate" 1
+else
+  check "a test run that ends midway and exits 0 fails the gate" 0
+fi
+PATH="$stand_in:$PATH" TESTDONE="" WHOLE_RUN=1 bash scripts/test-suites.sh smoke > /dev/null 2>&1
+check "a whole test run passes the gate" $?
+
 exit $fail

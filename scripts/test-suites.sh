@@ -34,9 +34,39 @@ while IFS= read -r line || [ -n "$line" ]; do
   skips+=(--skip "${MODULE}\\.${line}/")
 done < "$LIST"
 
+# A test process can end in the middle of a run while `swift test` still exits 0, so the exit status is not the proof: the
+# record the test processes write themselves is. `testdone` (named by TESTDONE, or on PATH) reads all of it. Without it,
+# this checks that there was a run and that every run that started also ended.
+check_record() {
+  local record="$1" tool="${TESTDONE-$(command -v testdone || true)}" started ended
+  if [ -n "$tool" ]; then
+    "$tool" --events "$record"
+    return
+  fi
+  started=$(grep -c '"kind":"runStarted"' "$record" || true)
+  ended=$(grep -c '"kind":"runEnded"' "$record" || true)
+  if [ "${started:-0}" -eq 0 ] || [ "${started:-0}" -ne "${ended:-0}" ]; then
+    echo "test-suites: the test run did not finish: ${started:-0} started, ${ended:-0} ended" >&2
+    return 1
+  fi
+  echo "test-suites: every test run that started ($started) also ended (testdone not found, so failures are read from the exit status)"
+}
+
+run_tests() {
+  local record status=0
+  mkdir -p "${TMPDIR:-$ROOT/.build}"
+  record=$(mktemp "${TMPDIR:-$ROOT/.build}/test-events.XXXXXX")
+  swift test "$@" --event-stream-output-path "$record" --event-stream-version 0 || status=$?
+  if [ "$status" -eq 0 ]; then
+    check_record "$record" || status=1
+  fi
+  rm -f "$record"
+  return "$status"
+}
+
 case "$MODE" in
   smoke)
-    exec swift test "${skips[@]}" ${EXTRA[@]+"${EXTRA[@]}"}
+    run_tests "${skips[@]}" ${EXTRA[@]+"${EXTRA[@]}"}
     ;;
   print-smoke)
     echo "swift test ${skips[*]}"
@@ -54,7 +84,7 @@ case "$MODE" in
       DIR="${TMPDIR:?set TMPDIR (an external folder) or HEAVY_RECORD_DIR before a heavy run}/heavy-pass"
     fi
     HASH=$(git rev-parse HEAD)
-    swift test ${EXTRA[@]+"${EXTRA[@]}"}
+    run_tests ${EXTRA[@]+"${EXTRA[@]}"}
     mkdir -p "$DIR"
     {
       echo "repository: $REPOSITORY"
