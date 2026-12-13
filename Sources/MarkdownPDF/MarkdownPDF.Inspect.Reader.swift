@@ -114,7 +114,7 @@ public extension MarkdownPDF.Inspect {
 
         /// Reads `data`. Throws a ``ReadError`` when the file is not a PDF this reader reads.
         public init(data: Data) throws {
-            try self.init(data: data, limits: PDFReadObjects.Limits())
+            try self.init(data: data, limits: PDFReadObjects.Limits(inputBytes: data.count))
         }
 
         /// Reads `data` within `limits`.
@@ -142,7 +142,9 @@ public extension MarkdownPDF.Inspect {
             var outline: [OutlineItem] = []
             if let root = try store.resolve(catalog["Outlines"]).dictionary {
                 var seen = Set<Int>()
-                try Self.collectOutline(first: root["First"], level: 1, store: store, pageObjects: pageObjects, visited: &seen, into: &outline)
+                // Looked up, not searched, so that an outline as long as the page tree does not cost their product.
+                let indexOfPage = Dictionary(pageObjects.enumerated().map { ($0.element, $0.offset) }) { first, _ in first }
+                try Self.collectOutline(first: root["First"], level: 1, store: store, indexOfPage: indexOfPage, visited: &seen, into: &outline)
             }
             self.outline = outline
 
@@ -295,7 +297,7 @@ public extension MarkdownPDF.Inspect {
             first: PDFReadValue?,
             level: Int,
             store: PDFReadObjects,
-            pageObjects: [Int],
+            indexOfPage: [Int: Int],
             visited: inout Set<Int>,
             into outline: inout [OutlineItem],
         ) throws {
@@ -311,7 +313,7 @@ public extension MarkdownPDF.Inspect {
                 // An explicit destination is an array that starts with its page.
                 var pageIndex: Int?
                 if case let .reference(page)? = try store.resolve(destination).array?.first {
-                    pageIndex = pageObjects.firstIndex(of: page)
+                    pageIndex = indexOfPage[page]
                 }
                 try outline.append(OutlineItem(
                     title: store.resolve(item["Title"]).bytes.map(textString) ?? "",
@@ -319,7 +321,7 @@ public extension MarkdownPDF.Inspect {
                     destination: destinationName(destination, store: store),
                     pageIndex: pageIndex,
                 ))
-                try collectOutline(first: item["First"], level: level + 1, store: store, pageObjects: pageObjects, visited: &visited, into: &outline)
+                try collectOutline(first: item["First"], level: level + 1, store: store, indexOfPage: indexOfPage, visited: &visited, into: &outline)
                 next = item["Next"]
             }
         }

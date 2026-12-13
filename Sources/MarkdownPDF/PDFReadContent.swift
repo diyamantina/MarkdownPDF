@@ -242,6 +242,14 @@ enum PDFReadContent {
         var marked: [MarkedContent] = []
         var scanner = PDFReadScanner(content)
 
+        // Each string shown looks through the open sequences for a replacement text, so their number has a limit.
+        func open(_ sequence: MarkedContent) throws {
+            guard marked.count < 256 else {
+                throw MarkdownPDF.Inspect.Reader.ReadError.malformed("marked content nests deeper than 256 levels")
+            }
+            marked.append(sequence)
+        }
+
         func show(_ bytes: [UInt8]) {
             guard let font else {
                 return
@@ -306,10 +314,10 @@ enum PDFReadContent {
             case "'", "\"", "T*":
                 throw MarkdownPDF.Inspect.Reader.ReadError.unsupported("the text operator \(operation.operator)")
             case "BMC":
-                marked.append(MarkedContent())
+                try open(MarkedContent())
             case "BDC":
                 let text = operands.last?.dictionary?["ActualText"]?.bytes.map(MarkdownPDF.Inspect.Reader.textString)
-                marked.append(MarkedContent(actualText: text))
+                try open(MarkedContent(actualText: text))
             case "EMC":
                 if let closed = marked.popLast(), closed.run == nil, let text = closed.actualText, !text.isEmpty, let font {
                     // A span that showed no text of its own still stands for its text.

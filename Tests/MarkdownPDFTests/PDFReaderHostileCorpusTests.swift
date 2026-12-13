@@ -70,6 +70,11 @@ struct PDFReaderHostileCorpusTests {
         return file.bytes
     }
 
+    /// A small file may name 262144 character codes and 64 more for each of its bytes.
+    private static func tooManyCodes(_ name: String, _ bytes: [UInt8]) -> (name: String, bytes: [UInt8], error: ReadError) {
+        (name, bytes, .malformed("the fonts of the file name more than \(262_144 + 64 * bytes.count) character codes"))
+    }
+
     private static let cases: [(name: String, bytes: [UInt8], error: ReadError)] = [
         ("empty", [], .malformed("the file does not start with %PDF-")),
         ("not a PDF", Array("hello".utf8), .malformed("the file does not start with %PDF-")),
@@ -106,23 +111,21 @@ struct PDFReaderHostileCorpusTests {
             annotated("<< /Subtype /Link /Rect [0 0 1 1] /A << /URI (u) >> /StructParent 1e30 >>").bytes,
             .malformed("a link /StructParent is out of range"),
         ),
-        (
+        tooManyCodes(
             "a character map that names every code again and again",
             mapped("\(String(repeating: "<0000> <FFFF> <0041> ", count: 100))endbfrange").bytes,
-            .malformed("the fonts of the file name more than 4194304 character codes"),
         ),
         (
             "a character map target without end",
             mapped("<00> <01> <\(String(repeating: "0041", count: 257))> endbfrange").bytes,
             .malformed("a character map target is longer than 512 bytes"),
         ),
-        (
+        tooManyCodes(
             "a width table that names every code again and again",
             changed {
                 let ranges = String(repeating: "0 65535 500 ", count: 100)
                 $0.font = "<< /Type /Font /Subtype /Type0 /BaseFont /X /DescendantFonts [<< /W [\(ranges)] >>] >>"
             },
-            .malformed("the fonts of the file name more than 4194304 character codes"),
         ),
     ]
 
@@ -156,6 +159,49 @@ struct PDFReaderHostileCorpusTests {
                 _ = try MarkdownPDF.Inspect.Reader(data: Data(whole.prefix(length)))
             }
         }
+    }
+
+    @Test("The bounds grow with the size of the file, up to a ceiling")
+    func boundsPerByte() {
+        let small = PDFReadObjects.Limits(inputBytes: 1000)
+        #expect(small.decodedBytes == 16_777_216 + 2_048_000)
+        #expect(small.namedCodes == 262_144 + 64000)
+        #expect(small.parsedBytes == 16_777_216 + 64000)
+        #expect(small.streamBytes == 268_435_456)
+        let huge = PDFReadObjects.Limits(inputBytes: Int.max)
+        #expect(huge.decodedBytes == 1_073_741_824)
+        #expect(huge.namedCodes == 4_194_304)
+        #expect(huge.parsedBytes == Int.max)
+    }
+
+    @Test("A large object that every page asks for again is bounded")
+    func sharedObject() {
+        var file = File()
+        let kids = String(repeating: "3 0 R ", count: 1)
+        let pages = (0 ..< 50).map { "\(7 + $0) 0 R" }.joined(separator: " ")
+        file.pages = "<< /Type /Pages /Kids [\(kids)\(pages)] /Count 51 >>"
+        file.page = "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 200 300] /Resources 6 0 R >>"
+        let resources = "<< /Note (\(String(repeating: "x", count: 10000))) >>"
+        file.more = [Array(resources.utf8)] + (0 ..< 50).map { _ in Array(file.page.utf8) }
+        let data = Data(file.bytes)
+
+        #expect(throws: ReadError.malformed("the objects of the file are read over more than 100000 bytes")) {
+            _ = try MarkdownPDF.Inspect.Reader(data: data, limits: PDFReadObjects.Limits(parsedBytes: 100_000))
+        }
+        #expect(throws: Never.self) { _ = try MarkdownPDF.Inspect.Reader(data: data) }
+    }
+
+    @Test("Marked content has a depth limit, so that each string it shows is not searched through all of it")
+    func markedContentDepth() {
+        var file = File()
+        file.content = Self.stream(String(repeating: "/P BMC ", count: 257))
+        let data = Data(file.bytes)
+
+        #expect(throws: ReadError.malformed("marked content nests deeper than 256 levels")) {
+            _ = try MarkdownPDF.Inspect.Reader(data: data)
+        }
+        file.content = Self.stream(String(repeating: "/P BMC ", count: 256))
+        #expect(throws: Never.self) { _ = try MarkdownPDF.Inspect.Reader(data: Data(file.bytes)) }
     }
 
     @Test("A stream that inflates past the bound is refused, and so are streams that do so together")

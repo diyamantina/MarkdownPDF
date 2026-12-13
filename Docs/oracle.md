@@ -70,11 +70,12 @@ empty, or when a suite named here is not in the test target.
   text outside the page is reported, not dropped. Blocked: general validity for viewers.
 - **Negative controls**: the hand-written faults, the hostile numbers and the depth limits.
 - **Parity**: none, there is one reading path.
-- **Bounds**: one stream decodes to at most 256 MiB, all the streams of one read to at most 1 GiB (a stream counted each
-  time it is decoded), and the width tables and character maps name at most 4194304 codes, a font that pages share read
-  once. Nesting and tree depth have their own limits.
-- **Open**: the bounds are on a whole read, not per byte of input, and time is bounded only through them: no time is
-  measured (issue 68).
+- **Bounds**, for a file of n bytes: one stream decodes to at most 256 MiB; all the streams of one read to at most
+  16 MiB + 2048 n and never more than 1 GiB (a stream counted each time it is decoded); the objects references ask for
+  to at most 16 MiB + 64 n bytes (an object counted each time); the width tables and character maps name at most
+  262144 + 64 n codes and never more than 4194304, a font that pages share read once. Marked content nests at most 256
+  deep, and nesting and tree depth have their own limits.
+- **Open**: time is bounded only through these counts of work: none is measured (issue 68).
 
 ## 3. TrueType and CFF fonts
 

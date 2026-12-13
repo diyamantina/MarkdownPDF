@@ -34,9 +34,9 @@ Every public type is now nested as `MarkdownPDF.<Area>.<Name>`. There are no ali
 ### Fixed
 
 - The reader no longer crashes on a link whose `/StructParent` no integer holds, and a damaged or hostile file can no
-  longer make it take unbounded memory or time. One stream decodes to at most 256 MiB, all the streams of one read to at
-  most 1 GiB, and the fonts name at most 4194304 character codes; a font that pages share is read once. A file over a
-  bound ends in a `ReadError` that says which.
+  longer make it take unbounded memory or time. What one read decodes, goes over and fills in is bounded by the size of
+  the file, under fixed ceilings (the numbers are in `Docs/oracle.md`, section 2); a font that pages share is read once.
+  A file over a bound ends in a `ReadError` that says which.
 - In a tagged PDF every inline formula is one `Formula` element that holds what the formula drew, with its spoken form
   as alternative text and as `ActualText`. A formula drawn as text, such as `$x^2$`, had no element, a mixed one such as
   `$x = \frac{a}{b}$` named only its fraction, and the element of a fraction held nothing. Untagged output is unchanged.

@@ -42,3 +42,7 @@ The answer key of #66 is in `Docs/oracle.md`, section 2. This item no longer wai
 Done: the corpus with the exact error of each file (`PDFReaderHostileCorpusTests`), a crash on a link `/StructParent` no
 integer holds fixed, and bounds on one read (stream, all streams, character codes), tested, with two planted faults
 caught. The reader stays strict. Open: the bounds are per read, not per byte of input, and no time is measured.
+
+Later the same day: the bounds now grow with the size of the file (`Docs/oracle.md`, section 2), and two costs that grew
+with the square of the size are gone (an outline entry searched the page list; each shown string searched an unbounded
+stack of marked content). Still open: no time is measured; that needs release builds on a quiet machine.

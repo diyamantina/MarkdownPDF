@@ -11,9 +11,9 @@ struct PDFReadObjects {
     /// What this read has used of its limits.
     let budget: Budget
 
-    init(bytes: [UInt8], limits: Limits = Limits()) throws {
+    init(bytes: [UInt8], limits: Limits? = nil) throws {
         self.bytes = bytes
-        budget = Budget(limits)
+        budget = Budget(limits ?? Limits(inputBytes: bytes.count))
         guard bytes.starts(with: Array("%PDF-".utf8)) else {
             throw MarkdownPDF.Inspect.Reader.ReadError.malformed("the file does not start with %PDF-")
         }
@@ -125,6 +125,7 @@ struct PDFReadObjects {
                 }
                 return try resolve(.reference(lengthObject), lengths: lengths + 1).integer("a stream /Length")
             }
+            try budget.parsed(scanner.position - offset)
         }
         return current
     }
