@@ -37,7 +37,10 @@ struct CallerEmojiFaceTests {
     func mathAndEmoji() throws {
         let math = try #require(BundledFonts.latinModernMath)
         let options = try MarkdownPDF.Render.Options(
-            embeddedFonts: MarkdownPDF.Render.Options.EmbeddedFonts(math: MarkdownPDF.Render.Options.EmbeddedFontSource(data: math.data, baseName: "CallerMathFace"), emoji: callerFace()),
+            embeddedFonts: MarkdownPDF.Render.Options.EmbeddedFonts(
+                math: MarkdownPDF.Render.Options.EmbeddedFontSource(data: math.data, baseName: "CallerMathFace"),
+                emoji: callerFace(),
+            ),
             mathTypesetting: .enabled,
         )
         let data = try MarkdownPDF.Render.Engine(options: options).render(markdown: "a \u{1F9E9} $\\int_0^1 x\\,dx$\n")

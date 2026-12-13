@@ -1,10 +1,10 @@
-@_exported import MarkdownPDFNamespace
 import ExtendedMarkdownCore
 import Foundation
+@_exported import MarkdownPDFNamespace
 import MathTypeset
 
-extension MarkdownPDF.Render {
-    public struct Engine: Sendable {
+public extension MarkdownPDF.Render {
+    struct Engine: Sendable {
         public var options: Options
 
         /// The faces the render takes when the caller embeds none and the document needs them: the bundled ones. A test passes `.disabled` to stand for a
@@ -232,29 +232,29 @@ extension MarkdownPDF.Render {
 }
 
 /// Why a display formula is drawn as its source text: the math parser refused it.
-enum MathParseOutcome: Error {
+private enum MathParseOutcome: Error {
     case unparsable
 }
 
-struct RenderUnit {
+private struct RenderUnit {
     var document: MarkdownPDF.Input.Document
     var assetsBaseURL: URL?
 }
 
 /// The parsed colophon and the folder its relative images resolve against.
-struct ColophonContent {
+private struct ColophonContent {
     var blocks: [MarkdownPDF.Input.Block]
     var assetsBaseURL: URL?
 }
 
-struct TableOfContentsEntry: Equatable {
+private struct TableOfContentsEntry: Equatable {
     var destinationName: String
     var title: String
     var level: Int
     var pageNumber: Int
 }
 
-struct ResolvedFootnote {
+private struct ResolvedFootnote {
     var labelKey: String
     var number: Int
     var definitionDestinationName: String
@@ -262,7 +262,7 @@ struct ResolvedFootnote {
     var blocks: [MarkdownPDF.Input.Block]
 }
 
-struct ResolvedFootnoteDocuments {
+private struct ResolvedFootnoteDocuments {
     /// The body blocks of each input document with footnote definitions removed.
     var bodyBlocks: [[MarkdownPDF.Input.Block]]
     var footnotes: [ResolvedFootnote]
@@ -275,7 +275,7 @@ struct ResolvedFootnoteDocuments {
 /// namespace (`"0:"`, `"1:"`, ...) followed by the normalized label, so `[^1]` in
 /// two merged sources are two footnotes. Numbers run consecutively over the whole
 /// merged document in order of first reference.
-struct FootnoteResolver {
+private struct FootnoteResolver {
     /// The key prefix for one document. A single document uses the same scheme, so
     /// the renderer never needs a separate path.
     static func namespace(forDocument index: Int) -> String {
@@ -440,22 +440,22 @@ struct FootnoteResolver {
     }
 }
 
-struct TableColumnMetrics {
+private struct TableColumnMetrics {
     var minimumWidth: Double
     var preferredWidth: Double
     /// The width of the column's widest word without a break point, with the padding, up to the widest a column may be: the least that keeps every word whole.
     var wordWidth: Double = 0
 }
 
-struct TablePreparedRow {
+private struct TablePreparedRow {
     var cellLines: [[[PDFTextRun]]]
 }
 
-struct BidiLine {
+private struct BidiLine {
     var visualRuns: [BidiPositionedRun]
 }
 
-struct BidiPositionedRun {
+private struct BidiPositionedRun {
     var sourceTextRun: PDFTextRun
     var displayText: String
     var x: Double
@@ -536,7 +536,7 @@ struct Layout {
         blockQuoteFrames.count
     }
 
-    var footnotesByLabelKey: [String: ResolvedFootnote] = [:]
+    fileprivate var footnotesByLabelKey: [String: ResolvedFootnote] = [:]
     var registeredNamedDestinations = Set<String>()
 
     init(options: MarkdownPDF.Render.Options, imageCache: PDFImageCache, cover: PDFImage? = nil) throws {
@@ -660,7 +660,7 @@ struct Layout {
         }
     }
 
-    mutating func render(
+    fileprivate mutating func render(
         _ units: [RenderUnit],
         startsEachUnitOnNewPage: Bool,
         tableOfContentsEntries: [TableOfContentsEntry]? = nil,
@@ -761,7 +761,7 @@ struct Layout {
         ).data()
     }
 
-    func tableOfContentsEntries(maximumDepth: Int) -> [TableOfContentsEntry] {
+    fileprivate func tableOfContentsEntries(maximumDepth: Int) -> [TableOfContentsEntry] {
         pages.enumerated().flatMap { pageIndex, page in
             page.headingDestinations.compactMap { destination in
                 guard pageIndex >= coverPageCount, destination.level <= maximumDepth else {

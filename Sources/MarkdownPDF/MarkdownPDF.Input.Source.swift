@@ -1,14 +1,14 @@
-@_exported import MarkdownPDFNamespace
 import Foundation
+@_exported import MarkdownPDFNamespace
 
-extension MarkdownPDF.Input {
+public extension MarkdownPDF.Input {
     /// One Markdown document of a merged render, with the folder its relative images
     /// resolve against.
     ///
     /// Pass an array of sources to ``MarkdownPDFRenderer/render(sources:startsEachSourceOnNewPage:)``
     /// to produce a single PDF. Because every source keeps its own base, the
     /// `![alt](../figures/a.png)` paths of different files need no rewriting.
-    public struct Source: Equatable, Sendable {
+    struct Source: Equatable, Sendable {
         /// The Markdown text.
         public var markdown: String
 

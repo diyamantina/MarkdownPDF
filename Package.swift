@@ -13,7 +13,7 @@ import PackageDescription
     let macTargets: [Target] = [
         .target(
             name: "MarkdownPDFMac",
-            dependencies: ["MarkdownPDF"],
+            dependencies: ["MarkdownPDF", "MarkdownPDFNamespace"],
         ),
     ]
 
@@ -66,10 +66,11 @@ let package = Package(
         ),
         .target(
             name: "MarkdownPDFLinux",
-            dependencies: ["MarkdownPDF"],
+            dependencies: ["MarkdownPDF", "MarkdownPDFNamespace"],
         ),
         .target(
             name: "MarkdownPDFResume",
+            dependencies: ["MarkdownPDF", "MarkdownPDFNamespace"],
         ),
         .testTarget(
             name: "MarkdownPDFTests",

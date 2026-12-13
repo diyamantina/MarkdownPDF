@@ -1,9 +1,9 @@
-import MarkdownPDFNamespace
 import Foundation
+import MarkdownPDFNamespace
 
-extension MarkdownPDF.Inspect.Reader {
+public extension MarkdownPDF.Inspect.Reader {
     /// A font the pages use.
-    public struct Font: Hashable, Sendable {
+    struct Font: Hashable, Sendable {
         /// The base font name, such as `Helvetica` or `ABCDEF+DejaVuSans`.
         public var name: String
         /// Whether the font program is in the file. A standard font is not embedded.

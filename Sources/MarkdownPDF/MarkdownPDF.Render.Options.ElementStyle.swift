@@ -1,8 +1,8 @@
-import MarkdownPDFNamespace
 import Foundation
+import MarkdownPDFNamespace
 
-extension MarkdownPDF.Render.Options {
-    public struct ElementStyle: Equatable, Sendable {
+public extension MarkdownPDF.Render.Options {
+    struct ElementStyle: Equatable, Sendable {
         public var fontRole: FontRole
         public var sizeMultiplier: Double
         public var lineHeightMultiplier: Double

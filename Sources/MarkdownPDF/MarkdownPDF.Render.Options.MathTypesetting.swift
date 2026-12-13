@@ -1,7 +1,7 @@
-import MarkdownPDFNamespace
 import Foundation
+import MarkdownPDFNamespace
 
-extension MarkdownPDF.Render.Options {
+public extension MarkdownPDF.Render.Options {
     /// Controls opt-in TeX-style math parsing and PDF drawing.
     ///
     /// The default value is ``disabled`` so CommonMark dollar-sign text remains
@@ -11,8 +11,7 @@ extension MarkdownPDF.Render.Options {
     /// radicals, and unsupported input renders its original source visibly.
     /// Use ``fontBacked`` to require the styled math role to use an embedded
     /// OpenType font with a `MATH` table instead of the base-font fallback.
-    public struct MathTypesetting: Equatable, Sendable {
-
+    struct MathTypesetting: Equatable, Sendable {
         public var isEnabled: Bool
         public var fontRequirement: FontRequirement
 

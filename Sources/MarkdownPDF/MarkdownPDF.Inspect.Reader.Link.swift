@@ -1,9 +1,9 @@
-import MarkdownPDFNamespace
 import Foundation
+import MarkdownPDFNamespace
 
-extension MarkdownPDF.Inspect.Reader {
+public extension MarkdownPDF.Inspect.Reader {
     /// A link annotation: the rectangle that responds, and where it leads.
-    public struct Link: Equatable, Sendable {
+    struct Link: Equatable, Sendable {
         public var x: Double
         public var y: Double
         public var width: Double

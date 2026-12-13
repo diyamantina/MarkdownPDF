@@ -1,8 +1,8 @@
-import MarkdownPDFNamespace
 import Foundation
+import MarkdownPDFNamespace
 
-extension MarkdownPDF.Resume {
-    public struct Document: Codable, Equatable, Sendable {
+public extension MarkdownPDF.Resume {
+    struct Document: Codable, Equatable, Sendable {
         public var basics: Basics
         public var summary: [String]
         public var experience: [Experience]
@@ -43,6 +43,5 @@ extension MarkdownPDF.Resume {
             skills = try container.decodeArrayIfPresent(SkillGroup.self, forKey: .skills)
             sections = try container.decodeArrayIfPresent(Section.self, forKey: .sections)
         }
-
     }
 }

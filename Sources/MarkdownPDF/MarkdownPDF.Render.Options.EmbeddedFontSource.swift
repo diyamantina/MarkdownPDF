@@ -1,7 +1,7 @@
-import MarkdownPDFNamespace
 import Foundation
+import MarkdownPDFNamespace
 
-extension MarkdownPDF.Render.Options {
+public extension MarkdownPDF.Render.Options {
     /// Custom font data for one Markdown text role.
     ///
     /// MarkdownPDF never discovers system fonts in the portable renderer. Pass
@@ -11,7 +11,7 @@ extension MarkdownPDF.Render.Options {
     /// whole as a Type 0 / CIDFontType0 font. The caller remains responsible for
     /// the custom font's license, and rendering rejects fonts whose OS/2 embedding
     /// bits forbid the profile.
-    public struct EmbeddedFontSource: Equatable, Sendable {
+    struct EmbeddedFontSource: Equatable, Sendable {
         public var data: Data
         public var baseName: String?
         /// The face to select from a TrueType/OpenType Collection (`.ttc`/`.otc`).

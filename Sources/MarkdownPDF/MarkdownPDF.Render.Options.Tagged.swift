@@ -1,7 +1,7 @@
-import MarkdownPDFNamespace
 import Foundation
+import MarkdownPDFNamespace
 
-extension MarkdownPDF.Render.Options {
+public extension MarkdownPDF.Render.Options {
     /// Controls opt-in tagged PDF structure output.
     ///
     /// The default value is ``disabled``. When enabled, MarkdownPDF writes the
@@ -9,7 +9,7 @@ extension MarkdownPDF.Render.Options {
     /// `/StructTreeRoot`, page `/StructParents`, marked-content IDs, and a
     /// `/ParentTree`. This first portable profile does not claim PDF/UA or
     /// PDF/A conformance.
-    public struct Tagged: Equatable, Sendable {
+    struct Tagged: Equatable, Sendable {
         public var isEnabled: Bool
         public var language: String
 

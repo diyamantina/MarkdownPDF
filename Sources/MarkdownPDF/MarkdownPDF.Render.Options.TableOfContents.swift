@@ -1,9 +1,9 @@
-import MarkdownPDFNamespace
 import Foundation
+import MarkdownPDFNamespace
 
-extension MarkdownPDF.Render.Options {
+public extension MarkdownPDF.Render.Options {
     /// Controls whether the portable renderer inserts a generated table of contents.
-    public struct TableOfContents: Equatable, Sendable {
+    struct TableOfContents: Equatable, Sendable {
         public var isEnabled: Bool
         public var title: String
         public var maximumDepth: Int

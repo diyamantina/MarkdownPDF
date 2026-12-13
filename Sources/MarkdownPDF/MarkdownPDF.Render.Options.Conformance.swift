@@ -1,14 +1,14 @@
-import MarkdownPDFNamespace
 import Foundation
+import MarkdownPDFNamespace
 
-extension MarkdownPDF.Render.Options {
+public extension MarkdownPDF.Render.Options {
     /// Controls opt-in standards identification for generated PDFs.
     ///
     /// The default value is ``none`` and claims no conformance profile. PDF/UA-1
     /// and PDF/A-2a profiles automatically enable tagged PDF structure and
     /// require a non-empty document title before rendering. PDF/A-2a also emits
     /// an sRGB output intent, `pdfaid` XMP, and a deterministic trailer `/ID`.
-    public struct Conformance: Equatable, Sendable {
+    struct Conformance: Equatable, Sendable {
         public var isPDFUA1Enabled: Bool
         public var isPDFA2AEnabled: Bool
 

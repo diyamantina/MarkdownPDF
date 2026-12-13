@@ -1,8 +1,8 @@
-import MarkdownPDFNamespace
 import Foundation
+import MarkdownPDFNamespace
 
-extension MarkdownPDF.Resume.Template {
-    public struct Options: Equatable, Sendable {
+public extension MarkdownPDF.Resume.Template {
+    struct Options: Equatable, Sendable {
         public var uppercaseSectionHeadings: Bool
         public var includeGeneratedNote: Bool
 
@@ -18,6 +18,5 @@ extension MarkdownPDF.Resume.Template {
             self.includeGeneratedNote = includeGeneratedNote
             self.fieldSyntax = fieldSyntax
         }
-
     }
 }

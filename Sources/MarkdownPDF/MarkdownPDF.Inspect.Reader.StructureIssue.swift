@@ -1,9 +1,9 @@
-import MarkdownPDFNamespace
 import Foundation
+import MarkdownPDFNamespace
 
-extension MarkdownPDF.Inspect.Reader {
+public extension MarkdownPDF.Inspect.Reader {
     /// Something wrong with the structure of a file, found by ``structureIssues(in:)``.
-    public struct StructureIssue: Equatable, Sendable, CustomStringConvertible {
+    struct StructureIssue: Equatable, Sendable, CustomStringConvertible {
         /// The number of the object the issue is in, or nil when it is about the file as a whole.
         public var object: Int?
         public var message: String

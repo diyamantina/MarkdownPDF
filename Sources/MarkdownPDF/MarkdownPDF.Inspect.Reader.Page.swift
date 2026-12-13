@@ -1,9 +1,9 @@
-import MarkdownPDFNamespace
 import Foundation
+import MarkdownPDFNamespace
 
-extension MarkdownPDF.Inspect.Reader {
+public extension MarkdownPDF.Inspect.Reader {
     /// One page, in reading order of the content stream.
-    public struct Page: Equatable, Sendable {
+    struct Page: Equatable, Sendable {
         /// The media box size, in points.
         public var size: MarkdownPDF.Render.Options.PageSize
         /// Every piece of text, in the order it was drawn.

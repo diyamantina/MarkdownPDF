@@ -1,9 +1,9 @@
-import MarkdownPDFNamespace
 import Foundation
+import MarkdownPDFNamespace
 
-extension MarkdownPDF.Inspect.Reader {
+public extension MarkdownPDF.Inspect.Reader {
     /// Where a link leads.
-    public enum LinkTarget: Hashable, Sendable {
+    enum LinkTarget: Hashable, Sendable {
         /// A web address or another URI.
         case uri(String)
         /// A named destination inside the document.

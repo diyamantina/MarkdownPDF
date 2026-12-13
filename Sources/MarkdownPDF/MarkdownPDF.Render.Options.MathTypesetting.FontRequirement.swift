@@ -1,8 +1,8 @@
-import MarkdownPDFNamespace
 import Foundation
+import MarkdownPDFNamespace
 
-extension MarkdownPDF.Render.Options.MathTypesetting {
-    public enum FontRequirement: Equatable, Sendable {
+public extension MarkdownPDF.Render.Options.MathTypesetting {
+    enum FontRequirement: Equatable, Sendable {
         case fallbackAllowed
         case embeddedMathFont
     }

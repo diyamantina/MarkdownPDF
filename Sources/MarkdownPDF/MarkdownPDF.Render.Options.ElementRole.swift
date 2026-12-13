@@ -1,8 +1,8 @@
-import MarkdownPDFNamespace
 import Foundation
+import MarkdownPDFNamespace
 
-extension MarkdownPDF.Render.Options {
-    public enum ElementRole: CaseIterable, Hashable, Sendable {
+public extension MarkdownPDF.Render.Options {
+    enum ElementRole: CaseIterable, Hashable, Sendable {
         case body
         case paragraph
         case heading1

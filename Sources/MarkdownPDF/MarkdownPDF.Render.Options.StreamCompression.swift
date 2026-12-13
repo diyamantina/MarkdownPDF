@@ -1,7 +1,7 @@
-import MarkdownPDFNamespace
 import Foundation
+import MarkdownPDFNamespace
 
-extension MarkdownPDF.Render.Options {
+public extension MarkdownPDF.Render.Options {
     /// Controls opt-in FlateDecode compression for PDF streams written by the
     /// portable renderer.
     ///
@@ -9,7 +9,7 @@ extension MarkdownPDF.Render.Options {
     /// embedded FontFile2 streams are encoded with a Pure Swift zlib-wrapped
     /// DEFLATE profile only when the encoded bytes are smaller than the raw
     /// stream. Image streams keep their source filter and are not recompressed.
-    public struct StreamCompression: Equatable, Sendable {
+    struct StreamCompression: Equatable, Sendable {
         public var isEnabled: Bool
 
         public init(isEnabled: Bool) {

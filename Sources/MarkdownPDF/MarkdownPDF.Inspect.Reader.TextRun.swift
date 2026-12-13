@@ -1,9 +1,9 @@
-import MarkdownPDFNamespace
 import Foundation
+import MarkdownPDFNamespace
 
-extension MarkdownPDF.Inspect.Reader {
+public extension MarkdownPDF.Inspect.Reader {
     /// A piece of text shown by one operator, where it was drawn.
-    public struct TextRun: Equatable, Sendable {
+    struct TextRun: Equatable, Sendable {
         /// The left end of the baseline, in points from the left edge of the page.
         public var x: Double
         /// The baseline, in points from the bottom edge of the page.

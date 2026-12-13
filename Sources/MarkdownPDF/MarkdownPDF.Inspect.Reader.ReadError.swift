@@ -1,9 +1,9 @@
-import MarkdownPDFNamespace
 import Foundation
+import MarkdownPDFNamespace
 
-extension MarkdownPDF.Inspect.Reader {
+public extension MarkdownPDF.Inspect.Reader {
     /// Why a file could not be read.
-    public enum ReadError: Error, Equatable, CustomStringConvertible {
+    enum ReadError: Error, Equatable, CustomStringConvertible {
         /// The bytes are not the PDF syntax the reader expects at that place.
         case malformed(String)
         /// The file is a PDF, and uses something this reader does not read.

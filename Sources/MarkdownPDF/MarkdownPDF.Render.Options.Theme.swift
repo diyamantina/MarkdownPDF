@@ -1,14 +1,14 @@
-import MarkdownPDFNamespace
 import Foundation
+import MarkdownPDFNamespace
 
-extension MarkdownPDF.Render.Options {
+public extension MarkdownPDF.Render.Options {
     /// A complete document theme resolved by the portable renderer.
     ///
     /// Sizes, line heights, and spacing are multipliers of ``baseFontSize``.
     /// Colors are emitted as PDF DeviceRGB values. The default theme preserves
     /// the renderer's historical output and does not draw an explicit page
     /// background, so default PDFs remain byte-stable.
-    public struct Theme: Equatable, Sendable {
+    struct Theme: Equatable, Sendable {
         public var palette: Palette
         public var pageBackground: MarkdownPDF.Style.Color?
         public var elements: [ElementRole: ElementStyle]

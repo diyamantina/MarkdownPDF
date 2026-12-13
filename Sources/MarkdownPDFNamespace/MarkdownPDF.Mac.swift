@@ -1,4 +1,4 @@
-extension MarkdownPDF {
+public extension MarkdownPDF {
     /// The area `Mac`: every public type of it lives below it.
-    public enum Mac {}
+    enum Mac {}
 }

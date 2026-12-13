@@ -1,7 +1,7 @@
-@_exported import MarkdownPDFNamespace
 import Foundation
+@_exported import MarkdownPDFNamespace
 
-extension MarkdownPDF.Inspect {
+public extension MarkdownPDF.Inspect {
     /// Reads a PDF back: its pages and their sizes, the text on each page, the document
     /// title and author, the outline, and the links.
     ///
@@ -21,8 +21,7 @@ extension MarkdownPDF.Inspect {
     /// document.pages[0].lines     // ["Title", "Body text."]
     /// document.outline.map(\.title) // ["Title"]
     /// ```
-    public struct Reader: Sendable {
-
+    struct Reader: Sendable {
         public let pages: [Page]
         /// The fonts the pages use, each once, sorted by name.
         public let fonts: [Font]

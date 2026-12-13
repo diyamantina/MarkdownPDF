@@ -1,10 +1,10 @@
-import MarkdownPDFNamespace
 import Foundation
 import MarkdownPDF
+import MarkdownPDFNamespace
 
-extension MarkdownPDF.Linux {
+public extension MarkdownPDF.Linux {
     /// Portable renderer entry point for Linux-compatible PDF generation.
-    public struct Renderer: Sendable {
+    struct Renderer: Sendable {
         public var options: MarkdownPDF.Render.Options
 
         public init(options: MarkdownPDF.Render.Options = MarkdownPDF.Render.Options()) {

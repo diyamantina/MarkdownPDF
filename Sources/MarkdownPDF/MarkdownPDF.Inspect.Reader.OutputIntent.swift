@@ -1,9 +1,9 @@
-import MarkdownPDFNamespace
 import Foundation
+import MarkdownPDFNamespace
 
-extension MarkdownPDF.Inspect.Reader {
+public extension MarkdownPDF.Inspect.Reader {
     /// An output intent of the catalog: the color space the document is meant for.
-    public struct OutputIntent: Equatable, Sendable {
+    struct OutputIntent: Equatable, Sendable {
         /// The `/S` subtype, such as `GTS_PDFA1`.
         public var subtype: String
         /// The `/OutputConditionIdentifier`, such as `sRGB IEC61966-2.1`.

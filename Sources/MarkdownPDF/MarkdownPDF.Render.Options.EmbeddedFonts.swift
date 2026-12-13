@@ -1,7 +1,7 @@
-import MarkdownPDFNamespace
 import Foundation
+import MarkdownPDFNamespace
 
-extension MarkdownPDF.Render.Options {
+public extension MarkdownPDF.Render.Options {
     /// Embedded-font role mapping for the portable renderer.
     ///
     /// The default value is ``disabled``, which means no caller-selected font.
@@ -13,7 +13,7 @@ extension MarkdownPDF.Render.Options {
     /// macOS and Linux. A `glyf` font is subsetted; a CFF font embeds whole. Roles
     /// left nil fall back to the matching standard PDF base-font role. This API
     /// does not perform macOS font discovery and does not imply iOS support.
-    public struct EmbeddedFonts: Equatable, Sendable {
+    struct EmbeddedFonts: Equatable, Sendable {
         public var regular: EmbeddedFontSource?
         public var bold: EmbeddedFontSource?
         public var italic: EmbeddedFontSource?

@@ -365,7 +365,10 @@ struct IndexVariantTests {
     func singleFormsUnchanged() throws {
         let plain = ["flatten", "Zeta", "alpha"]
         let viaTerms = MarkdownPDF.Render.Options(index: MarkdownPDF.Render.Options.Index(isEnabled: true, terms: plain))
-        let viaParsed = try MarkdownPDF.Render.Options(index: MarkdownPDF.Render.Options.Index(isEnabled: true, terms: plain.map { try MarkdownPDF.Render.Options.Index.Term(parsing: $0).text }))
+        let viaParsed = try MarkdownPDF.Render.Options(index: MarkdownPDF.Render.Options.Index(
+            isEnabled: true,
+            terms: plain.map { try MarkdownPDF.Render.Options.Index.Term(parsing: $0).text },
+        ))
         #expect(try render(viaTerms) == render(viaParsed))
     }
 

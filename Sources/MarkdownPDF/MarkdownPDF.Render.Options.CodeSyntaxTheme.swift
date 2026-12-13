@@ -1,8 +1,8 @@
-import MarkdownPDFNamespace
 import Foundation
+import MarkdownPDFNamespace
 
-extension MarkdownPDF.Render.Options {
-    public struct CodeSyntaxTheme: Equatable, Sendable {
+public extension MarkdownPDF.Render.Options {
+    struct CodeSyntaxTheme: Equatable, Sendable {
         public var text: MarkdownPDF.Style.Color
         public var keyword: MarkdownPDF.Style.Color
         public var identifier: MarkdownPDF.Style.Color

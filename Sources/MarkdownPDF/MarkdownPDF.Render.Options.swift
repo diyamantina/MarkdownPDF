@@ -1,8 +1,8 @@
-@_exported import MarkdownPDFNamespace
 import Foundation
+@_exported import MarkdownPDFNamespace
 
-extension MarkdownPDF.Render {
-    public struct Options: Equatable, Sendable {
+public extension MarkdownPDF.Render {
+    struct Options: Equatable, Sendable {
         public var pageSize: PageSize
         public var margins: Margins
         public var baseFontSize: Double
@@ -185,6 +185,5 @@ extension MarkdownPDF.Render {
 
         /// The range the renderer clamps ``lineHeightScale`` to.
         public static let lineHeightScaleRange = 0.5 ... 3.0
-
     }
 }

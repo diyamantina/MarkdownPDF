@@ -1,8 +1,8 @@
-import MarkdownPDFNamespace
 import Foundation
+import MarkdownPDFNamespace
 
-extension MarkdownPDF.Resume {
-    public struct Template: Sendable {
+public extension MarkdownPDF.Resume {
+    struct Template: Sendable {
         public var options: Options
 
         public init(options: Options = Options()) {
@@ -14,7 +14,6 @@ extension MarkdownPDF.Resume {
             writer.render(document)
             return writer.output()
         }
-
     }
 }
 

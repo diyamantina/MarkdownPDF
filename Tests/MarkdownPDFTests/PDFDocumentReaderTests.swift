@@ -72,7 +72,14 @@ struct PDFDocumentReaderTests {
         // Helvetica declares no widths in the file; the advance is the standard table's:
         // "Hello (world) " is 722+556+222+222+556+278+333+722+556+333+222+556+333+278 = 5889
         // thousandths of 12 pt in the Adobe metrics.
-        #expect(document.pages[0].runs.first == MarkdownPDF.Inspect.Reader.TextRun(x: 20, y: 250, width: 5889 * 12 / 1000, fontSize: 12, fontName: "Helvetica", text: "Hello (world) "))
+        #expect(document.pages[0].runs.first == MarkdownPDF.Inspect.Reader.TextRun(
+            x: 20,
+            y: 250,
+            width: 5889 * 12 / 1000,
+            fontSize: 12,
+            fontName: "Helvetica",
+            text: "Hello (world) ",
+        ))
         #expect(document.links == [MarkdownPDF.Inspect.Reader.Link(x: 20, y: 245, width: 60, height: 17, target: .uri("https://example.com/a"))])
         #expect(document.title == "Report")
         #expect(document.author == "Bori\u{107}")

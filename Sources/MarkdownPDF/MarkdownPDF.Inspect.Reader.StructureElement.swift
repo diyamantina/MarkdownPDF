@@ -1,9 +1,9 @@
-import MarkdownPDFNamespace
 import Foundation
+import MarkdownPDFNamespace
 
-extension MarkdownPDF.Inspect.Reader {
+public extension MarkdownPDF.Inspect.Reader {
     /// An element of the structure tree of a tagged document.
-    public struct StructureElement: Equatable, Sendable {
+    struct StructureElement: Equatable, Sendable {
         /// The structure type (`/S`), such as `Document`, `H1`, `P` or `Figure`.
         public var type: String
         /// The alternate description (`/Alt`), when the element has one.

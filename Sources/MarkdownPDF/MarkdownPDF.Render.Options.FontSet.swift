@@ -1,8 +1,8 @@
-import MarkdownPDFNamespace
 import Foundation
+import MarkdownPDFNamespace
 
-extension MarkdownPDF.Render.Options {
-    public struct FontSet: Equatable, Sendable {
+public extension MarkdownPDF.Render.Options {
+    struct FontSet: Equatable, Sendable {
         public var regular: String
         public var bold: String
         public var italic: String

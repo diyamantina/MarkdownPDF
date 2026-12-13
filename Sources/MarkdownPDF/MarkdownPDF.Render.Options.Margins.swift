@@ -1,8 +1,8 @@
-import MarkdownPDFNamespace
 import Foundation
+import MarkdownPDFNamespace
 
-extension MarkdownPDF.Render.Options {
-    public struct Margins: Equatable, Sendable {
+public extension MarkdownPDF.Render.Options {
+    struct Margins: Equatable, Sendable {
         public var top: Double
         public var right: Double
         public var bottom: Double

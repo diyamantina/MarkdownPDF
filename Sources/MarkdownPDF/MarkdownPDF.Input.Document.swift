@@ -1,7 +1,7 @@
-@_exported import MarkdownPDFNamespace
 import ExtendedMarkdownCore
+@_exported import MarkdownPDFNamespace
 
-extension MarkdownPDF.Input {
+public extension MarkdownPDF.Input {
     /// See ``ExtendedMarkdown/Core/Document``.
-    public typealias Document = ExtendedMarkdown.Core.Document
+    typealias Document = ExtendedMarkdown.Core.Document
 }

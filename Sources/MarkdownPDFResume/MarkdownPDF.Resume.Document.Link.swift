@@ -1,8 +1,8 @@
-import MarkdownPDFNamespace
 import Foundation
+import MarkdownPDFNamespace
 
-extension MarkdownPDF.Resume.Document {
-    public struct Link: Codable, Equatable, Sendable {
+public extension MarkdownPDF.Resume.Document {
+    struct Link: Codable, Equatable, Sendable {
         public var label: String
         public var url: String
 

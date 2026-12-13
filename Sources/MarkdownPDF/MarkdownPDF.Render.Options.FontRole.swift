@@ -1,8 +1,8 @@
-import MarkdownPDFNamespace
 import Foundation
+import MarkdownPDFNamespace
 
-extension MarkdownPDF.Render.Options {
-    public enum FontRole: Equatable, Sendable {
+public extension MarkdownPDF.Render.Options {
+    enum FontRole: Equatable, Sendable {
         case regular
         case bold
         case italic

@@ -1,8 +1,8 @@
-import MarkdownPDFNamespace
 import Foundation
+import MarkdownPDFNamespace
 
-extension MarkdownPDF.Render.Options {
-    public struct Palette: Equatable, Sendable {
+public extension MarkdownPDF.Render.Options {
+    struct Palette: Equatable, Sendable {
         public var base00: MarkdownPDF.Style.Color
         public var base01: MarkdownPDF.Style.Color
         public var base02: MarkdownPDF.Style.Color

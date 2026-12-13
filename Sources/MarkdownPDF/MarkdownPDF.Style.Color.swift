@@ -1,8 +1,8 @@
-@_exported import MarkdownPDFNamespace
 import Foundation
+@_exported import MarkdownPDFNamespace
 
-extension MarkdownPDF.Style {
-    public struct Color: Equatable, Sendable {
+public extension MarkdownPDF.Style {
+    struct Color: Equatable, Sendable {
         public var red: Double
         public var green: Double
         public var blue: Double

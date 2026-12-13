@@ -1,9 +1,9 @@
-import MarkdownPDFNamespace
 import Foundation
+import MarkdownPDFNamespace
 
-extension MarkdownPDF.Inspect.Reader {
+public extension MarkdownPDF.Inspect.Reader {
     /// An entry of the outline (the bookmarks), in the order a reader lists them.
-    public struct OutlineItem: Equatable, Sendable {
+    struct OutlineItem: Equatable, Sendable {
         public var title: String
         /// 1 for a top entry, 2 for an entry under it, and so on.
         public var level: Int

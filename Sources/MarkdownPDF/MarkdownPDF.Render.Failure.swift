@@ -1,8 +1,8 @@
-@_exported import MarkdownPDFNamespace
 import Foundation
+@_exported import MarkdownPDFNamespace
 
-extension MarkdownPDF.Render {
-    public enum Failure: Error, Equatable, LocalizedError, Sendable {
+public extension MarkdownPDF.Render {
+    enum Failure: Error, Equatable, LocalizedError, Sendable {
         case unreadableImage(String)
         case unsupportedImage(String)
         case invalidImage(String)

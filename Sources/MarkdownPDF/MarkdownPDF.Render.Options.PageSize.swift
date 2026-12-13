@@ -1,8 +1,8 @@
-import MarkdownPDFNamespace
 import Foundation
+import MarkdownPDFNamespace
 
-extension MarkdownPDF.Render.Options {
-    public struct PageSize: Equatable, Sendable {
+public extension MarkdownPDF.Render.Options {
+    struct PageSize: Equatable, Sendable {
         public var width: Double
         public var height: Double
 
