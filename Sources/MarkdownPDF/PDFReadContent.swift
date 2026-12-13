@@ -227,6 +227,10 @@ enum PDFReadContent {
         var run: Int?
         /// The index of the word the span's text became, when it is not white space.
         var word: Int?
+        /// The text drawn inside, when the sequence is `/VisualOrder`.
+        var visualOrder: PDFReadVisualOrder?
+        /// The index of the span's text among the pieces of the `/VisualOrder` sequence around it.
+        var piece: Int?
     }
 
     /// The text runs of a content stream, in drawing order, and the same text as
@@ -239,6 +243,7 @@ enum PDFReadContent {
         var fontSize = 0.0
         var lineX = 0.0
         var lineY = 0.0
+        var fontName = ""
         var marked: [MarkedContent] = []
         var scanner = PDFReadScanner(content)
 
@@ -255,6 +260,10 @@ enum PDFReadContent {
                 return
             }
             let width = font.width(of: bytes, size: fontSize)
+            if let order = marked.lastIndex(where: { $0.visualOrder != nil }) {
+                hold(bytes, font: font, width: width, order: order)
+                return
+            }
             if let span = marked.lastIndex(where: { $0.actualText != nil }) {
                 if let run = marked[span].run {
                     // More of the same span: its run grows to the end of this string.
@@ -275,6 +284,27 @@ enum PDFReadContent {
                 x += character.width
             }
             runs.append(MarkdownPDF.Inspect.Reader.TextRun(x: lineX, y: lineY, width: width, fontSize: fontSize, fontName: font.name, text: font.text(for: bytes)))
+        }
+
+        // Keeps a string of a `/VisualOrder` sequence until the sequence ends and its order is known.
+        func hold(_ bytes: [UInt8], font: Font, width: Double, order: Int) {
+            fontName = font.name
+            guard let span = marked.lastIndex(where: { $0.actualText != nil }), span > order else {
+                var x = lineX
+                for character in font.characters(for: bytes, size: fontSize) {
+                    _ = marked[order].visualOrder?.add(.init(text: character.text, x: x, y: lineY, width: character.width, fontSize: fontSize))
+                    x += character.width
+                }
+                return
+            }
+            if let piece = marked[span].piece {
+                marked[order].visualOrder?.extend(piece, to: lineX + width)
+            } else if let text = marked[span].actualText {
+                // The span's scalars are in the order they are drawn too.
+                let read = String(String.UnicodeScalarView(text.unicodeScalars.reversed()))
+                marked[span].piece = marked[order].visualOrder?.add(.init(text: read, x: lineX, y: lineY, width: width, fontSize: fontSize))
+                marked[span].run = runs.count
+            }
         }
 
         while let operation = try scanner.nextOperation() {
@@ -314,18 +344,26 @@ enum PDFReadContent {
             case "'", "\"", "T*":
                 throw MarkdownPDF.Inspect.Reader.ReadError.unsupported("the text operator \(operation.operator)")
             case "BMC":
-                try open(MarkedContent())
+                try open(MarkedContent(visualOrder: operands.last?.name == "VisualOrder" ? PDFReadVisualOrder() : nil))
             case "BDC":
                 let text = operands.last?.dictionary?["ActualText"]?.bytes.map(MarkdownPDF.Inspect.Reader.textString)
                 try open(MarkedContent(actualText: text))
             case "EMC":
-                if let closed = marked.popLast(), closed.run == nil, let text = closed.actualText, !text.isEmpty, let font {
+                let closed = marked.popLast()
+                if let order = closed?.visualOrder, let whole = order.whole {
+                    order.add(to: &words)
+                    runs.append(MarkdownPDF.Inspect.Reader.TextRun(x: whole.x, y: whole.y, width: whole.width, fontSize: whole.fontSize, fontName: fontName, text: whole.text))
+                } else if let closed, closed.run == nil, let text = closed.actualText, !text.isEmpty, let font {
                     // A span that showed no text of its own still stands for its text.
                     runs.append(MarkdownPDF.Inspect.Reader.TextRun(x: lineX, y: lineY, width: 0, fontSize: fontSize, fontName: font.name, text: text))
                 }
             default:
                 continue
             }
+        }
+        // Its text waits for the end of the sequence, so without one it would be lost without a word.
+        if marked.contains(where: { $0.visualOrder != nil }) {
+            throw MarkdownPDF.Inspect.Reader.ReadError.malformed("a /VisualOrder sequence does not end")
         }
         return (runs, words.words)
     }

@@ -8,6 +8,10 @@ MEASURED by `TextRoundTripTests`, 2026-12-14.
 - Unpointed Hebrew is stored one letter at a time, in reading order, each placed to the left of the one before.
 - A reader that joins letters only rightward puts a space after every such letter. The library's reader joins a
   right-to-left letter that ends where the word starts.
-- The library's reader does not reorder, so it returns the shaped runs reversed (an open gap, in `issues/`).
+- The writer wraps a shaped right-to-left run in `/VisualOrder BMC ... EMC`, a tag of this library. The reader turns
+  round what is inside: the codes by their character map entries (a ligature's entry is already in reading order), an
+  `/ActualText` by its scalars. Without the mark the order cannot be told from the positions: a mark is placed by its
+  own moves.
+- Hebrew points come back in the order the shaper draws them, canonically equivalent to the source.
 
 UNVERIFIED: what a particular viewer gives when this text is copied.

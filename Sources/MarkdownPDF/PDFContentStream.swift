@@ -82,6 +82,9 @@ struct PDFContentStream {
         /// literal cannot carry (Arabic, Hebrew, and any non-Latin extraction override).
         case beginActualTextUTF16(PDFSyntax.HexString)
         case beginArtifact
+        /// Glyphs that follow are drawn from the last to be read to the first, as right-to-left text lies on the page.
+        /// A tag of this library: its reader turns them round, other readers pass over it.
+        case beginVisualOrder
         case endMarkedContent
         case concatenateMatrix(
             a: Double,
@@ -147,6 +150,8 @@ struct PDFContentStream {
                 "/Span << /ActualText \(hex.serialized) >> BDC"
             case .beginArtifact:
                 "/Artifact BMC"
+            case .beginVisualOrder:
+                "/VisualOrder BMC"
             case .endMarkedContent:
                 "EMC"
             case let .concatenateMatrix(a, b, c, d, e, f):

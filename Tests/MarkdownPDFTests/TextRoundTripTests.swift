@@ -11,9 +11,9 @@ struct TextRoundTripTests {
         case equal
         /// A stated difference that is intended.
         case dropped(Unicode.Scalar)
-        /// The text as it lies on the page, a right to left run from its last letter to its first. The engine stores
-        /// these runs that way for readers that reorder them; this reader does not. A limit, not a choice.
-        case drawnOrder(String)
+        /// The source text under Unicode canonical equivalence: a letter's points may come back in another order
+        /// that means the same.
+        case canonicallyEqual
         /// The engine refuses the script.
         case refused
     }
@@ -40,18 +40,20 @@ struct TextRoundTripTests {
         Row(
             name: "pointed Hebrew",
             source: "\u{05E9}\u{05B8}\u{05C1}\u{05DC}\u{05D5}\u{05B9}\u{05DD}",
-            outcome: .drawnOrder("\u{05DD}\u{05B9}\u{05D5}\u{05DC}\u{05B8}\u{05C1}\u{05E9}"),
+            outcome: .canonicallyEqual,
         ),
         Row(
             name: "Arabic",
             source: "\u{0645}\u{0631}\u{062D}\u{0628}\u{0627} \u{0628}\u{0627}\u{0644}\u{0639}\u{0627}\u{0644}\u{0645}",
-            outcome: .drawnOrder("\u{0645}\u{0644}\u{0627}\u{0639}\u{0644}\u{0627}\u{0628} \u{0627}\u{0628}\u{062D}\u{0631}\u{0645}"),
+            outcome: .equal,
         ),
         Row(
             name: "Arabic with marks and digits",
             source: "\u{0645}\u{064E}\u{0631}\u{0652}\u{062D}\u{064E}\u{0628}\u{064B}\u{0627} \u{0661}\u{0662}\u{0663}",
-            outcome: .drawnOrder("\u{0627}\u{064B}\u{0628}\u{064E}\u{062D}\u{0652}\u{0631}\u{064E}\u{0645} \u{0661}\u{0662}\u{0663}"),
+            outcome: .equal,
         ),
+        Row(name: "Arabic lam-alef ligature", source: "\u{0644}\u{0627} \u{0633}\u{0644}\u{0627}\u{0645}", outcome: .equal),
+        Row(name: "Arabic in Latin", source: "abc \u{0645}\u{0631}\u{062D}\u{0628}\u{0627} 123 def", outcome: .equal),
         Row(name: "Devanagari", source: "नमस्ते दुनिया", outcome: .refused),
         Row(name: "Thai", source: "สวัสดีชาวโลก", outcome: .refused),
         Row(name: "emoji", source: "a 😀 b", outcome: .equal),
@@ -91,11 +93,23 @@ struct TextRoundTripTests {
                 #expect(got == Array(row.source.unicodeScalars))
             case let .dropped(scalar):
                 #expect(got == row.source.unicodeScalars.filter { $0 != scalar })
-            case let .drawnOrder(text):
-                #expect(got == Array(text.unicodeScalars))
+            case .canonicallyEqual:
+                // String comparison is by canonical equivalence.
+                #expect(String(String.UnicodeScalarView(got)) == row.source)
             case .refused:
                 break
             }
+        }
+    }
+
+    @Test("a right to left run that never ends is refused")
+    func unendedVisualOrderIsRefused() throws {
+        var data = try MarkdownPDF.Render.Engine(options: Self.options[1]).render(markdown: "\u{0645}\u{0631}\u{062D}\u{0628}\u{0627}")
+        let start = try #require(data.range(of: Data("/VisualOrder BMC".utf8)))
+        let end = try #require(data.range(of: Data("EMC".utf8), in: start.upperBound ..< data.endIndex))
+        data.replaceSubrange(end, with: Data("   ".utf8))
+        #expect(throws: MarkdownPDF.Inspect.Reader.ReadError.self) {
+            try PDFValidation.text(data)
         }
     }
 

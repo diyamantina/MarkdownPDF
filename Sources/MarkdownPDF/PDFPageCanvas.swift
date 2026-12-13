@@ -354,6 +354,10 @@ final class PDFPageCanvas {
             operators = [.beginActualTextUTF16(PDFSyntax.HexString(twoByteCodes: utf16))]
                 + operators + [.endMarkedContent]
         }
+        // One cluster reads the same from either side.
+        if rightToLeft, mapping.clusters.count > 1 {
+            operators = [.beginVisualOrder] + operators + [.endMarkedContent]
+        }
         contentStream.append(operators)
         if let decoratedRun {
             drawDecorations(for: decoratedRun, x: x, y: y, width: mapping.totalAdvance)

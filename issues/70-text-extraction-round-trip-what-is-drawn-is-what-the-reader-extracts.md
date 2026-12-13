@@ -44,3 +44,6 @@ issue file). A wrong ToUnicode entry planted in a file is caught.
 Not covered: vertical text (no row; the engine has no option for it was not checked), system fonts, a viewer's own copy.
 
 Correction to the last line above: the engine has no vertical writing, so vertical text is unsupported.
+
+Later the same day: Arabic and pointed Hebrew now come back in reading order (pointed Hebrew canonically equivalent).
+What remains of this issue: a viewer's own copy and system fonts.
