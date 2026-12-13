@@ -57,12 +57,12 @@ would start a heading, a list, a quote, a rule or a code fence is escaped, so a 
 can never change the structure of the document.
 
 By default a field is plain text: Markdown punctuation is escaped, and `**bold**`
-prints with its asterisks. With `ResumeMarkdownTemplate.Options.fieldSyntax` set to
+prints with its asterisks. With `MarkdownPDF.Resume.Template.Options.fieldSyntax` set to
 `.markdown`, inline Markdown is kept, so a highlight can link to a release post or set
 a product name in bold:
 
 ```swift
-let template = ResumeMarkdownTemplate(options: .init(fieldSyntax: .markdown))
+let template = MarkdownPDF.Resume.Template(options: .init(fieldSyntax: .markdown))
 let markdown = template.markdown(for: resume)
 ```
 

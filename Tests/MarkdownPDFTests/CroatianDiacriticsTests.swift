@@ -4,7 +4,7 @@ import Testing
 
 /// Oracle: the Markdown that was rendered. The five Croatian letters outside ASCII
 /// (ć č š ž đ, in both cases) must come back exactly from the finished file, read
-/// with ``PDFDocumentReader``: from the title, the author, the outline, the body in
+/// with ``MarkdownPDF/Inspect/Reader``: from the title, the author, the outline, the body in
 /// every face, a table and the text of a link. The reader itself is checked against
 /// a file written by hand in `PDFDocumentReaderTests`.
 @Suite("Croatian diacritics survive in the PDF")

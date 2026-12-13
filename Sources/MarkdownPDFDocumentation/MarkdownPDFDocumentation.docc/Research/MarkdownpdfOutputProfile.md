@@ -40,12 +40,12 @@ The PDF compatibility target is a conservative PDF 1.4 file:
 - Link annotations for URI links and internal destination links.
 - Named destinations, outlines, metadata, and generated ToC when input and
   options require them.
-- Optional tagged PDF structure when `PDFOptions.taggedPDF` is enabled or a
+- Optional tagged PDF structure when `MarkdownPDF.Render.Options.taggedPDF` is enabled or a
   conformance profile requires it.
-- Optional PDF/UA-1 identification when `PDFOptions.conformance == .pdfUA1`.
-- Optional PDF/A-2a identification when `PDFOptions.conformance == .pdfA2A`,
+- Optional PDF/UA-1 identification when `MarkdownPDF.Render.Options.conformance == .pdfUA1`.
+- Optional PDF/A-2a identification when `MarkdownPDF.Render.Options.conformance == .pdfA2A`,
   or combined PDF/UA-1 plus PDF/A-2a identification when
-  `PDFOptions.conformance == .pdfUA1AndPDFA2A`.
+  `MarkdownPDF.Render.Options.conformance == .pdfUA1AndPDFA2A`.
 
 The default profile does not claim PDF/A, PDF/UA, linearized PDF, incremental
 updates, encryption, digital signatures, object streams, xref streams,
@@ -104,10 +104,10 @@ The current order is:
 5. Page content stream and link annotation objects for each page.
 6. Page dictionary object for each page.
 7. Outline root and outline item objects when headings exist.
-8. Metadata `/Info` dictionary and XMP metadata stream when `PDFOptions.title`
-   is non-empty or `PDFOptions.conformance` requires a metadata declaration.
-9. Tagged structure objects when `PDFOptions.taggedPDF` is enabled or
-   `PDFOptions.conformance` requires tagged structure:
+8. Metadata `/Info` dictionary and XMP metadata stream when `MarkdownPDF.Render.Options.title`
+   is non-empty or `MarkdownPDF.Render.Options.conformance` requires a metadata declaration.
+9. Tagged structure objects when `MarkdownPDF.Render.Options.taggedPDF` is enabled or
+   `MarkdownPDF.Render.Options.conformance` requires tagged structure:
    `/StructTreeRoot`, `/ParentTree`, and `/StructElem` objects.
 
 The minimal one-page text PDF has five in-use objects:
@@ -133,11 +133,11 @@ Optional entries are emitted only when the corresponding feature is active:
 
 - `/Outlines` and `/PageMode /UseOutlines` when headings produce outline items.
 - `/Names << /Dests ... >>` when headings produce named destinations.
-- `/Metadata` when `PDFOptions.title` or `PDFOptions.conformance` produces an
+- `/Metadata` when `MarkdownPDF.Render.Options.title` or `MarkdownPDF.Render.Options.conformance` produces an
   XMP metadata stream.
 - `/OutputIntents` with an embedded sRGB ICC profile when
-  `PDFOptions.conformance` enables PDF/A-2a.
-- `/MarkInfo`, `/StructTreeRoot`, and `/Lang` when `PDFOptions.taggedPDF` is
+  `MarkdownPDF.Render.Options.conformance` enables PDF/A-2a.
+- `/MarkInfo`, `/StructTreeRoot`, and `/Lang` when `MarkdownPDF.Render.Options.taggedPDF` is
   enabled or a conformance profile requires tagged structure.
 - `/ViewerPreferences << /DisplayDocTitle true >>` when title metadata exists or
   tagged PDF structure is enabled. PDF/UA-1 also requires this entry.
@@ -168,7 +168,7 @@ optional /StructParents integer
 `/Annots` is present only when a page has link annotations. Empty annotation
 arrays are omitted.
 
-`/StructParents` is present only when `PDFOptions.taggedPDF` is enabled and the
+`/StructParents` is present only when `MarkdownPDF.Render.Options.taggedPDF` is enabled and the
 page owns marked content.
 
 Heading destinations are recorded during layout and then used by document-level
@@ -207,7 +207,7 @@ Every page has one content stream. By default the stream is uncompressed and the
 dictionary contains an exact `/Length`; tests compare declared and actual byte
 counts.
 
-When `PDFOptions.streamCompression` is enabled, page content streams are encoded
+When `MarkdownPDF.Render.Options.streamCompression` is enabled, page content streams are encoded
 with a Pure Swift zlib-wrapped DEFLATE profile and `/Filter /FlateDecode` only
 when the encoded stream is smaller than the raw stream. The emitted `/Length` is
 the encoded byte count. The default output remains uncompressed.
@@ -222,7 +222,7 @@ The renderer currently emits visible content for:
 - Block quotes.
 - Ordered and unordered lists.
 - Fenced code blocks.
-- Tables as visual cell borders and text. When `PDFOptions.taggedPDF` is
+- Tables as visual cell borders and text. When `MarkdownPDF.Render.Options.taggedPDF` is
   enabled, the same visible table receives Table, TR, TH, and TD structure
   elements.
 - Thematic breaks.
@@ -238,8 +238,8 @@ page bounds or neighboring text.
 
 ## Tagged structure
 
-Tagged structure is opt in through `PDFOptions.taggedPDF` and is automatically
-enabled by `PDFOptions.conformance == .pdfUA1`. The writer emits:
+Tagged structure is opt in through `MarkdownPDF.Render.Options.taggedPDF` and is automatically
+enabled by `MarkdownPDF.Render.Options.conformance == .pdfUA1`. The writer emits:
 
 - Catalog `/MarkInfo << /Marked true >>`.
 - Catalog `/Lang`, defaulting to `en-US`.
@@ -359,7 +359,7 @@ font files:
 
 Base-font output must not contain `/FontFile`, `/FontFile2`, or `/FontFile3`.
 
-`PDFOptions.FontSet.appleSystem` is an opt-in font-name surface. It emits simple
+`MarkdownPDF.Render.Options.FontSet.appleSystem` is an opt-in font-name surface. It emits simple
 unembedded TrueType font dictionaries with deterministic widths and font
 descriptors, but it does not load Apple frameworks and it does not embed font
 bytes. Reader output can depend on font substitution when those names are not
@@ -394,7 +394,7 @@ Supported image inputs:
 Remote images are not fetched. Standalone remote images render as visible
 placeholder text. Inline images render as visible labels.
 
-Unsupported or invalid image data throws `MarkdownPDFError`.
+Unsupported or invalid image data throws `MarkdownPDF.Render.Failure`.
 
 ## Links and navigation
 
@@ -436,7 +436,7 @@ follows Markdown heading levels.
 Generated ToC is opt in:
 
 ```swift
-let options = PDFOptions(tableOfContents: .enabled)
+let options = MarkdownPDF.Render.Options(tableOfContents: .enabled)
 ```
 
 The ToC is a layout feature built from final heading destinations:
@@ -453,7 +453,7 @@ The renderer first lays out the document without a ToC to collect heading
 destinations. It then lays out with ToC entries and repeats until the ToC page
 numbers match final heading pages. The convergence guard is six passes. If page
 numbers do not converge, rendering throws
-`MarkdownPDFError.tableOfContentsDidNotConverge`.
+`MarkdownPDF.Render.Failure.tableOfContentsDidNotConverge`.
 
 The ToC does not create its own heading destination or outline item.
 
@@ -491,7 +491,7 @@ witness stack.
 
 ## Metadata
 
-When `PDFOptions.title` is non-empty or `PDFOptions.conformance` is enabled,
+When `MarkdownPDF.Render.Options.title` is non-empty or `MarkdownPDF.Render.Options.conformance` is enabled,
 the writer emits:
 
 - Trailer `/Info` reference.

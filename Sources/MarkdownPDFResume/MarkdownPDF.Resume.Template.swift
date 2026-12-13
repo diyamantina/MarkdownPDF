@@ -272,7 +272,7 @@ struct Writer {
         return values.map(markdownText).joined(separator: " - ")
     }
 
-    /// The text of a field as one line of Markdown, under ``ResumeMarkdownTemplate/Options/fieldSyntax``.
+    /// The text of a field as one line of Markdown, under ``MarkdownPDF/Resume/Template/Options/fieldSyntax``.
     func markdownText(_ value: String) -> String {
         switch options.fieldSyntax {
         case .plainText:

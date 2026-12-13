@@ -1,7 +1,7 @@
 # Not verified
 
 The test suite checks rendered PDFs with code that lives in this package and
-nothing else: `PDFDocumentReader` (in `Sources/MarkdownPDF`) and the byte
+nothing else: `MarkdownPDF.Inspect.Reader` (in `Sources/MarkdownPDF`) and the byte
 inspectors of the test target (`PDFInspector`, `ContentStreamGeometry`,
 `PDFImageObjects`). No program outside the package is run by a test, a script, a
 hook or a workflow to produce, read, measure, render or convert a PDF or an image.
@@ -98,10 +98,10 @@ labels with an answer key over enumerated and seeded charts.
 
 | Was checked with | Is checked with |
 |---|---|
-| `qpdf --check` (structural validity) | `PDFDocumentReader.structureIssues(in:)`: every object the cross-reference table lists is read where the table says it is, carries its number, parses, ends with `endobj`; every stream ends where `/Length` says and decodes; every reference names an object in the file; each page tree node counts its pages and each child names its parent; `/Size` covers every object; the file ends with `%%EOF`; the whole document reads. Beside it, `PDFInspector` checks the cross-reference offsets and the stream lengths on the raw bytes with code that shares nothing with the reader. Negative cases: a file typed out by hand with one fault at a time, a truncated render, a render whose objects were moved by one byte. |
-| `pdfinfo` (pages, page size, version, title, author, encrypted) | `PDFDocumentReader`: `pageCount`, `pages[n].size`, `version`, `title`, `author`, `producer`. An encrypted file is refused by the reader, so a file that reads is not encrypted. |
-| `pdftotext`, `pdftotext -raw` (text) | `PDFDocumentReader.text` and `pages[n].text`: the text in the order of the content stream, which is the logical order the writer emits, `/ActualText` standing in for what a span draws. |
-| `pdftotext -tsv` (word boxes) | `PDFDocumentReader.Page.words`, through `ReaderTextLayout` in the test target: no word without a size, no word outside its page, no two words of a line overlapping, no two words of different lines colliding. |
+| `qpdf --check` (structural validity) | `MarkdownPDF.Inspect.Reader.structureIssues(in:)`: every object the cross-reference table lists is read where the table says it is, carries its number, parses, ends with `endobj`; every stream ends where `/Length` says and decodes; every reference names an object in the file; each page tree node counts its pages and each child names its parent; `/Size` covers every object; the file ends with `%%EOF`; the whole document reads. Beside it, `PDFInspector` checks the cross-reference offsets and the stream lengths on the raw bytes with code that shares nothing with the reader. Negative cases: a file typed out by hand with one fault at a time, a truncated render, a render whose objects were moved by one byte. |
+| `pdfinfo` (pages, page size, version, title, author, encrypted) | `MarkdownPDF.Inspect.Reader`: `pageCount`, `pages[n].size`, `version`, `title`, `author`, `producer`. An encrypted file is refused by the reader, so a file that reads is not encrypted. |
+| `pdftotext`, `pdftotext -raw` (text) | `MarkdownPDF.Inspect.Reader.text` and `pages[n].text`: the text in the order of the content stream, which is the logical order the writer emits, `/ActualText` standing in for what a span draws. |
+| `pdftotext -tsv` (word boxes) | `MarkdownPDF.Inspect.Reader.Page.words`, through `ReaderTextLayout` in the test target: no word without a size, no word outside its page, no two words of a line overlapping, no two words of different lines colliding. |
 | `mutool draw -F stext` (character quads, per-page text) | The same word boxes and `ReaderTextLayout.visibleCharacterCount`. In `IndexVariantTests` the second, independent reader of page text is now `ContentStreamGeometry`, which matches the text operators of the raw stream with a pattern. |
 | `pdftoppm`, `mutool draw` where the property is geometric | The content stream and the image objects: the box the cover image is drawn into, the samples of the image and of its soft mask, the white fill of the cover page and its extent, the box of a body image at the top left corner. |
 | veraPDF | The prerequisites above; the full runs are not verified. |

@@ -3,7 +3,7 @@ import Foundation
 import Testing
 
 /// A number in a damaged or hostile file must end in an error that says so, never in a trap that ends the process.
-/// The oracle is the contract of ``PDFDocumentReader``: it reads a file or throws ``PDFDocumentReader/ReadError``.
+/// The oracle is the contract of ``MarkdownPDF/Inspect/Reader``: it reads a file or throws ``MarkdownPDF/Inspect/Reader/ReadError``.
 @Suite("Numbers read from a file that no machine integer holds")
 struct PDFReaderHostileNumberTests {
     /// The parts of a one page file, each of which a case replaces with something hostile.

@@ -1,7 +1,7 @@
 import Foundation
 
 /// The indirect objects of a PDF file, found through its cross-reference table and
-/// read on demand, for ``PDFDocumentReader``.
+/// read on demand, for ``MarkdownPDF/Inspect/Reader``.
 struct PDFReadObjects {
     let bytes: [UInt8]
     /// The byte offset of each object in use, by object number.

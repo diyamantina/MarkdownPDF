@@ -19,7 +19,7 @@ serializer writes bytes.
 ## Policy
 
 - New PDF model types are internal by default. Keep the public surface small and
-  expose configuration only through `PDFOptions` or renderer APIs when users need
+  expose configuration only through `MarkdownPDF.Render.Options` or renderer APIs when users need
   it.
 - Use one top-level PDF concept per file. The filename should name the PDF
   concept or invariant being modeled, such as `PDFDocumentCatalog`,

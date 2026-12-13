@@ -5,7 +5,7 @@ public extension MarkdownPDF.Input {
     /// One Markdown document of a merged render, with the folder its relative images
     /// resolve against.
     ///
-    /// Pass an array of sources to ``MarkdownPDFRenderer/render(sources:startsEachSourceOnNewPage:)``
+    /// Pass an array of sources to ``MarkdownPDF/Render/Engine/render(sources:startsEachSourceOnNewPage:)``
     /// to produce a single PDF. Because every source keeps its own base, the
     /// `![alt](../figures/a.png)` paths of different files need no rewriting.
     struct Source: Equatable, Sendable {

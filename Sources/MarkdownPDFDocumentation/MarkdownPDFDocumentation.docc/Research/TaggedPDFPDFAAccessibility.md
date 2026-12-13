@@ -224,15 +224,15 @@ Tagged/PDF-A output is a new behavior class and must not silently degrade.
 
 The portable renderer now has two separate opt-in paths:
 
-- `PDFOptions.taggedPDF` emits the logical structure spine without claiming
+- `MarkdownPDF.Render.Options.taggedPDF` emits the logical structure spine without claiming
   standards conformance.
-- `PDFOptions.conformance == .pdfUA1` auto-enables tagged structure, requires a
+- `MarkdownPDF.Render.Options.conformance == .pdfUA1` auto-enables tagged structure, requires a
   non-empty document title, rejects PDF base-font fallback, emits `pdfuaid`
   XMP identification, and is checked with `verapdf -f ua1 --format json`.
-- `PDFOptions.conformance == .pdfA2A` emits the PDF/A-2a archival layer:
+- `MarkdownPDF.Render.Options.conformance == .pdfA2A` emits the PDF/A-2a archival layer:
   sRGB ICC output intent, `pdfaid` XMP, deterministic trailer `/ID`, and the
   same embedded-font and title gates.
-- `PDFOptions.conformance == .pdfUA1AndPDFA2A` combines both profiles and adds
+- `MarkdownPDF.Render.Options.conformance == .pdfUA1AndPDFA2A` combines both profiles and adds
   the PDF/UA XMP extension schema that PDF/A requires.
 
 The profile witness stack now covers Latin PDF/UA, combined PDF/UA plus PDF/A,

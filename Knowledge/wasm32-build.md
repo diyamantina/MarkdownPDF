@@ -8,7 +8,7 @@ Marks: MEASURED (a run on the Studio, 2026-12-06, the log named), DOCUMENTED, UN
   "integer literal overflows when stored into 'Int'" (seen in the playground build of engine main d789f4f). The counts are `Int64` now
   (`Sources/MarkdownPDF/TileBlock.swift`, test `progressCountsAre64Bits` in `Tests/MarkdownPDFTests/TileBlockTests.swift`).
 - MEASURED: `scripts/check-wasm32.sh` (the literal scan) exits 1 on the old `TileBlock.swift`, naming line 48, and 0 on the fix.
-- MEASURED: the chart axis printer `formatChartNumber` (`MarkdownPDFRenderer.swift`) converts a whole `Double` to text through `Int64`. A first fix
+- MEASURED: the chart axis printer `formatChartNumber` (`MarkdownPDF.Render.Engine.swift`) converts a whole `Double` to text through `Int64`. A first fix
   bounded it by `Int.max`: no trap on wasm32, but a label of 3000000000 printed as `3e+09` there and as `3000000000` on the Mac, so the same chart
   differed by platform. Found only by running the module (below). Test `ChartNumberFormatTests` holds the text; it is green for the old code too on a
   64-bit machine (`Int` is `Int64` there), so only the run under wasmkit tells them apart.

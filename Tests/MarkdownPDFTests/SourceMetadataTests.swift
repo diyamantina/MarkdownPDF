@@ -2,7 +2,7 @@ import Foundation
 @testable import MarkdownPDF
 import Testing
 
-/// `PDFOptions.sourceURL`, `subject` and `keywords`: written to the Info dictionary and to the XMP packet, read back with the engine's own
+/// `MarkdownPDF.Render.Options.sourceURL`, `subject` and `keywords`: written to the Info dictionary and to the XMP packet, read back with the engine's own
 /// reader. The oracle for "the default output is unchanged" is the corpus run (`CorpusTests`, before and after, `diff -r`); the tests here
 /// hold the new fields: they round trip exactly for the awkward values, they write nothing when unset, and a planted wrong value is seen.
 @Suite("Source address, subject and keywords in the metadata")

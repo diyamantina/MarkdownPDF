@@ -22,7 +22,7 @@ struct PDFEmbeddedFontCatalog {
     /// in ``covers(_:font:)`` is unaffected by this and stays strict always.
     private let renderingMissingGlyphPolicy: TrueTypeGlyphMapper.MissingGlyphPolicy
 
-    /// Whether an emoji no face can draw is left out instead of drawn as the missing-glyph box (``PDFOptions/omitUndrawableEmoji``).
+    /// Whether an emoji no face can draw is left out instead of drawn as the missing-glyph box (``MarkdownPDF/Render/Options/omitUndrawableEmoji``).
     private let omitUndrawableEmoji: Bool
 
     /// The colour emoji face, when the options carry one: a run that holds emoji it can draw is laid out and drawn piece by piece

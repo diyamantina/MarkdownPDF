@@ -95,38 +95,38 @@ The generic renderer currently covers:
   placeholder.
 - PDF document title metadata, heading outlines, and internal heading links.
 - Opt-in generated table of contents with final page numbers and internal links.
-- Opt-in full-page cover (`PDFOptions.cover`) as physical page 1 from a PNG or JPEG
+- Opt-in full-page cover (`MarkdownPDF.Render.Options.cover`) as physical page 1 from a PNG or JPEG
   (RGBA PNG composited over white), fitted and centred on the page and left
   unnumbered; the page after it is printed page 1. It is the first outline item and a
-  Figure with alt text when tagged. `PDFOptions.sourceURL`, `subject` and `keywords` add the address the document came from, its subject and its keywords to the metadata. `PDFOptions.author` adds the author to the PDF
+  Figure with alt text when tagged. `MarkdownPDF.Render.Options.sourceURL`, `subject` and `keywords` add the address the document came from, its subject and its keywords to the metadata. `MarkdownPDF.Render.Options.author` adds the author to the PDF
   metadata.
-- Opt-in colophon (`PDFOptions.colophon`) as the last page after the index, with a
+- Opt-in colophon (`MarkdownPDF.Render.Options.colophon`) as the last page after the index, with a
   default text or custom Markdown, and opt-in removal of HTML comments
-  (`PDFOptions.ignoreHTMLComments`) so authoring markers do not print.
-- Opt-in page number footers (`PDFOptions.pageNumbers`): bottom center, outside, or
+  (`MarkdownPDF.Render.Options.ignoreHTMLComments`) so authoring markers do not print.
+- Opt-in page number footers (`MarkdownPDF.Render.Options.pageNumbers`): bottom center, outside, or
   right; plain, `Page 1 of N`, or lowercase Roman; custom first number; skip the
   first page. Drawn in the document's font set and marked as an artifact when
   tagged.
-- Opt-in back-of-book index (`PDFOptions.index`) built from `{{index: term}}` and
+- Opt-in back-of-book index (`MarkdownPDF.Render.Options.index`) built from `{{index: term}}` and
   `{{index: main > sub}}` markers and an optional term list matched as whole words
   (a term may list variant forms under one heading, `flattening|flatten|flattened`),
   sorted by a platform-independent fold, grouped by letter, with linked page
   references and ranges such as `12-14`. It lands in the outline and the table of
   contents.
 - Merging several Markdown sources into one PDF with
-  `MarkdownPDFRenderer.render(sources:)`: per-source image folders, footnotes scoped
+  `MarkdownPDF.Render.Engine.render(sources:)`: per-source image folders, footnotes scoped
   per source, collision-free heading destinations, and a page break between sources.
 - Standard PDF base fonts for WinAnsi-only documents, without embedding a font
   program.
 - Automatic bundled DejaVu for parsed content outside WinAnsi, plus explicit
-  selection through `PDFOptions.EmbeddedFonts.dejaVu`.
-- Custom embedded TrueType font data through `PDFOptions.EmbeddedFonts`, using
+  selection through `MarkdownPDF.Render.Options.EmbeddedFonts.dejaVu`.
+- Custom embedded TrueType font data through `MarkdownPDF.Render.Options.EmbeddedFonts`, using
   Type 0 / CIDFontType2 fonts, ToUnicode maps, and subsetted FontFile2 streams.
 - Opt-in portable syntax coloring for supported fenced code-block language
   hints, using direct DeviceRGB text operators.
-- Configurable `PDFOptions.Theme` styling with built-in default, dark, and print
+- Configurable `MarkdownPDF.Render.Options.Theme` styling with built-in default, dark, and print
   themes plus a code-syntax color surface.
-- Opt-in TeX-style math parsing through `PDFOptions.MathTypesetting`, with a
+- Opt-in TeX-style math parsing through `MarkdownPDF.Render.Options.MathTypesetting`, with a
   Pure Swift subset for inline math, display math, scripts, fractions, scaling
   stroke radicals, fixed delimiters, horizontal spacing (`\quad`, `\qquad`, and
   the thin/medium/thick/negative spaces), extraction text, and visible fallback
@@ -134,14 +134,14 @@ The generic renderer currently covers:
   σ, ...) when the active embedded font covers them, falling back to an ASCII
   transliteration per symbol where it does not. The math engine lives in the
   shared, dependency-free [MathTypeset](https://codeberg.org/MarkdownPdfHQ/MathTypeset)
-  package. `PDFOptions.MathTypesetting.fontBacked` additionally requires the
+  package. `MarkdownPDF.Render.Options.MathTypesetting.fontBacked` additionally requires the
   styled math role to use an embedded OpenType font with a `MATH` table.
 - Opt-in Pure Swift `/FlateDecode` compression for page content streams and
   embedded FontFile2 streams when the encoded bytes are smaller than raw bytes.
 - Opt-in tagged PDF structure output with `/MarkInfo`, `/StructTreeRoot`,
   `/ParentTree`, page `/StructParents`, and marked-content IDs.
 - Opt-in PDF/UA-1 and PDF/A-2a conformance profiles through
-  `PDFOptions.Conformance.pdfUA1`, `.pdfA2A`, and `.pdfUA1AndPDFA2A`. The
+  `MarkdownPDF.Render.Options.Conformance.pdfUA1`, `.pdfA2A`, and `.pdfUA1AndPDFA2A`. The
   tests check what the profiles require of the file (identifiers, output
   intent, embedded fonts, structure tree, title, language); a full conformance
   run is not verified, see [Docs/NOT-VERIFIED.md](Docs/NOT-VERIFIED.md).
@@ -155,7 +155,7 @@ under `Sources/MarkdownPDFDocumentation/MarkdownPDFDocumentation.docc/Research/`
 The default profile renders ASCII and the full WinAnsi (Western European) set
 with no embedded font. If parsed content contains a scalar outside WinAnsi, the
 whole document switches coherently to subsetted bundled DejaVu roles. Custom
-fonts remain available through `PDFOptions.EmbeddedFonts` for scripts DejaVu
+fonts remain available through `MarkdownPDF.Render.Options.EmbeddedFonts` for scripts DejaVu
 does not cover.
 
 Not yet handled: base-14 `Symbol`/`ZapfDingbats` pictograph routing, bundled CJK
@@ -195,7 +195,7 @@ import Foundation
 import MarkdownPDF
 
 let markdown = "# Hello\n\nA small PDF renderer."
-let data = try MarkdownPDFRenderer().render(markdown: markdown)
+let data = try MarkdownPDF.Render.Engine().render(markdown: markdown)
 try data.write(to: URL(fileURLWithPath: "hello.pdf"))
 ```
 
@@ -204,16 +204,16 @@ Use custom page settings:
 ```swift
 import MarkdownPDF
 
-let options = PDFOptions(
+let options = MarkdownPDF.Render.Options(
     pageSize: .letter,
-    margins: PDFOptions.Margins(top: 48, right: 48, bottom: 48, left: 48),
+    margins: MarkdownPDF.Render.Options.Margins(top: 48, right: 48, bottom: 48, left: 48),
     baseFontSize: 11,
     fontSet: .pdfBase,
     title: "Example",
 )
 
 let markdown = "# Letter Page\n\nCustom page settings."
-let data = try MarkdownPDFRenderer(options: options).render(markdown: markdown)
+let data = try MarkdownPDF.Render.Engine(options: options).render(markdown: markdown)
 ```
 
 Loosen the line spacing. The scale multiplies the line height of every text element,
@@ -222,9 +222,9 @@ and the default of `1` keeps the theme's own spacing:
 ```swift
 import MarkdownPDF
 
-let options = PDFOptions(lineHeightScale: 1.5)
+let options = MarkdownPDF.Render.Options(lineHeightScale: 1.5)
 let markdown = "# Agreement\n\nTerms that are easy to read and mark up."
-let data = try MarkdownPDFRenderer(options: options).render(markdown: markdown)
+let data = try MarkdownPDF.Render.Engine(options: options).render(markdown: markdown)
 ```
 
 Keep list items and sections from breaking across pages. Each one moves to the next
@@ -234,9 +234,9 @@ nothing together, which leaves existing output unchanged:
 ```swift
 import MarkdownPDF
 
-let options = PDFOptions(keepTogether: [.listItems, .sections])
+let options = MarkdownPDF.Render.Options(keepTogether: [.listItems, .sections])
 let markdown = "## Experience\n\n- Built the capture pipeline.\n- Led the audit.\n"
-let data = try MarkdownPDFRenderer(options: options).render(markdown: markdown)
+let data = try MarkdownPDF.Render.Engine(options: options).render(markdown: markdown)
 ```
 
 Read a rendered PDF back, to check it from Swift without another program: page count
@@ -246,8 +246,8 @@ The reader reads the files this engine writes and refuses anything else:
 ```swift
 import MarkdownPDF
 
-let data = try MarkdownPDFRenderer().render(markdown: "# Title\n\nSee [the site](https://example.com).")
-let document = try PDFDocumentReader(data: data)
+let data = try MarkdownPDF.Render.Engine().render(markdown: "# Title\n\nSee [the site](https://example.com).")
+let document = try MarkdownPDF.Inspect.Reader(data: data)
 let lines = document.pages[0].lines          // ["Title", "See the site."]
 let headings = document.outline.map(\.title) // ["Title"]
 let targets = document.links.map(\.target)   // [.uri("https://example.com"), ...]
@@ -260,9 +260,9 @@ what it cannot hold, which leaves existing output unchanged:
 ```swift
 import MarkdownPDF
 
-let options = PDFOptions(title: "Životopis", author: "Mihaela Mihaljević", documentStrings: .unicode)
+let options = MarkdownPDF.Render.Options(title: "Životopis", author: "Mihaela Mihaljević", documentStrings: .unicode)
 let markdown = "# Mihaela Mihaljević\n\nSenior iOS Architect."
-let data = try MarkdownPDFRenderer(options: options).render(markdown: markdown)
+let data = try MarkdownPDF.Render.Engine(options: options).render(markdown: markdown)
 ```
 
 Generate a visible table of contents:
@@ -270,9 +270,9 @@ Generate a visible table of contents:
 ```swift
 import MarkdownPDF
 
-let options = PDFOptions(tableOfContents: .enabled)
+let options = MarkdownPDF.Render.Options(tableOfContents: .enabled)
 let markdown = "# Report\n\n## Methods\n\nBody."
-let data = try MarkdownPDFRenderer(options: options).render(markdown: markdown)
+let data = try MarkdownPDF.Render.Engine(options: options).render(markdown: markdown)
 ```
 
 Number the pages (`1`, `Page 1 of N`, or Roman), and append an index built from
@@ -281,16 +281,16 @@ inline markers and a term list:
 ```swift
 import MarkdownPDF
 
-let options = PDFOptions(
+let options = MarkdownPDF.Render.Options(
     tableOfContents: .enabled,
-    pageNumbers: PDFOptions.PageNumbers(isEnabled: true, format: .ofTotal),
-    index: PDFOptions.Index(isEnabled: true, terms: ["layer", "animation|animations|animated"]),
+    pageNumbers: MarkdownPDF.Render.Options.PageNumbers(isEnabled: true, format: .ofTotal),
+    index: MarkdownPDF.Render.Options.Index(isEnabled: true, terms: ["layer", "animation|animations|animated"]),
 )
 // `animation|animations|animated` is one heading, "animation", listing the pages of
 // any of its forms once; write `\|` for a literal pipe.
 // `{{index: term}}` and `{{index: main > sub}}` in the Markdown add entries.
 let markdown = "# Book\n\nA layer tree. {{index: tree > layer}}"
-let data = try MarkdownPDFRenderer(options: options).render(markdown: markdown)
+let data = try MarkdownPDF.Render.Engine(options: options).render(markdown: markdown)
 ```
 
 Put a full-page cover in front of the document. The cover is physical page 1, has no
@@ -299,14 +299,14 @@ page number, and the first page after it is printed page 1:
 ```swift
 import MarkdownPDF
 
-let options = PDFOptions(
+let options = MarkdownPDF.Render.Options(
     title: "The Book",
     tableOfContents: .enabled,
-    pageNumbers: PDFOptions.PageNumbers(isEnabled: true, format: .ofTotal),
+    pageNumbers: MarkdownPDF.Render.Options.PageNumbers(isEnabled: true, format: .ofTotal),
     author: "A. Writer",
     cover: .enabled(image: .file("cover.png", relativeTo: assetsFolder)), // or .data(bytes)
 )
-let data = try MarkdownPDFRenderer(options: options).render(markdown: "# Chapter\n\nText.")
+let data = try MarkdownPDF.Render.Engine(options: options).render(markdown: "# Chapter\n\nText.")
 ```
 
 End the book with a colophon after the index, and keep authoring comments such as
@@ -315,9 +315,9 @@ End the book with a colophon after the index, and keep authoring comments such a
 ```swift
 import MarkdownPDF
 
-let options = PDFOptions(
+let options = MarkdownPDF.Render.Options(
     title: "The Book",
-    index: PDFOptions.Index(isEnabled: true, terms: ["layer"]),
+    index: MarkdownPDF.Render.Options.Index(isEnabled: true, terms: ["layer"]),
     author: "A. Writer",
     ignoreHTMLComments: .enabled, // drops `<!--...-->`, keeps code and `<!-- pagebreak -->`
     colophon: .enabled, // or .enabled(markdown: "# Credits\n\nSet in Fira Sans.")
@@ -330,10 +330,10 @@ Render several Markdown files as one PDF, each resolving its own images:
 import MarkdownPDF
 
 let chapters = [
-    MarkdownSource(markdown: first, assetsBaseURL: firstFolder, name: "01.md"),
-    MarkdownSource(markdown: second, assetsBaseURL: secondFolder, name: "02.md"),
+    MarkdownPDF.Input.Source(markdown: first, assetsBaseURL: firstFolder, name: "01.md"),
+    MarkdownPDF.Input.Source(markdown: second, assetsBaseURL: secondFolder, name: "02.md"),
 ]
-let data = try MarkdownPDFRenderer(options: options).render(sources: chapters)
+let data = try MarkdownPDF.Render.Engine(options: options).render(sources: chapters)
 ```
 
 Enable portable syntax coloring for supported fenced code blocks:
@@ -341,13 +341,13 @@ Enable portable syntax coloring for supported fenced code blocks:
 ````swift
 import MarkdownPDF
 
-let options = PDFOptions(codeSyntaxHighlighting: .enabled)
+let options = MarkdownPDF.Render.Options(codeSyntaxHighlighting: .enabled)
 let markdown = """
 ```swift
 let answer = "portable"
 ```
 """
-let data = try MarkdownPDFRenderer(options: options).render(markdown: markdown)
+let data = try MarkdownPDF.Render.Engine(options: options).render(markdown: markdown)
 ````
 
 Enable tagged PDF structure output:
@@ -355,13 +355,13 @@ Enable tagged PDF structure output:
 ```swift
 import MarkdownPDF
 
-let options = PDFOptions(
+let options = MarkdownPDF.Render.Options(
     title: "Accessible Draft",
     taggedPDF: .enabled,
 )
 
 let markdown = "# Tagged\n\nA PDF with a logical structure spine."
-let data = try MarkdownPDFRenderer(options: options).render(markdown: markdown)
+let data = try MarkdownPDF.Render.Engine(options: options).render(markdown: markdown)
 ```
 
 Enable the PDF/UA-1 profile:
@@ -371,15 +371,15 @@ import Foundation
 import MarkdownPDF
 
 let fontData = try Data(contentsOf: URL(fileURLWithPath: "OpenFont.ttf"))
-let source = PDFOptions.EmbeddedFontSource(data: fontData)
-let options = PDFOptions(
+let source = MarkdownPDF.Render.Options.EmbeddedFontSource(data: fontData)
+let options = MarkdownPDF.Render.Options(
     embeddedFonts: .allRoles(source),
     title: "Accessible Draft",
     conformance: .pdfUA1,
 )
 
 let markdown = "# Tagged\n\nA PDF with embedded fonts and logical structure."
-let data = try MarkdownPDFRenderer(options: options).render(markdown: markdown)
+let data = try MarkdownPDF.Render.Engine(options: options).render(markdown: markdown)
 ```
 
 Enable the combined PDF/UA-1 and PDF/A-2a profile:
@@ -389,15 +389,15 @@ import Foundation
 import MarkdownPDF
 
 let fontData = try Data(contentsOf: URL(fileURLWithPath: "OpenFont.ttf"))
-let source = PDFOptions.EmbeddedFontSource(data: fontData)
-let options = PDFOptions(
+let source = MarkdownPDF.Render.Options.EmbeddedFontSource(data: fontData)
+let options = MarkdownPDF.Render.Options(
     embeddedFonts: .allRoles(source),
     title: "Archival Draft",
     conformance: .pdfUA1AndPDFA2A,
 )
 
 let markdown = "# Archive\n\nA tagged PDF with embedded fonts and output intent."
-let data = try MarkdownPDFRenderer(options: options).render(markdown: markdown)
+let data = try MarkdownPDF.Render.Engine(options: options).render(markdown: markdown)
 ```
 
 Embed caller-provided TrueType font data:
@@ -407,13 +407,13 @@ import Foundation
 import MarkdownPDF
 
 let fontData = try Data(contentsOf: URL(fileURLWithPath: "OpenFont.ttf"))
-let source = PDFOptions.EmbeddedFontSource(data: fontData)
-let options = PDFOptions(
+let source = MarkdownPDF.Render.Options.EmbeddedFontSource(data: fontData)
+let options = MarkdownPDF.Render.Options(
     embeddedFonts: .allRoles(source),
 )
 
 let markdown = "# Embedded\n\nThe font file is embedded as a subset."
-let data = try MarkdownPDFRenderer(options: options).render(markdown: markdown)
+let data = try MarkdownPDF.Render.Engine(options: options).render(markdown: markdown)
 ```
 
 Force the four bundled DejaVu roles for any document:
@@ -421,8 +421,8 @@ Force the four bundled DejaVu roles for any document:
 ```swift
 import MarkdownPDF
 
-let options = PDFOptions(embeddedFonts: .dejaVu)
-let data = try MarkdownPDFRenderer(options: options).render(markdown: markdown)
+let options = MarkdownPDF.Render.Options(embeddedFonts: .dejaVu)
+let data = try MarkdownPDF.Render.Engine(options: options).render(markdown: markdown)
 ```
 
 Without an explicit font choice, non-WinAnsi content selects bundled DejaVu and
@@ -437,7 +437,7 @@ Use the Linux-facing product:
 import MarkdownPDFLinux
 
 let markdown = "# Linux\n\nPortable PDF output."
-let data = try MarkdownPDFLinuxRenderer().render(markdown: markdown)
+let data = try MarkdownPDF.Linux.Renderer().render(markdown: markdown)
 ```
 
 Use the macOS-facing product:
@@ -446,7 +446,7 @@ Use the macOS-facing product:
 import MarkdownPDFMac
 
 let markdown = "# macOS\n\nCurrently delegates to the portable renderer."
-let data = try MarkdownPDFMacRenderer().render(markdown: markdown)
+let data = try MarkdownPDF.Mac.Renderer().render(markdown: markdown)
 ```
 
 The `markdownpdf` and `resumepdf` command-line tools live in the
@@ -462,10 +462,10 @@ The test suite validates generated PDFs with code that lives in this package and
 nothing else. No outside program is run to produce, read, measure, render or
 convert a PDF or an image. There are three layers:
 
-- `PDFDocumentReader`, the package's own reader, reads every rendered file back:
+- `MarkdownPDF.Inspect.Reader`, the package's own reader, reads every rendered file back:
   pages and their sizes, the text of each page, title and author, outline,
   links, fonts, and the structure tree of a tagged document.
-  `PDFDocumentReader.structureIssues(in:)` checks that the file is sound: every
+  `MarkdownPDF.Inspect.Reader.structureIssues(in:)` checks that the file is sound: every
   object the cross-reference table lists is where the table says and parses,
   every stream ends where its `/Length` says and decodes, every reference names
   an object the file holds, and the page tree counts its pages.
@@ -622,10 +622,10 @@ The catalog landing page groups every article under Topics.
   YAML, XML/HTML, Pascal, Lisp-family, SQL, Lua, Haskell, Ada, Erlang, LaTeX,
   and Visual Basic hints.
 - Issue #100 added named
-  PDF page sizes through `PDFOptions.PageSize`: the A-series A0 through A6 plus
+  PDF page sizes through `MarkdownPDF.Render.Options.PageSize`: the A-series A0 through A6 plus
   `letter`, `legal`, and `tabloid`.
 - Apple system font names remain available through
-  `PDFOptions.FontSet.appleSystem`. They are names only and are never embedded.
+  `MarkdownPDF.Render.Options.FontSet.appleSystem`. They are names only and are never embedded.
 - Research source snapshots, when present, are evidence only. They are not
   package dependencies. See
   [Sources/MarkdownPDFDocumentation/MarkdownPDFDocumentation.docc/Research/SourceSnapshotPolicy.md](Sources/MarkdownPDFDocumentation/MarkdownPDFDocumentation.docc/Research/SourceSnapshotPolicy.md).
@@ -641,7 +641,7 @@ The catalog landing page groups every article under Topics.
 - Standard PDF base fonts for WinAnsi-only documents, with content-driven
   subsetted DejaVu for text outside WinAnsi.
 - Apple system font names remain available through
-  `PDFOptions.FontSet.appleSystem` and are never embedded.
+  `MarkdownPDF.Render.Options.FontSet.appleSystem` and are never embedded.
 - Linux generation support through Foundation and byte-level PDF serialization.
 - Small, testable public API.
 

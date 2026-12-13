@@ -4,7 +4,7 @@
 
 MEASURED (test `NestingDepthTests`): a Markdown list nested 33 levels, rendered on a thread with a small stack, ended the whole process with a crash (signal code 10). No error was thrown and no PDF was returned.
 
-The parser already refuses to nest past 32 levels (`MarkdownParser.maximumNestingDepth`). That limit did not protect the layout: the parser can hand the layout a tree of 32 container levels, and a footnote body or a quote written on one line (`> > > ...`) can reach many more before the parser's guard applies to it. The layout lays out a quote or a list item by calling itself for the blocks inside, so each level costs several stack frames and 24 points of indent.
+The parser already refuses to nest past 32 levels (`MarkdownPDF.Input.Parser.maximumNestingDepth`). That limit did not protect the layout: the parser can hand the layout a tree of 32 container levels, and a footnote body or a quote written on one line (`> > > ...`) can reach many more before the parser's guard applies to it. The layout lays out a quote or a list item by calling itself for the blocks inside, so each level costs several stack frames and 24 points of indent.
 
 ## The stack measurement
 
@@ -21,7 +21,7 @@ Reading: below 384 KB the renderer cannot run at all, so a case there proves not
 
 ## The guard
 
-DOCUMENTED (comment on `maximumContainerDepth` in `MarkdownPDFRenderer.swift`): past 16 levels of quotes and list items the container is drawn as one paragraph of its text, with its words kept. 16 levels of indent already leave a page about a third of its width, so nothing readable is lost by stopping there.
+DOCUMENTED (comment on `maximumContainerDepth` in `MarkdownPDF.Render.Engine.swift`): past 16 levels of quotes and list items the container is drawn as one paragraph of its text, with its words kept. 16 levels of indent already leave a page about a third of its width, so nothing readable is lost by stopping there.
 
 MEASURED (test `NestingDepthTests`): lists, quotes and footnote bodies from 31 to 10000 levels render on the 384 KB thread and the deepest text is read back from the PDF with the library's own reader.
 

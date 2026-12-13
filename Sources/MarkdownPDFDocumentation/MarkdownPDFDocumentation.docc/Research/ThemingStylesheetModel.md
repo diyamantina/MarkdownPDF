@@ -17,7 +17,7 @@ Production MarkdownPDF must stay Pure Swift, generate PDF bytes directly, and
 build on macOS and Linux. The theming model must not introduce a CSS engine, a
 browser, WebKit, JavaScript, Python, LaTeX, ConTeXt, shell renderers, C Markdown
 or PDF libraries, or Apple-only APIs. Colors are DeviceRGB only, matching the
-existing `PDFColor` (three `Double` channels). The systems cited below are design
+existing `MarkdownPDF.Style.Color` (three `Double` channels). The systems cited below are design
 STUDY references for vocabulary and structure, not dependencies and not runtime
 inputs. iOS support is not implied.
 
@@ -40,7 +40,7 @@ Cited-system licenses (study only, nothing linked or vendored):
 | Typst styling, set/show rules. <https://typst.app/docs/reference/styling/> | Two-layer model: `set` configures default properties of an element; `show` (and show-set) re-targets or rewrites an element's appearance via selectors. Rules are lexically scoped. | Model a theme as defaults per element (set) plus optional per-element overrides keyed by element role (show-set), resolved at build time. No rule language needed. |
 | Pandoc templates and variables. <https://pandoc.org/MANUAL.html> | Output styling is driven by named metadata variables substituted into a template (fontsize, mainfont, geometry, colorlinks, linkcolor). | Confirms a flat, named-variable theme surface is enough for document-level knobs (page, base font, link color); keep ours typed, not string-templated. |
 | LaTeX2e for class and package writers (clsguide). <https://mirror.gutenberg-asso.fr/tex.loria.fr/general/new/clsguide.html> | A document class fixes design (margins, sectional fonts, spacing) separately from content; classes either stand alone or extend a base. | Built-in themes (`default`, `dark`, `print`) are our "classes": each a complete design; user themes extend a base by overriding fields. |
-| CSS Paged Media Module Level 3. <https://www.w3.org/TR/css-page-3/> | Defines the page box, margins, size/orientation, and running headers/footers as the print-formatting vocabulary. | Theme owns page-level geometry vocabulary (already in `PDFOptions.PageSize`/`Margins`); print theme can constrain these. Conceptual only. |
+| CSS Paged Media Module Level 3. <https://www.w3.org/TR/css-page-3/> | Defines the page box, margins, size/orientation, and running headers/footers as the print-formatting vocabulary. | Theme owns page-level geometry vocabulary (already in `MarkdownPDF.Render.Options.PageSize`/`Margins`); print theme can constrain these. Conceptual only. |
 | CSS Color Module Level 4. <https://www.w3.org/TR/css-color-4/> | Canonical color vocabulary: sRGB/hex, named, plus wide-gamut spaces; defines interpolation and gamut mapping. | We deliberately restrict to sRGB/DeviceRGB. Use the spec as the naming/contrast reference, not for P3/Lab/Oklch. |
 | CSS Fonts Module Level 4. <https://www.w3.org/TR/css-fonts-4/> | Font selection as family + weight + width + slope; family resolves to a face. | Theme typography fields map to our `StandardFont`/`FontSet` selection, not to a CSS font-matching algorithm. |
 | W3C Design Tokens Format Module (stable 2025.10). <https://www.designtokens.org/tr/drafts/format/> | JSON tokens with `$type`/`$value`, groups, aliases/references, and theming for light/dark and accessibility variants. | Adopt the token CONCEPT (named, typed, referenceable values; one base, theme overrides) as the schema shape for a future serializable theme. Keep our in-memory model a Swift value type first. |
@@ -73,25 +73,25 @@ unstyled.
 
 ## How to (Swift)
 
-The current `PDFColor` is exactly DeviceRGB, so it is the palette primitive.
-`PDFOptions` is the public, `Equatable`/`Sendable`, all-defaulted config struct,
+The current `MarkdownPDF.Style.Color` is exactly DeviceRGB, so it is the palette primitive.
+`MarkdownPDF.Render.Options` is the public, `Equatable`/`Sendable`, all-defaulted config struct,
 so a `theme` field slots in without breaking callers.
 
 ```swift
-public struct PDFColor: Equatable, Sendable {
+public struct MarkdownPDF.Style.Color: Equatable, Sendable {
     public var red: Double
     public var green: Double
     public var blue: Double
 }
 
-extension PDFOptions {
+extension MarkdownPDF.Render.Options {
     public struct Palette: Equatable, Sendable {
-        public var base00, base01, base02, base03: PDFColor
-        public var base04, base05, base06, base07: PDFColor
-        public var base08, base09, base0A, base0B: PDFColor
-        public var base0C, base0D, base0E, base0F: PDFColor
-        public var foreground: PDFColor { base07 }
-        public var background: PDFColor { base00 }
+        public var base00, base01, base02, base03: MarkdownPDF.Style.Color
+        public var base04, base05, base06, base07: MarkdownPDF.Style.Color
+        public var base08, base09, base0A, base0B: MarkdownPDF.Style.Color
+        public var base0C, base0D, base0E, base0F: MarkdownPDF.Style.Color
+        public var foreground: MarkdownPDF.Style.Color { base07 }
+        public var background: MarkdownPDF.Style.Color { base00 }
     }
 
     public enum ElementRole: CaseIterable, Hashable, Sendable {
@@ -110,33 +110,33 @@ extension PDFOptions {
         public var fontRole: FontRole
         public var sizeMultiplier: Double
         public var lineHeightMultiplier: Double
-        public var color: PDFColor
-        public var backgroundColor: PDFColor?
-        public var borderColor: PDFColor?
+        public var color: MarkdownPDF.Style.Color
+        public var backgroundColor: MarkdownPDF.Style.Color?
+        public var borderColor: MarkdownPDF.Style.Color?
         public var underline: Bool
         public var spacingBeforeMultiplier: Double
         public var spacingAfterMultiplier: Double
     }
 }
 
-extension PDFOptions {
+extension MarkdownPDF.Render.Options {
     public struct CodeSyntaxTheme: Equatable, Sendable {
-        public var text: PDFColor
-        public var keyword: PDFColor
-        public var identifier: PDFColor
-        public var string: PDFColor
-        public var number: PDFColor
-        public var comment: PDFColor
-        public var operatorToken: PDFColor
-        public var punctuation: PDFColor
-        public var error: PDFColor
+        public var text: MarkdownPDF.Style.Color
+        public var keyword: MarkdownPDF.Style.Color
+        public var identifier: MarkdownPDF.Style.Color
+        public var string: MarkdownPDF.Style.Color
+        public var number: MarkdownPDF.Style.Color
+        public var comment: MarkdownPDF.Style.Color
+        public var operatorToken: MarkdownPDF.Style.Color
+        public var punctuation: MarkdownPDF.Style.Color
+        public var error: MarkdownPDF.Style.Color
     }
 }
 
-extension PDFOptions {
+extension MarkdownPDF.Render.Options {
     public struct Theme: Equatable, Sendable {
         public var palette: Palette
-        public var pageBackground: PDFColor?
+        public var pageBackground: MarkdownPDF.Style.Color?
         public var elements: [ElementRole: ElementStyle]
         public var codeSyntax: CodeSyntaxTheme
         public func style(for role: ElementRole) -> ElementStyle {
@@ -149,7 +149,7 @@ extension PDFOptions {
 Built-ins resolve to concrete values:
 
 ```swift
-extension PDFOptions.Theme {
+extension MarkdownPDF.Render.Options.Theme {
     public static let `default` = Theme(/* current output, verbatim */)
     public static let dark = Theme(/* dark page background and base16 accents */)
     public static let print = Theme(/* grayscale-only palette */)
@@ -159,7 +159,7 @@ extension PDFOptions.Theme {
 Wiring (one new defaulted field, source-compatible):
 
 ```swift
-public struct PDFOptions {
+public struct MarkdownPDF.Render.Options {
     public var theme: Theme = .default
 }
 ```
@@ -167,7 +167,7 @@ public struct PDFOptions {
 The renderer already builds `PDFTextRun(color:)` (default `.black`). Per-element
 resolution replaces the literal `.black`/`.gray`/`.link` constants with
 `theme.style(for: role).color`, and code runs use `theme.codeSyntax` colors.
-Because `.default` reproduces today's `PDFColor.black/.gray/.link` and current
+Because `.default` reproduces today's `MarkdownPDF.Style.Color.black/.gray/.link` and current
 sizes, default output is byte-identical and the existing snapshot witnesses stay
 green.
 
@@ -179,11 +179,11 @@ witness remains unchanged.
 Contrast helper (pure Swift, for witnesses), per the WebAIM formula:
 
 ```swift
-func relativeLuminance(_ c: PDFColor) -> Double {
+func relativeLuminance(_ c: MarkdownPDF.Style.Color) -> Double {
     func lin(_ v: Double) -> Double { v <= 0.03928 ? v/12.92 : pow((v+0.055)/1.055, 2.4) }
     return 0.2126*lin(c.red) + 0.7152*lin(c.green) + 0.0722*lin(c.blue)
 }
-func contrastRatio(_ a: PDFColor, _ b: PDFColor) -> Double {
+func contrastRatio(_ a: MarkdownPDF.Style.Color, _ b: MarkdownPDF.Style.Color) -> Double {
     let (l1, l2) = (relativeLuminance(a), relativeLuminance(b))
     let (hi, lo) = (max(l1, l2), min(l1, l2))
     return (hi + 0.05) / (lo + 0.05)
@@ -192,9 +192,9 @@ func contrastRatio(_ a: PDFColor, _ b: PDFColor) -> Double {
 
 ### Line spacing
 
-Each `PDFOptions/ElementStyle` carries its own `PDFOptions/ElementStyle/lineHeightMultiplier`,
+Each `MarkdownPDF.Render.Options/ElementStyle` carries its own `MarkdownPDF.Render.Options/ElementStyle/lineHeightMultiplier`,
 a multiple of that element's font size. A theme therefore fixes the rhythm of every role.
-`PDFOptions/lineHeightScale` is deliberately not part of the theme: it is a layout
+`MarkdownPDF.Render.Options/lineHeightScale` is deliberately not part of the theme: it is a layout
 preference that applies to whichever theme is chosen, so a document can loosen or
 tighten its lines without a custom theme. The renderer applies it where an element's
 style is looked up, so the effective height is the font size times the theme's multiplier
@@ -213,7 +213,7 @@ times the scale.
 
 #130 proves:
 
-- `PDFOptions.Theme.default` produces byte-identical PDFs to the implicit
+- `MarkdownPDF.Render.Options.Theme.default` produces byte-identical PDFs to the implicit
   default renderer for a mixed document.
 - `dark` and `print` produce valid PDFs under `qpdf --check`.
 - `pdftotext` extraction is unchanged across `default`, `dark`, and `print`.
@@ -224,7 +224,7 @@ times the scale.
 
 ## Ordered work
 
-1. Done in #130: land the `PDFOptions.Theme`/`Palette`/`ElementStyle` value
+1. Done in #130: land the `MarkdownPDF.Render.Options.Theme`/`Palette`/`ElementStyle` value
    types.
 2. Done in #130: route renderer constants through `Theme.default` and prove
    explicit default byte identity.

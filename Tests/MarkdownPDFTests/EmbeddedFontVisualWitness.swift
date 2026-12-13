@@ -6,7 +6,7 @@ import Testing
 ///
 /// A viewer advances glyphs by the widths the font dictionary declares (the CID
 /// `/W` array), not by the font program, so a wrong width array garbles a page
-/// that still extracts as the right text (see #194). `PDFDocumentReader` builds
+/// that still extracts as the right text (see #194). `MarkdownPDF.Inspect.Reader` builds
 /// its word boxes from those declared widths and from the position of every text
 /// operator, so the width class of bug shows here as words that overlap on a line
 /// or leave the page. The battery therefore checks, from the bytes of the file:

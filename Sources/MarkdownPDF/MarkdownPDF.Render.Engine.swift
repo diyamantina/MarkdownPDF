@@ -23,13 +23,13 @@ public extension MarkdownPDF.Render {
 
         /// True when the faces MarkdownPDF bundles (DejaVu) are found in this deployment. False when the resource bundle `MarkdownPDF_MarkdownPDF.bundle`
         /// is missing beside the executable: every character beyond WinAnsi is then written as a stand-in letter, or, with
-        /// ``PDFOptions/undrawnCharacters`` set to `.fail`, the render throws. A packaging check can call this, or render a probe page with `.fail`.
+        /// ``MarkdownPDF/Render/Options/undrawnCharacters`` set to `.fail`, the render throws. A packaging check can call this, or render a probe page with `.fail`.
         public static var bundledFacesAreAvailable: Bool {
             !BundledFonts.dejaVu.hasNoTextFaces
         }
 
         /// Renders one Markdown source and reports what it could not draw from a face (``MarkdownPDF/Render/Report``). The bytes are the ones
-        /// ``render(markdown:assetsBaseURL:)`` returns. With ``PDFOptions/undrawnCharacters`` set to `.fail` a non-empty report throws instead.
+        /// ``render(markdown:assetsBaseURL:)`` returns. With ``MarkdownPDF/Render/Options/undrawnCharacters`` set to `.fail` a non-empty report throws instead.
         public func renderWithReport(
             markdown: String,
             assetsBaseURL: URL? = nil,
@@ -68,12 +68,12 @@ public extension MarkdownPDF.Render {
         /// Renders several Markdown sources as one PDF.
         ///
         /// Each source resolves its own relative image paths against its own
-        /// ``MarkdownSource/assetsBaseURL``. Sources are laid out in order as one
+        /// ``MarkdownPDF/Input/Source/assetsBaseURL``. Sources are laid out in order as one
         /// document: heading destinations that repeat across sources get distinct
         /// names the same way repeated headings inside one file do, footnote labels are
         /// scoped to their own source (so `[^1]` in two files are two footnotes, numbered
         /// consecutively and listed once after the last source), and the PDF title is
-        /// ``PDFOptions/title``. The table of contents, page numbers, and index cover the
+        /// ``MarkdownPDF/Render/Options/title``. The table of contents, page numbers, and index cover the
         /// whole document. Passing no sources renders an empty document.
         ///
         /// - Parameters:
@@ -504,7 +504,7 @@ struct Layout {
     /// How deep block quotes and list items are laid out before the rest is drawn as plain text.
     ///
     /// Laying out a container takes three or more stack frames and 24 points of indent for each level. The parser keeps
-    /// 32 levels (``MarkdownParser/maximumNestingDepth``), but a list of 33 levels already overflowed the stack of a
+    /// 32 levels (``MarkdownPDF/Input/Parser/maximumNestingDepth``), but a list of 33 levels already overflowed the stack of a
     /// pool thread, and 16 levels of indent leave a page about a third of its width. Past this depth the container is
     /// drawn as one paragraph of its text, so a hostile document degrades to prose instead of ending the process.
     static let maximumContainerDepth = 16
@@ -1065,7 +1065,7 @@ struct Layout {
     // MARK: Page numbers
 
     /// The printed label of the page at `index`: its number under
-    /// ``PDFOptions/PageNumbers`` when enabled, its physical number otherwise.
+    /// ``MarkdownPDF/Render/Options/PageNumbers`` when enabled, its physical number otherwise.
     private func pageLabel(forPageIndex index: Int) -> String {
         let config = options.pageNumbers
         guard config.isEnabled else {
@@ -5406,10 +5406,10 @@ struct Layout {
     }
 
     /// Breaks the page before the heading at `index` when that keeps the heading
-    /// with what ``PDFOptions/keepTogether`` ties to it.
+    /// with what ``MarkdownPDF/Render/Options/keepTogether`` ties to it.
     ///
-    /// With ``PDFOptions/KeepTogether/sections`` that is every block up to the next
-    /// heading. With ``PDFOptions/KeepTogether/listItems`` it is the first item of a
+    /// With ``MarkdownPDF/Render/Options/KeepTogether/sections`` that is every block up to the next
+    /// heading. With ``MarkdownPDF/Render/Options/KeepTogether/listItems`` it is the first item of a
     /// list that follows the heading directly, since that item will not break. The
     /// larger group is tried first, and a group that fits on no page is left to the
     /// smaller one. `contentsIndex` is the block the table of contents is drawn

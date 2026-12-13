@@ -1,7 +1,7 @@
 import Foundation
 @testable import MarkdownPDF
 
-/// The word boxes of a rendered PDF, read back with `PDFDocumentReader`, and the
+/// The word boxes of a rendered PDF, read back with `MarkdownPDF.Inspect.Reader`, and the
 /// layout checks the visual witnesses run on them.
 ///
 /// The boxes come from the bytes of the file: where each text operator puts its

@@ -15,7 +15,7 @@ public extension MarkdownPDF.Render {
         case coverImageUnsupported(String)
         case colophonTextEmpty
         case indexTermEmptyForm(term: String)
-        /// The page holds characters that no embedded face draws, and ``PDFOptions/undrawnCharacters`` is `.fail`.
+        /// The page holds characters that no embedded face draws, and ``MarkdownPDF/Render/Options/undrawnCharacters`` is `.fail`.
         case undrawnCharacters(MarkdownPDF.Render.Report)
 
         public var errorDescription: String? {

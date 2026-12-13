@@ -1,4 +1,4 @@
-/// One PDF object as ``PDFDocumentReader`` reads it back from a file.
+/// One PDF object as ``MarkdownPDF/Inspect/Reader`` reads it back from a file.
 indirect enum PDFReadValue: Equatable {
     case null
     case boolean(Bool)

@@ -1,6 +1,6 @@
 import Foundation
 
-/// The blocks of the default colophon page. See ``PDFOptions/Colophon`` for the
+/// The blocks of the default colophon page. See ``MarkdownPDF/Render/Options/Colophon`` for the
 /// Markdown they stand for.
 ///
 /// The blocks are built directly, not parsed from a Markdown string, so a title or

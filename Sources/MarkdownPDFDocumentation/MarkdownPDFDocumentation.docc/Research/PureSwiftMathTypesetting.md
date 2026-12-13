@@ -11,7 +11,7 @@ before any support is claimed.
 ## Implementation status
 
 The first portable product slice is implemented as an opt-in feature through
-`PDFOptions.MathTypesetting`. The default remains disabled so CommonMark dollar
+`MarkdownPDF.Render.Options.MathTypesetting`. The default remains disabled so CommonMark dollar
 text stays literal. When enabled, MarkdownPDF parses inline `$...$` and display
 `$$...$$` math with a Pure Swift scanner. Supported inline formulas render as
 positioned PDF text, with fraction and radical constructs linearized when they
@@ -33,7 +33,7 @@ binaries. MATH parsing remains opt in because existing embedded-font rendering
 can subset fonts before math metrics are needed. Display math now consumes MATH
 constants from the styled embedded font role when they are present. The default
 math mode still allows base-font fallback for compatibility, while
-`PDFOptions.MathTypesetting.fontBacked` requires the styled math role to use an
+`MarkdownPDF.Render.Options.MathTypesetting.fontBacked` requires the styled math role to use an
 embedded OpenType font with a `MATH` table. The renderer still does not assemble
 stretchy glyph variants. Inline math still uses the text-run path and only
 validates the font-backed profile, so full font-driven inline boxes remain a

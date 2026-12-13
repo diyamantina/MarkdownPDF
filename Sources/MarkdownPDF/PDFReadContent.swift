@@ -1,4 +1,4 @@
-/// Turns the content stream of a page into the text it shows, for ``PDFDocumentReader``.
+/// Turns the content stream of a page into the text it shows, for ``MarkdownPDF/Inspect/Reader``.
 enum PDFReadContent {
     /// How the bytes of a shown string become text under one font.
     struct Font {

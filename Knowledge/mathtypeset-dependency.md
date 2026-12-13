@@ -19,7 +19,7 @@ on, one SHA-256 for each PDF. 6 differed. The method:
 4. For the files that differ, run at the commits in between to name the cause. After each run read the revision in
    `Package.resolved`: a substitution that fails leaves the old manifest in place, and the run then proves nothing.
    This happened once here.
-5. Read both PDFs of a differing file with `PDFDocumentReader` and compare the text.
+5. Read both PDFs of a differing file with `MarkdownPDF.Inspect.Reader` and compare the text.
 
 The causes found: `1e44d96` (an integral keeps its scripts beside it in display style; all 6 files) and `8227291` (the
 linearizer brackets a script base of several atoms; the text of 3 files).

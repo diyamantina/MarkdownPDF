@@ -231,7 +231,7 @@ Rules:
 
 Rules:
 
-- The emitted font role is `.courier` with `PDFOptions.FontSet.pdfBase` unless
+- The emitted font role is `.courier` with `MarkdownPDF.Render.Options.FontSet.pdfBase` unless
   the caller supplies an embedded monospace font.
 - Measurement and emission must use the same `PDFTextRun` text after tab
   expansion.

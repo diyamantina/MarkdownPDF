@@ -4,11 +4,11 @@ public extension MarkdownPDF.Render.Options.Index {
     /// One term-list entry with its variant forms: every form is searched for, and
     /// all of them record their pages under one ``heading``.
     ///
-    /// The text form is the string used in ``PDFOptions/Index/terms``, term files and
+    /// The text form is the string used in ``MarkdownPDF/Render/Options/Index/terms``, term files and
     /// manifests: forms separated by a pipe, the first form being the heading.
     ///
     /// ```swift
-    /// let term = try PDFOptions.Index.Term(parsing: "flattening|flatten|flattens|flattened")
+    /// let term = try MarkdownPDF.Render.Options.Index.Term(parsing: "flattening|flatten|flattens|flattened")
     /// term.heading   // "flattening"
     /// term.variants  // ["flatten", "flattens", "flattened"]
     /// ```
@@ -21,7 +21,7 @@ public extension MarkdownPDF.Render.Options.Index {
     ///   holds several forms is listed once under the heading.
     /// - White space around a form is trimmed.
     /// - An empty form is an error: `a||b`, `|a`, `a|` and `|` all throw
-    ///   ``MarkdownPDFError/indexTermEmptyForm(term:)``. So does a blank text
+    ///   ``MarkdownPDF/Render/Failure/indexTermEmptyForm(term:)``. So does a blank text
     ///   given to ``init(parsing:)``.
     /// - A form that repeats an earlier form, ignoring case, diacritics and white
     ///   space, is dropped.
@@ -46,7 +46,7 @@ public extension MarkdownPDF.Render.Options.Index {
 
         /// Parses the pipe-separated text form.
         ///
-        /// - Throws: ``MarkdownPDFError/indexTermEmptyForm(term:)`` when any form is
+        /// - Throws: ``MarkdownPDF/Render/Failure/indexTermEmptyForm(term:)`` when any form is
         ///   empty after trimming.
         public init(parsing text: String) throws {
             var forms: [String] = []

@@ -27,7 +27,7 @@ with `?`. The default path intentionally does not emit `/FontFile`,
 streams.
 
 The opt-in embedded-font profile now accepts caller-provided TrueType data
-through `PDFOptions.EmbeddedFonts`. Each supplied role is parsed, validated,
+through `MarkdownPDF.Render.Options.EmbeddedFonts`. Each supplied role is parsed, validated,
 mapped, subsetted, and emitted as a Type 0 parent font with a CIDFontType2
 descendant, FontFile2 stream, ToUnicode CMap, and CIDToGIDMap when compact CIDs
 need it. Roles left nil keep using the matching base font role.
@@ -99,8 +99,8 @@ font data that the caller supplies explicitly:
 
 ```swift
 let fontData = try Data(contentsOf: URL(fileURLWithPath: "OpenFont.ttf"))
-let source = PDFOptions.EmbeddedFontSource(data: fontData)
-let options = PDFOptions(embeddedFonts: .allRoles(source))
+let source = MarkdownPDF.Render.Options.EmbeddedFontSource(data: fontData)
+let options = MarkdownPDF.Render.Options(embeddedFonts: .allRoles(source))
 ```
 
 These constraints hold:
@@ -197,7 +197,7 @@ Required behavior:
 - Store the embedded TrueType subset or full font bytes.
 - Set `/Length1` to the uncompressed font program byte count.
 - Preserve deterministic stream bytes for tests.
-- Compression follows `PDFOptions.streamCompression`: default off, opt-in
+- Compression follows `MarkdownPDF.Render.Options.streamCompression`: default off, opt-in
   `/Filter /FlateDecode` only when the Pure Swift encoded stream is smaller
   than the raw font program.
 

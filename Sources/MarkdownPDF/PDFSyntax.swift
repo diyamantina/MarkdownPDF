@@ -252,8 +252,8 @@ enum PDFSyntax {
         /// A PDF text string (ISO 32000-1, 7.9.2.2): a string a reader shows as text,
         /// such as a title or an outline entry.
         ///
-        /// With ``PDFOptions/DocumentStrings/winAnsi`` this is ``pdfString(_:)``.
-        /// With ``PDFOptions/DocumentStrings/unicode`` a string of ASCII
+        /// With ``MarkdownPDF/Render/Options/DocumentStrings/winAnsi`` this is ``pdfString(_:)``.
+        /// With ``MarkdownPDF/Render/Options/DocumentStrings/unicode`` a string of ASCII
         /// only is still ``pdfString(_:)``, and any other string is the canonically
         /// composed text in UTF-16BE behind a byte order mark, written as a hex
         /// string, so no character is replaced.

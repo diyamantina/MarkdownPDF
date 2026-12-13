@@ -15,7 +15,7 @@ struct VerticalTextBlockTests {
     }
 
     /// The x positions of the drawn glyphs, in draw order, read back with
-    /// `PDFDocumentReader`: each glyph of a vertical line is shown by its own text
+    /// `MarkdownPDF.Inspect.Reader`: each glyph of a vertical line is shown by its own text
     /// operator, so each is one run. Distinct x values are the columns.
     private func characterColumns(_ pdf: Data) throws -> [Double] {
         try MarkdownPDF.Inspect.Reader(data: pdf).pages.flatMap(\.runs).map(\.x)

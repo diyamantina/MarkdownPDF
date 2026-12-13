@@ -4,7 +4,7 @@ import Testing
 
 /// Oracle: with the option on, the parse of a document with comments equals the parse
 /// of the same document written without them; with it off, nothing changes and the
-/// comments are visible text. Rendered PDFs are read back with `PDFDocumentReader`.
+/// comments are visible text. Rendered PDFs are read back with `MarkdownPDF.Inspect.Reader`.
 @Suite("HTML comment option")
 struct HTMLCommentRenderTests {
     private let on = MarkdownPDF.Input.Parser(options: MarkdownPDF.Input.Parser.Options(ignoreHTMLComments: true))

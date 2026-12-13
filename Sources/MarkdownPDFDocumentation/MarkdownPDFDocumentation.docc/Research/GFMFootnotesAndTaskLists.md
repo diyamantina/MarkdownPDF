@@ -58,10 +58,10 @@ repeated references remain a compatible extension point.
 
 ## Model
 
-The repo block model is `MarkdownBlock` (`heading`, `paragraph`, `blockQuote`,
+The repo block model is `MarkdownPDF.Input.Block` (`heading`, `paragraph`, `blockQuote`,
 `unorderedList([ListItem])`, `orderedList(start:items:)`, `codeBlock`, `table`,
 `thematicBreak`, `html`) with `ListItem` and a `Table`; inlines are
-`MarkdownInline` (`text`, `softBreak`, `lineBreak`, `code`, `emphasis`, `strong`,
+`MarkdownPDF.Input.Inline` (`text`, `softBreak`, `lineBreak`, `code`, `emphasis`, `strong`,
 `strikethrough`, `link`, `image`). Proposed additive changes:
 
 - Task items: add an optional checkbox state to `ListItem` rather than a new
@@ -72,7 +72,7 @@ The repo block model is `MarkdownBlock` (`heading`, `paragraph`, `blockQuote`,
   `enum Checkbox { case checked, unchecked }`, populated only when the GFM marker
   is matched, otherwise `nil` (preserves CommonMark behavior).
 - Footnotes: add inline `case footnoteReference(label: String)` and a block
-  `case footnoteDefinition(label: String, blocks: [MarkdownBlock])`. This
+  `case footnoteDefinition(label: String, blocks: [MarkdownPDF.Input.Block])`. This
   matches swift-markdown's `FootnoteReference`/`FootnoteDefinition`, comrak's
   `FootnoteReference`/`FootnoteDefinition`, and pulldown-cmark's
   `FootnoteReference` + `Tag::FootnoteDefinition`. Keep label text as authored;

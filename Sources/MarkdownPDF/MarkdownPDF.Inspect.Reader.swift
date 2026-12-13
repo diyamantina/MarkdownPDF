@@ -5,7 +5,7 @@ public extension MarkdownPDF.Inspect {
     /// Reads a PDF back: its pages and their sizes, the text on each page, the document
     /// title and author, the outline, and the links.
     ///
-    /// The reader exists so that what ``MarkdownPDFRenderer`` wrote can be checked from
+    /// The reader exists so that what ``MarkdownPDF/Render/Engine`` wrote can be checked from
     /// Swift, on every platform the engine builds on, without another program. It reads
     /// the files this engine writes: a classic cross-reference table, streams stored
     /// plainly or with `FlateDecode`, text shown with `Tj` in the base fonts
@@ -15,8 +15,8 @@ public extension MarkdownPDF.Inspect {
     /// filter) throws ``ReadError/unsupported(_:)`` and is never read wrongly.
     ///
     /// ```swift
-    /// let pdf = try MarkdownPDFRenderer().render(markdown: "# Title\n\nBody text.")
-    /// let document = try PDFDocumentReader(data: pdf)
+    /// let pdf = try MarkdownPDF.Render.Engine().render(markdown: "# Title\n\nBody text.")
+    /// let document = try MarkdownPDF.Inspect.Reader(data: pdf)
     /// document.pageCount          // 1
     /// document.pages[0].lines     // ["Title", "Body text."]
     /// document.outline.map(\.title) // ["Title"]
@@ -35,7 +35,7 @@ public extension MarkdownPDF.Inspect {
         public let subject: String?
         /// The Info dictionary `/Keywords`, or nil when there is none.
         public let keywords: String?
-        /// The Info dictionary custom key `/Source` (``PDFOptions/sourceURL``), or nil when there is none.
+        /// The Info dictionary custom key `/Source` (``MarkdownPDF/Render/Options/sourceURL``), or nil when there is none.
         public let sourceURL: String?
         public let outline: [OutlineItem]
         /// The version the header names, such as `1.4` for `%PDF-1.4`.

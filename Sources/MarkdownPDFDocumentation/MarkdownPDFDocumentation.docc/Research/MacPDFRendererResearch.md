@@ -40,7 +40,7 @@ empty `macProducts`, `macTargets`, and `macTestDependencies`.
 
 STRUCTURAL: `Packages/Sources/MarkdownPDFMac/MarkdownPDFMacRenderer.swift:1-20`
 currently imports only `Foundation` and `MarkdownPDF`. It delegates to
-`MarkdownPDFRenderer` and does not yet use CoreGraphics, CoreText, or ImageIO.
+`MarkdownPDF.Render.Engine` and does not yet use CoreGraphics, CoreText, or ImageIO.
 
 STRUCTURAL: `Packages/Tests/MarkdownPDFTests/MarkdownPDFRendererTests.swift:54-63`
 only verifies that the mac product entry point returns the portable PDF output
@@ -121,7 +121,7 @@ It is not Linux-compatible.
 Implementation implication:
 
 - Use `NSMutableData` plus `CGDataConsumer(data:)` for `render(...) -> Data`.
-- Use the current `PDFOptions.PageSize` to build the media box.
+- Use the current `MarkdownPDF.Render.Options.PageSize` to build the media box.
 - Pass metadata through the auxiliary dictionary at context creation.
 
 ### Page lifecycle
@@ -209,7 +209,7 @@ macOS target.
 
 Implementation implication:
 
-- Keep `PDFOptions.title`.
+- Keep `MarkdownPDF.Render.Options.title`.
 - Consider adding an options value for author, subject, keywords, and creator
   only when the portable writer can accept the same public value shape.
 - XMP should not be first implementation work unless scientific-article metadata
@@ -315,7 +315,7 @@ Implementation implication:
   fonts.
 - Font file validation cannot rely on `CTFontManagerIsSupportedFont` if this code
   is ever factored for iOS. For `MarkdownPDFMac`, it is acceptable.
-- Font resolver should be an injected collaborator in `MarkdownPDFMacRenderer`
+- Font resolver should be an injected collaborator in `MarkdownPDF.Mac.Renderer`
   rather than a singleton or process-wide font registry.
 
 ### Image loading
@@ -444,7 +444,7 @@ portable and limits the mac target to layout and drawing.
 
 Do not add a singleton font registry, image loader, or diagram converter.
 
-Future collaborators should be constructor-injected into `MarkdownPDFMacRenderer`
+Future collaborators should be constructor-injected into `MarkdownPDF.Mac.Renderer`
 or a private native renderer value:
 
 - Font resolver for system fonts and user font URLs.
@@ -458,7 +458,7 @@ and asset base URL, but any stateful collaborator should enter through `init`.
 
 1. Add mac-only validation fixtures from #9 before changing rendering behavior.
 2. Replace the current mac facade with a private CoreGraphics renderer behind the
-   existing `MarkdownPDFMacRenderer` public entry point.
+   existing `MarkdownPDF.Mac.Renderer` public entry point.
 3. Implement PDF context lifecycle, page state, metadata, CoreText paragraphs, and
    font embedding checks.
 4. Implement table layout with CoreText measurement and `fitRange`.
@@ -474,7 +474,7 @@ Fast tests should remain part of `swift test`:
 
 - Portable tests continue to inspect handwritten PDF structure.
 - macOS-only tests compile under `#if canImport(MarkdownPDFMac)`.
-- macOS tests should generate small PDFs through `MarkdownPDFMacRenderer`.
+- macOS tests should generate small PDFs through `MarkdownPDF.Mac.Renderer`.
 
 Structural checks to add:
 

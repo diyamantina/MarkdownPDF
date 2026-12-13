@@ -20,11 +20,11 @@ Required witness layers:
 1. Byte inspection in the test target for object graph invariants, xref
    offsets, stream lengths, resources, annotations, fonts, images, and page
    dictionaries.
-2. `PDFDocumentReader.structureIssues(in:)` for syntax, xref, trailer, stream
+2. `MarkdownPDF.Inspect.Reader.structureIssues(in:)` for syntax, xref, trailer, stream
    and page tree failures. Any issue is a failure for this writer.
-3. `PDFDocumentReader` for what a reader gets back: page count and sizes,
+3. `MarkdownPDF.Inspect.Reader` for what a reader gets back: page count and sizes,
    version, title and author, outline, links, fonts, and the text of each page.
-4. The word boxes of `PDFDocumentReader.Page.words` for layout.
+4. The word boxes of `MarkdownPDF.Inspect.Reader.Page.words` for layout.
 5. For a conformance profile, the facts the profile requires of the file.
 
 The visual witnesses must fail on a word without a size, text outside page
@@ -76,7 +76,7 @@ Separate PDF output defects from defects of the reader that inspects them.
 Known witness behavior:
 
 - The reader reads what this engine writes and refuses the rest with
-  `PDFDocumentReader.ReadError.unsupported`. It is not a general PDF reader, and
+  `MarkdownPDF.Inspect.Reader.ReadError.unsupported`. It is not a general PDF reader, and
   a file it accepts is not thereby shown to be valid for every viewer.
 - The reader reports text outside the page. A word box that leaves the page is a
   renderer defect, not something to filter out.

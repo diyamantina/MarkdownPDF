@@ -4,7 +4,7 @@ import Testing
 
 /// Oracle: documents whose pages are fixed by explicit page breaks, so the pages a
 /// term lands on are known by construction; and a long document whose term pages
-/// are read back independently from the per-page text of `PDFDocumentReader`.
+/// are read back independently from the per-page text of `MarkdownPDF.Inspect.Reader`.
 @Suite("Index rendering")
 struct IndexRenderTests {
     private static let sixPages = [

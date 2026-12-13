@@ -40,7 +40,7 @@ used by rendering.
 
 Issue #127 ships the first portable profile:
 
-- `PDFOptions.streamCompression` is disabled by default and opt-in per render.
+- `MarkdownPDF.Render.Options.streamCompression` is disabled by default and opt-in per render.
 - Page content streams and embedded `FontFile2` streams are compressed only when
   the zlib-wrapped output is smaller than the raw stream.
 - The encoder emits stored blocks and fixed-Huffman blocks with a deterministic

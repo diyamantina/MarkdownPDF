@@ -27,7 +27,7 @@ public extension MarkdownPDF.Render.Options {
     ///   break marker and not a note.
     ///
     /// The same rule applies to every source of a merged render and to a custom
-    /// ``PDFOptions/Colophon`` text.
+    /// ``MarkdownPDF/Render/Options/Colophon`` text.
     struct IgnoreHTMLComments: Equatable, Sendable {
         public var isEnabled: Bool
 

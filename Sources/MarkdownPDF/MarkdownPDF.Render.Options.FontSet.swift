@@ -32,7 +32,7 @@ public extension MarkdownPDF.Render.Options {
         /// is not portable to Linux readers and is not font embedding. Apple
         /// system fonts are license-restricted and intentionally never embedded.
         /// For portable, self-contained output use ``pdfBase`` or supply caller
-        /// font data through ``PDFOptions/EmbeddedFonts``.
+        /// font data through ``MarkdownPDF/Render/Options/EmbeddedFonts``.
         public static let appleSystem = FontSet(
             regular: "SFProText-Regular",
             bold: "SFProText-Bold",

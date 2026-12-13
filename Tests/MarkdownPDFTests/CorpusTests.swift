@@ -60,7 +60,7 @@ struct CorpusTests {
         return found.sorted()
     }
 
-    /// Documents built in code that reach the parser's nesting limit (`MarkdownParser.maximumNestingDepth`, 32) from both sides: a list
+    /// Documents built in code that reach the parser's nesting limit (`MarkdownPDF.Input.Parser.maximumNestingDepth`, 32) from both sides: a list
     /// and a block quote nested 30, 31, 32, 33 and 34 levels. Without them no document of the corpus nests that deep, and a change of
     /// the limit (31 for 32) would be invisible to the comparison. A footnote body also nests through the same guard (a third site
     /// in the parser); it is not generated here, and that is a named gap of this corpus.

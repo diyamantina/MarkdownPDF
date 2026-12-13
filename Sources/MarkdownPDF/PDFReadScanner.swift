@@ -1,4 +1,4 @@
-/// Reads PDF syntax from bytes: objects for ``PDFDocumentReader`` and, with
+/// Reads PDF syntax from bytes: objects for ``MarkdownPDF/Inspect/Reader`` and, with
 /// ``nextOperation()``, the operators of a content stream with their operands.
 struct PDFReadScanner {
     let bytes: [UInt8]

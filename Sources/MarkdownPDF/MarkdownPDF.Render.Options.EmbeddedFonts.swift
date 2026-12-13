@@ -22,7 +22,7 @@ public extension MarkdownPDF.Render.Options {
         /// base fonts lack (an integral, an infinity, a Greek letter) uses the bundled Latin Modern Math for them.
         public var math: EmbeddedFontSource?
         /// The face of colour emoji (a `COLR` version 0 and `CPAL` font such as Twemoji): an emoji the text faces cannot draw is drawn from it as
-        /// stacked layers in palette colours. With none, an emoji is drawn by the text face or left out under ``PDFOptions/omitUndrawableEmoji``.
+        /// stacked layers in palette colours. With none, an emoji is drawn by the text face or left out under ``MarkdownPDF/Render/Options/omitUndrawableEmoji``.
         public var emoji: EmbeddedFontSource?
 
         public init(

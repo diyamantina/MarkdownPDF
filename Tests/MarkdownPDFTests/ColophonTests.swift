@@ -6,7 +6,7 @@ import Testing
 ///
 /// - Position: documents whose body pages are fixed by explicit page breaks, so the
 ///   expected page count is known by construction; the last page is read back from
-///   the per-page text of `PDFDocumentReader`, independently of the renderer's page logic.
+///   the per-page text of `MarkdownPDF.Inspect.Reader`, independently of the renderer's page logic.
 /// - Text: the default blocks are compared with the parse of the Markdown that the
 ///   feature's specification states, so the AST is checked against the written
 ///   contract and not against itself.

@@ -20,7 +20,7 @@ work grounded in code that already runs on Linux and macOS.
 
 STRUCTURAL: the package already exposes separate products for the shared
 renderer, the Linux entry point, and the macOS entry point. The Linux and macOS
-entry points currently delegate to `MarkdownPDFRenderer`, which means both
+entry points currently delegate to `MarkdownPDF.Render.Engine`, which means both
 platform products use the same portable renderer.
 
 Code references:

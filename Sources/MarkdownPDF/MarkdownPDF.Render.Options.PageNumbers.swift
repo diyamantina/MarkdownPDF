@@ -10,12 +10,12 @@ public extension MarkdownPDF.Render.Options {
     /// tagged PDF or a conformance profile is active, and it never enters the body
     /// area. The bottom margin must be at least twice the footer size
     /// (`0.8 * baseFontSize`) or rendering throws
-    /// ``MarkdownPDFError/pageNumbersNeedBottomMargin(minimum:actual:)``.
+    /// ``MarkdownPDF/Render/Failure/pageNumbersNeedBottomMargin(minimum:actual:)``.
     ///
     /// The same printed numbers appear in the generated table of contents and the
     /// index, so a custom ``firstPageNumber`` or roman ``format`` keeps all three in
     /// agreement. Internal links always target the physical page. A
-    /// ``PDFOptions/cover`` is physical page 1 and is not numbered: the page after it
+    /// ``MarkdownPDF/Render/Options/cover`` is physical page 1 and is not numbered: the page after it
     /// prints ``firstPageNumber``.
     struct PageNumbers: Equatable, Sendable {
         public var isEnabled: Bool
@@ -25,7 +25,7 @@ public extension MarkdownPDF.Render.Options {
         public var firstPageNumber: Int
         /// Leaves the first page without a footer, for example a title page. The first
         /// page still counts: the second page prints `firstPageNumber + 1`. With a
-        /// ``PDFOptions/cover`` the first page is the one after the cover, because the
+        /// ``MarkdownPDF/Render/Options/cover`` the first page is the one after the cover, because the
         /// cover is never numbered.
         public var skipsFirstPage: Bool
 

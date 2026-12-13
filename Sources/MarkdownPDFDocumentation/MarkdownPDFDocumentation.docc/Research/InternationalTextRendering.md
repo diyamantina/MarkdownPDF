@@ -21,7 +21,7 @@ silent `?`.
   and common symbols (`€ £ ¢ © ® ™ ° ±`). Shipped 0.4.0. Glyph advances for the
   rarer punctuation are approximate pending exact Core14 AFM metrics.
 - **Anything a supplied embedded font fully covers**, via
-  `PDFOptions.EmbeddedFonts`: Central European Latin (Croatian/Serbian/Czech/
+  `MarkdownPDF.Render.Options.EmbeddedFonts`: Central European Latin (Croatian/Serbian/Czech/
   Polish/Hungarian: `č ć đ ą ę ł ń ő ű`), Cyrillic, Greek, and CJK. Verified by
   rendering each with DejaVu / a CJK witness font.
 - **Bidi ordering** (`BidiParagraphOrdering`) and **CJK line breaking** exist.
@@ -61,6 +61,6 @@ Discovered while attempting CJK / Hebrew / Arabic with system fonts:
 ## Rendering these today
 
 Supply a non-variable, single-face font that covers the document's scripts
-through `PDFOptions.EmbeddedFonts`. Central European, Cyrillic, Greek, and CJK
+through `MarkdownPDF.Render.Options.EmbeddedFonts`. Central European, Cyrillic, Greek, and CJK
 render correctly this way now. Complex-script shaping (Arabic) and color emoji
 remain pending per the phases above.

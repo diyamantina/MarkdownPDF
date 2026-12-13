@@ -2,7 +2,7 @@ import Foundation
 @testable import MarkdownPDF
 import Testing
 
-/// The board tiles in a generated PDF, read back by ``PDFDocumentReader``: the words of each tile, in the order of the page, the state always as a word,
+/// The board tiles in a generated PDF, read back by ``MarkdownPDF/Inspect/Reader``: the words of each tile, in the order of the page, the state always as a word,
 /// and the geometry of what is drawn (the content stream of the page holds the exact rectangles of the bar).
 @Suite("Tile blocks: the PDF")
 struct TileBlockRenderTests {

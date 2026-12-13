@@ -10,7 +10,7 @@ import Testing
 /// - Numbering: the page after the cover is printed page `firstPageNumber`, so the
 ///   footer of physical page `p` reads `firstPageNumber + p - 2`. The physical page
 ///   of every heading is read back independently from the per-page text of
-///   `PDFDocumentReader`.
+///   `MarkdownPDF.Inspect.Reader`.
 /// - Links: destinations and the outline name physical pages, never printed ones.
 /// - Paint: the box the cover image is drawn into, the samples of the image, and
 ///   the absence of any other mark on page 1 are read from the bytes of the file

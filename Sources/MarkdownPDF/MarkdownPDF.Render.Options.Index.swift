@@ -21,7 +21,7 @@ public extension MarkdownPDF.Render.Options {
     ///   See ``Term`` for the rules, including `\|` for a literal pipe.
     ///
     /// The index is sorted with a stable fold that does not depend on the platform
-    /// locale (see ``PDFOptions/Index``'s documentation page), grouped under letter
+    /// locale (see ``MarkdownPDF/Render/Options/Index``'s documentation page), grouped under letter
     /// headings, lists page numbers as internal links with consecutive pages
     /// collapsed to ranges such as `12-14`, and indents sub-entries. Its heading is
     /// an ordinary level-one heading, so it appears in the outline and in the table

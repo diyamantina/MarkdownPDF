@@ -34,9 +34,9 @@ CommonMark plus GFM tables and images.
 
 ```
 Markdown source
-  -> MarkdownParser
-  -> MarkdownDocument
-  -> MarkdownPDFRenderer layout
+  -> MarkdownPDF.Input.Parser
+  -> MarkdownPDF.Input.Document
+  -> MarkdownPDF.Render.Engine layout
   -> PDFDocumentWriter
   -> Data
 ```
@@ -51,10 +51,10 @@ The macOS product currently delegates to the portable renderer.
 
 ## Components
 
-`MarkdownParser` builds the AST from Markdown source. It owns block parsing and
+`MarkdownPDF.Input.Parser` builds the AST from Markdown source. It owns block parsing and
 uses `InlineParser` for inline spans.
 
-`MarkdownPDFRenderer` turns the AST into positioned drawing operations. It
+`MarkdownPDF.Render.Engine` turns the AST into positioned drawing operations. It
 handles pagination, wrapping, list markers, table grid drawing, image placement,
 and text styling.
 
@@ -83,29 +83,29 @@ DejaVu Sans Mono for the whole document. This document-level switch keeps font
 measurement, wrapping, drawing, and extraction on one coherent path. Only glyphs
 the document uses are included in each emitted subset.
 
-Callers can force the same four roles with `PDFOptions(embeddedFonts: .dejaVu)`.
+Callers can force the same four roles with `MarkdownPDF.Render.Options(embeddedFonts: .dejaVu)`.
 If package resources are unavailable, `.dejaVu` degrades to `.disabled` and the
-base-font path remains usable. Fonts supplied through `PDFOptions.EmbeddedFonts`
+base-font path remains usable. Fonts supplied through `MarkdownPDF.Render.Options.EmbeddedFonts`
 continue to override automatic selection.
 
 Apple system font names remain available through
-`PDFOptions.FontSet.appleSystem`:
+`MarkdownPDF.Render.Options.FontSet.appleSystem`:
 
 - `SFProText-Regular`
 - `SFProText-Bold`
 - `SFProText-RegularItalic`
 - `SFMono-Regular`
 
-`PDFOptions.FontSet.pdfBaseMonospaced` switches all text roles to Courier when
+`MarkdownPDF.Render.Options.FontSet.pdfBaseMonospaced` switches all text roles to Courier when
 strict monospaced output is preferred.
 
 ## Line Spacing
 
 A theme sets a line height for each element role through
-`PDFOptions/ElementStyle/lineHeightMultiplier`, a multiple of the element's own font
+`MarkdownPDF.Render.Options/ElementStyle/lineHeightMultiplier`, a multiple of the element's own font
 size. The default theme uses `1.24` for body text.
 
-`PDFOptions/lineHeightScale` is a single multiplier applied on top of every one of
+`MarkdownPDF.Render.Options/lineHeightScale` is a single multiplier applied on top of every one of
 those values, so the whole document loosens or tightens together without editing the
 theme. The renderer resolves it where an element's style is looked up, so paragraphs,
 lists, headings, block quotes, table cells, code blocks, footnotes, and display math
@@ -115,14 +115,14 @@ all follow it. The effective line height of an element is
 - **Default.** `1`, which keeps the theme's own spacing. Output with the default is
   byte for byte the same as before the option existed.
 - **Range.** The renderer clamps the value to `0.5 ... 3` and uses the default for a
-  value that is not finite, the same containment as `PDFOptions/imageMaxHeightFraction`.
+  value that is not finite, the same containment as `MarkdownPDF.Render.Options/imageMaxHeightFraction`.
 - **Scope.** Font sizes, paragraph spacing, margins, and the generated table of contents
   and index layout do not change. Only the distance between the baselines of
   consecutive lines inside an element does.
 
 ## Reading A Document Back
 
-`PDFDocumentReader` is the engine's own witness for what it wrote. It parses the file
+`MarkdownPDF.Inspect.Reader` is the engine's own witness for what it wrote. It parses the file
 from its cross-reference table, walks the page tree, and interprets each content stream
 far enough to say what text is shown where: the font and size in force, the text
 position, strings decoded as WinAnsi for a base font or through the `/ToUnicode` map of
@@ -147,7 +147,7 @@ table cell or a diagram label, is placed by its ink width for the same reason.
 
 ## Keeping Blocks Together
 
-`PDFOptions/keepTogether` is answered by the layout itself. To learn whether a list item
+`MarkdownPDF.Render.Options/keepTogether` is answered by the layout itself. To learn whether a list item
 or a section fits, the layout runs the same drawing code on a copy of its own state,
 with pages of its own, and looks at whether the copy broke a page. There is no second
 implementation of block heights to drift from the first. A unit that does not fit where

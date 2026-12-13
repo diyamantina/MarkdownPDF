@@ -1,6 +1,6 @@
 import Foundation
 
-/// The parts of a file ``PDFDocumentReader`` reads beside its pages: the version,
+/// The parts of a file ``MarkdownPDF/Inspect/Reader`` reads beside its pages: the version,
 /// the output intents, the structure tree, and whether the file as a whole is sound.
 enum PDFReadStructure {
     private typealias Issue = MarkdownPDF.Inspect.Reader.StructureIssue

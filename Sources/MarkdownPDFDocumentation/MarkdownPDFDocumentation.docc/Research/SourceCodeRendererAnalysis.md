@@ -17,18 +17,18 @@ renderers, C Markdown libraries, or C PDF libraries. iOS support is not implied.
 
 | Area | Current path or symbol | Current behavior |
 |---|---|---|
-| Block AST | `MarkdownBlock.codeBlock(info:code:)` in `MarkdownBlock.swift` | Stores fenced-code info text and the full code string. |
-| Inline AST | `MarkdownInline.code(String)` in `MarkdownBlock.swift` | Stores inline code as a single inline node. |
+| Block AST | `MarkdownPDF.Input.Block.codeBlock(info:code:)` in `MarkdownBlock.swift` | Stores fenced-code info text and the full code string. |
+| Inline AST | `MarkdownPDF.Input.Inline.code(String)` in `MarkdownBlock.swift` | Stores inline code as a single inline node. |
 | Fenced-code parser | `BlockParser.parseFencedCodeBlock()` in `MarkdownParser.swift` | Detects triple backtick and triple tilde fences, stores info text, and joins raw code lines with `\n`. |
 | Inline-code parser | `InlineParser.Scanner.parseCodeSpan()` in `InlineParser.swift` | Handles one-backtick code spans and replaces newlines with spaces. |
-| Block dispatch | `MarkdownPDFRenderer.render(_:)` in `MarkdownPDFRenderer.swift` | Sends Mermaid code blocks to the Mermaid renderer and all other code blocks to `renderCodeBlock(_:)`. |
-| Code block layout | `MarkdownPDFRenderer.renderCodeBlock(_:)` | Splits source lines, wraps each through `wrappedLines(_:maxWidth:)`, draws gray background fragments, and paginates by measured line height. |
-| Shared wrapping | `MarkdownPDFRenderer.wrappedLines(_:maxWidth:)`, `tokenize(_:)`, `splitOversizedToken(_:maxWidth:)` | Reuses the general line-break path for prose, tables, HTML fallback, headings, inline runs, and code blocks. |
+| Block dispatch | `MarkdownPDF.Render.Engine.render(_:)` in `MarkdownPDFRenderer.swift` | Sends Mermaid code blocks to the Mermaid renderer and all other code blocks to `renderCodeBlock(_:)`. |
+| Code block layout | `MarkdownPDF.Render.Engine.renderCodeBlock(_:)` | Splits source lines, wraps each through `wrappedLines(_:maxWidth:)`, draws gray background fragments, and paginates by measured line height. |
+| Shared wrapping | `MarkdownPDF.Render.Engine.wrappedLines(_:maxWidth:)`, `tokenize(_:)`, `splitOversizedToken(_:maxWidth:)` | Reuses the general line-break path for prose, tables, HTML fallback, headings, inline runs, and code blocks. |
 | Line-break detector | `LineBreakOpportunityDetector` | Converts tabs to single spaces, breaks after spaces, and splits no-space scripts by character. |
 | Text width | `PDFEmbeddedFontCatalog.width(of:fallbackFontSet:)`, `PDFTextRun.width(fontSet:)` | Uses embedded font shaping when supplied, otherwise standard PDF font metrics. |
 | PDF text emission | `PDFPageCanvas.drawTextRun(...)` | Emits text operators with either PDF base-font literal strings or embedded CID text plus ToUnicode maps. |
-| Code font policy | `PDFOptions.FontSet.pdfBase`, `PDFOptions.FontSet.pdfBaseMonospaced`, `PDFOptions.EmbeddedFonts.monospaced` | Uses Courier by default for code roles, with caller-supplied embedded monospace font support. |
-| Block quotes | `MarkdownPDFRenderer.render(_:)` case `.blockQuote` | Uses indentation only. The portable renderer no longer emits vertical quote border strokes. |
+| Code font policy | `MarkdownPDF.Render.Options.FontSet.pdfBase`, `MarkdownPDF.Render.Options.FontSet.pdfBaseMonospaced`, `MarkdownPDF.Render.Options.EmbeddedFonts.monospaced` | Uses Courier by default for code roles, with caller-supplied embedded monospace font support. |
+| Block quotes | `MarkdownPDF.Render.Engine.render(_:)` case `.blockQuote` | Uses indentation only. The portable renderer no longer emits vertical quote border strokes. |
 | Visual witnesses | `PDFVisualLayoutValidationTests`, `PopplerTextLayout`, `MuPDFStructuredText` | Validate generated PDFs with Poppler word boxes, MuPDF character quads, text extraction, qpdf, pdfinfo, and raster comparison. |
 
 ## Research Alignment

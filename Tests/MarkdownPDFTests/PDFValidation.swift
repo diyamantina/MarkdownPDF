@@ -3,7 +3,7 @@ import Foundation
 import Testing
 
 /// What the tests use to check a rendered PDF: the package's own reader,
-/// `PDFDocumentReader`, the byte inspector of this test target, and files written
+/// `MarkdownPDF.Inspect.Reader`, the byte inspector of this test target, and files written
 /// for a person to look at when a directory is named for them. No program outside
 /// the package takes part.
 enum PDFValidation {

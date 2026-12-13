@@ -11,7 +11,7 @@ public extension MarkdownPDF.Render.Options {
     /// ## Default text
     ///
     /// With no custom ``markdown``, the page is this Markdown, where the title and
-    /// the author come from ``PDFOptions/title`` and ``PDFOptions/author``:
+    /// the author come from ``MarkdownPDF/Render/Options/title`` and ``MarkdownPDF/Render/Options/author``:
     ///
     /// ```markdown
     /// # Colophon
@@ -34,9 +34,9 @@ public extension MarkdownPDF.Render.Options {
     /// ## Custom text
     ///
     /// ``markdown`` replaces the default text entirely, heading included. It is parsed
-    /// like any other source (and, with ``PDFOptions/ignoreHTMLComments`` on, stripped
+    /// like any other source (and, with ``MarkdownPDF/Render/Options/ignoreHTMLComments`` on, stripped
     /// of comments), and its relative image paths resolve against ``assetsBaseURL``.
-    /// Rendering throws ``MarkdownPDFError/colophonTextEmpty`` for a custom text that
+    /// Rendering throws ``MarkdownPDF/Render/Failure/colophonTextEmpty`` for a custom text that
     /// is empty or only white space: an enabled colophon is never skipped silently.
     ///
     /// ## Behaviour

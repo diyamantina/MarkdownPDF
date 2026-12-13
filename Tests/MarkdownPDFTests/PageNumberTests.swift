@@ -6,7 +6,7 @@ import Testing
 /// `firstPageNumber + i`, computed here by an independent reference (a lookup of
 /// Roman numerals, plain decimal), at the x the position rule gives, inside the
 /// bottom margin and clear of every body line. Geometry comes from the content
-/// stream; text comes from `PDFDocumentReader`.
+/// stream; text comes from `MarkdownPDF.Inspect.Reader`.
 @Suite("Page numbers")
 struct PageNumberTests {
     /// Five pages of body text separated by explicit page breaks.

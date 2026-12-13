@@ -1,5 +1,5 @@
 /// Gathers the characters a content stream shows into words with their boxes, for
-/// ``PDFDocumentReader``.
+/// ``MarkdownPDF/Inspect/Reader``.
 ///
 /// A character that is white space ends the word before it. A character continues
 /// the open word when it sits on the same baseline and starts where the word ends:

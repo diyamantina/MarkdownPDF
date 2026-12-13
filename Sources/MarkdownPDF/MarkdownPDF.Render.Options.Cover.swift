@@ -13,13 +13,13 @@ public extension MarkdownPDF.Render.Options {
     /// The image is scaled by `min(pageWidth / imageWidth, pageHeight / imageHeight)`,
     /// so the whole picture is visible and its aspect ratio is kept, and it is
     /// centred. It is scaled up as well as down. The page margins and
-    /// ``PDFOptions/imageMaxHeightFraction`` do not apply. When the two aspect ratios
+    /// ``MarkdownPDF/Render/Options/imageMaxHeightFraction`` do not apply. When the two aspect ratios
     /// differ by at most 0.1%, which is the case for an image cut to the page's own
     /// proportions (a portrait A4 image of 1 : 1.4142 against A4's 1 : 1.41421), the
     /// image is stretched by that imperceptible amount to fill the page exactly, so no
     /// hairline of paper shows at an edge. Otherwise the unused strip is split evenly
     /// on both sides of the short dimension and shows the page background: white, or
-    /// the theme's ``PDFOptions/Theme/pageBackground`` when it has one. Transparent
+    /// the theme's ``MarkdownPDF/Render/Options/Theme/pageBackground`` when it has one. Transparent
     /// pixels show that same background.
     ///
     /// ## Numbering
@@ -36,13 +36,13 @@ public extension MarkdownPDF.Render.Options {
     /// ## Accessibility
     ///
     /// With tagged PDF or a conformance profile, the cover is a Figure whose alternate
-    /// text is built from ``PDFOptions/title`` and ``PDFOptions/author``: "Cover of
+    /// text is built from ``MarkdownPDF/Render/Options/title`` and ``MarkdownPDF/Render/Options/author``: "Cover of
     /// Title by Author", "Cover of Title", "Cover by Author", or "Cover".
     ///
     /// ## Errors
     ///
-    /// Rendering throws ``MarkdownPDFError/coverImageUnreadable(_:)`` for a file that
-    /// cannot be read and ``MarkdownPDFError/coverImageUnsupported(_:)`` for bytes that
+    /// Rendering throws ``MarkdownPDF/Render/Failure/coverImageUnreadable(_:)`` for a file that
+    /// cannot be read and ``MarkdownPDF/Render/Failure/coverImageUnsupported(_:)`` for bytes that
     /// are not a decodable PNG or JPEG. A cover is never skipped silently.
     struct Cover: Equatable, Sendable {
         /// The picture, or nil when there is no cover.

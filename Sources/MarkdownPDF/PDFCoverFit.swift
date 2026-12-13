@@ -1,6 +1,6 @@
 import Foundation
 
-/// Where a cover image is drawn: the closed-form fit rule of ``PDFOptions/Cover``.
+/// Where a cover image is drawn: the closed-form fit rule of ``MarkdownPDF/Render/Options/Cover``.
 enum PDFCoverFit {
     /// Aspect ratios this close are treated as equal (0.1%): the image fills the page.
     static let aspectSnapTolerance = 0.001

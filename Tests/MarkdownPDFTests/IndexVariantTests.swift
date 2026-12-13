@@ -8,7 +8,7 @@ import Testing
 ///
 /// Witnesses, independent of the matcher: a pure closed form (split into words,
 /// fold with Foundation, compare word sequences), hand-written expectations, and a
-/// generated multi-page document whose page text is read back by `PDFDocumentReader`
+/// generated multi-page document whose page text is read back by `MarkdownPDF.Inspect.Reader`
 /// and by the content stream inspector of this test target before the index is
 /// compared with it.
 @Suite("Index term variants")
@@ -250,7 +250,7 @@ struct IndexVariantTests {
         return entries
     }
 
-    /// The text of every body page as `PDFDocumentReader` reads it, the index page dropped.
+    /// The text of every body page as `MarkdownPDF.Inspect.Reader` reads it, the index page dropped.
     private func readerPages(_ pdf: Data) throws -> [String] {
         try Array(PDFValidation.pageTexts(pdf).dropLast())
     }

@@ -11,9 +11,9 @@ that uses none of them renders byte-for-byte as before.
 
 ## Merging sources
 
-``MarkdownPDFRenderer/render(sources:startsEachSourceOnNewPage:)`` lays several
-``MarkdownSource`` values out as one document. Every source carries its own
-``MarkdownSource/assetsBaseURL``, so `![alt](../figures/a.png)` in two files names
+``MarkdownPDF/Render/Engine/render(sources:startsEachSourceOnNewPage:)`` lays several
+``MarkdownPDF/Input/Source`` values out as one document. Every source carries its own
+``MarkdownPDF/Input/Source/assetsBaseURL``, so `![alt](../figures/a.png)` in two files names
 two different images with no path rewriting.
 
 - **Page breaks.** Each source after the first starts on a fresh page unless
@@ -26,23 +26,23 @@ two different images with no path rewriting.
   footnotes. They are numbered consecutively in reference order and listed once,
   after the last source. A reference whose definition lives in another source stays
   literal text.
-- **Title.** The PDF title is ``PDFOptions/title``.
+- **Title.** The PDF title is ``MarkdownPDF/Render/Options/title``.
 - **One source.** `render(markdown:assetsBaseURL:)` is the one-source case of the
   same path, and its output is unchanged.
 
 ## Cover
 
-``PDFOptions/Cover`` makes a full-page picture physical page 1, ahead of the table
+``MarkdownPDF/Render/Options/Cover`` makes a full-page picture physical page 1, ahead of the table
 of contents. The picture is a PNG or JPEG, supplied as
-``PDFOptions/Cover/ImageSource/data(_:)`` (the bytes) or
-``PDFOptions/Cover/ImageSource/file(_:relativeTo:)`` (a path resolved against a base
+``MarkdownPDF/Render/Options/Cover/ImageSource/data(_:)`` (the bytes) or
+``MarkdownPDF/Render/Options/Cover/ImageSource/file(_:relativeTo:)`` (a path resolved against a base
 URL you pass in, or the working directory). Both are values; the renderer reads
 nothing you did not hand it. It is decoded by the same code as body images, so an RGBA
 PNG is composited over white through its soft mask.
 
 **Fit rule.** The image is scaled by `min(pageWidth / imageWidth, pageHeight /
 imageHeight)`, so the whole picture shows with its aspect ratio kept, and is centred.
-It scales up as well as down, and the margins and ``PDFOptions/imageMaxHeightFraction``
+It scales up as well as down, and the margins and ``MarkdownPDF/Render/Options/imageMaxHeightFraction``
 do not apply. When the aspect ratios differ by at most 0.1%, as for an image cut to the
 page's proportions (1 : 1.4142 on A4), the image is stretched by that imperceptible
 amount to fill the page exactly, so no hairline of paper shows. Otherwise the bars
@@ -51,8 +51,8 @@ show the theme's page background, or white.
 **Numbering.** The cover has no page number and no footer:
 
 - The first page after the cover is printed page 1, or
-  ``PDFOptions/PageNumbers/firstPageNumber``.
-- `Page N of M` counts the pages after the cover. ``PDFOptions/PageNumbers/skipsFirstPage``
+  ``MarkdownPDF/Render/Options/PageNumbers/firstPageNumber``.
+- `Page N of M` counts the pages after the cover. ``MarkdownPDF/Render/Options/PageNumbers/skipsFirstPage``
   refers to the first page after the cover.
 - The table of contents and index print those printed numbers when page numbers are
   enabled, and physical numbers (the cover is page 1) when they are not.
@@ -62,19 +62,19 @@ show the theme's page background, or white.
 **Tagging.** With tagged PDF or a conformance profile, the cover is a Figure whose
 alternate text is "Cover of Title by Author", leaving out whichever of the two is
 missing. A missing or undecodable image throws
-``MarkdownPDFError/coverImageUnreadable(_:)`` or
-``MarkdownPDFError/coverImageUnsupported(_:)``; a cover is never dropped silently.
+``MarkdownPDF/Render/Failure/coverImageUnreadable(_:)`` or
+``MarkdownPDF/Render/Failure/coverImageUnsupported(_:)``; a cover is never dropped silently.
 
-``PDFOptions/author`` is document metadata written beside the title: `/Author` in the
+``MarkdownPDF/Render/Options/author`` is document metadata written beside the title: `/Author` in the
 Info dictionary and `dc:creator` in the XMP packet.
 
-``PDFOptions/sourceURL`` records where the document came from, so that a reader of the file finds
+``MarkdownPDF/Render/Options/sourceURL`` records where the document came from, so that a reader of the file finds
 the address without parsing the pages: the custom Info key `/Source` and `dc:source` in the XMP
-packet. ``PDFOptions/subject`` (`/Subject`, `dc:description`) and ``PDFOptions/keywords``
+packet. ``MarkdownPDF/Render/Options/subject`` (`/Subject`, `dc:description`) and ``MarkdownPDF/Render/Options/keywords``
 (`/Keywords`, `pdf:Keywords`) sit beside it. The text is kept exactly as given, with parentheses,
 a backslash and any Unicode; only surrounding whitespace is trimmed, and an empty value writes
 nothing. With none of the three set the output is byte for byte what it was before they existed.
-The reader exposes them as `PDFDocumentReader.sourceURL`, `.subject` and `.keywords`. The key
+The reader exposes them as `MarkdownPDF.Inspect.Reader.sourceURL`, `.subject` and `.keywords`. The key
 `/Source` is not a key the PDF specification defines; a viewer that does not know it ignores it.
 
 ## Titles outside Western European
@@ -86,28 +86,28 @@ character WinAnsi cannot hold, such as the `ć` of a Croatian name or any CJK
 character, is replaced by an ASCII stand-in or by `?`. The page itself is not
 affected: there the embedded fonts draw the real glyphs.
 
-``PDFOptions/documentStrings`` set to ``PDFOptions/DocumentStrings/unicode`` keeps
+``MarkdownPDF/Render/Options/documentStrings`` set to ``MarkdownPDF/Render/Options/DocumentStrings/unicode`` keeps
 every character. A string of ASCII only is written exactly as before, and any other
 string is written as a UTF-16BE text string with a byte order mark. The default is
-``PDFOptions/DocumentStrings/winAnsi``, which leaves existing output unchanged byte
+``MarkdownPDF/Render/Options/DocumentStrings/winAnsi``, which leaves existing output unchanged byte
 for byte. The XMP packet is UTF-8 in both modes.
 
 ## Page numbers
 
-``PDFOptions/PageNumbers`` draws a footer in the bottom margin of every page.
+``MarkdownPDF/Render/Options/PageNumbers`` draws a footer in the bottom margin of every page.
 
 | Setting | Values |
 |---|---|
-| ``PDFOptions/PageNumbers/position`` | `.bottomCenter`, `.bottomOutside` (right on odd printed numbers, left on even), `.bottomRight` |
-| ``PDFOptions/PageNumbers/format`` | `.plain` (`3`), `.ofTotal` (`Page 3 of 12`), `.romanLowercase` (`iii`) |
-| ``PDFOptions/PageNumbers/firstPageNumber`` | printed number of page one, default `1` |
-| ``PDFOptions/PageNumbers/skipsFirstPage`` | no footer on the first page; it still counts |
+| ``MarkdownPDF/Render/Options/PageNumbers/position`` | `.bottomCenter`, `.bottomOutside` (right on odd printed numbers, left on even), `.bottomRight` |
+| ``MarkdownPDF/Render/Options/PageNumbers/format`` | `.plain` (`3`), `.ofTotal` (`Page 3 of 12`), `.romanLowercase` (`iii`) |
+| ``MarkdownPDF/Render/Options/PageNumbers/firstPageNumber`` | printed number of page one, default `1` |
+| ``MarkdownPDF/Render/Options/PageNumbers/skipsFirstPage`` | no footer on the first page; it still counts |
 
 The footer uses `0.8 * baseFontSize` in the regular font role, so documents that
 embed fonts (including the automatically selected DejaVu) draw it in the same face
 as their body. It is centred vertically in the bottom margin and never enters the
 body area; a bottom margin smaller than twice the footer size throws
-``MarkdownPDFError/pageNumbersNeedBottomMargin(minimum:actual:)``. With tagged PDF or
+``MarkdownPDF/Render/Failure/pageNumbersNeedBottomMargin(minimum:actual:)``. With tagged PDF or
 a conformance profile it is written as an artifact.
 
 In `.ofTotal`, `N` is the printed number of the last page, `firstPageNumber +
@@ -119,7 +119,7 @@ always target the physical page.
 
 ## Index
 
-``PDFOptions/Index`` appends an index after the last page of content. Entries come
+``MarkdownPDF/Render/Options/Index`` appends an index after the last page of content. Entries come
 from two sources and merge when their folded terms are equal.
 
 **Markers.** `{{index: term}}` in the Markdown text records the term on the page the
@@ -130,7 +130,7 @@ otherwise the text is literal. Inside fenced code and inline code they are liter
 A paragraph made only of markers takes no space and attaches to the next line drawn,
 so it lands on the page that line lands on.
 
-**Term list.** ``PDFOptions/Index/terms`` are matched as whole words, ignoring case
+**Term list.** ``MarkdownPDF/Render/Options/Index/terms`` are matched as whole words, ignoring case
 and diacritics, in paragraphs, list items, table cells, block quotes, and headings.
 Only letters and digits continue a word, so `layer` matches in `(layer)`, `layer's`
 and `layer-tree` but not in `layers`. A multi-word term matches across any whitespace,
@@ -147,11 +147,11 @@ several forms is listed once, and runs collapse to ranges as usual. White space
 around a form is trimmed, a form that repeats an earlier one (ignoring case,
 diacritics and white space) is dropped, and the same form under two headings records
 under both. An empty form (`a||b`, a leading or trailing pipe, a lone `|`) makes the
-render throw ``MarkdownPDFError/indexTermEmptyForm(term:)``; a term that is blank
+render throw ``MarkdownPDF/Render/Failure/indexTermEmptyForm(term:)``; a term that is blank
 altogether is still ignored. A literal pipe inside a form is written `\|`; a
 backslash is an escape only before a pipe. Only the heading may be a `main > sub`
 sub-entry, and later forms are the texts searched for under that sub-entry.
-``PDFOptions/Index/Term`` parses and prints this text form. A term with no pipe is
+``MarkdownPDF/Render/Options/Index/Term`` parses and prints this text form. A term with no pipe is
 one literal form, and a document that uses no pipes renders byte for byte as before.
 The entry is sorted by its heading alone, never by its variants. As for a term
 without variants, a heading none of whose forms occurs is not listed. Markers are
@@ -173,26 +173,26 @@ The fold uses the Unicode data of the Swift toolchain in use.
 reference is an internal link, printed with the document's page labels; runs of
 consecutive pages collapse to a range with an ASCII hyphen (`12-14`), and a range
 links to its first page. Sub-entries are indented. The heading is an ordinary
-level-one heading named by ``PDFOptions/Index/title``, so it appears in the outline
+level-one heading named by ``MarkdownPDF/Render/Options/Index/title``, so it appears in the outline
 and, when enabled, in the table of contents with its page number. When nothing was
 found, no index is written.
 
 ## Colophon
 
-``PDFOptions/Colophon`` ends the document with a colophon: the last page or pages,
+``MarkdownPDF/Render/Options/Colophon`` ends the document with a colophon: the last page or pages,
 after the index. The index is otherwise always last, so a colophon merged in as an
 ordinary source would land before it; the option puts it after.
 
 The default text is a `Colophon` heading, the line `*Title* by Author.` built from
-``PDFOptions/title`` and ``PDFOptions/author`` (with a title only the line is
+``MarkdownPDF/Render/Options/title`` and ``MarkdownPDF/Render/Options/author`` (with a title only the line is
 `*Title*.`, with an author only `By Author.`, with neither it is left out), a
 sentence saying the edition was typeset with MarkdownPDF, and the open-source link
 `https://codeberg.org/MarkdownPdfHQ/MarkdownPDF`, drawn as visible text with a real
 URI link annotation. The title and author are never read as Markdown.
 
-``PDFOptions/Colophon/markdown`` replaces the default entirely, heading included;
-its relative images resolve against ``PDFOptions/Colophon/assetsBaseURL``. Empty
-custom text throws ``MarkdownPDFError/colophonTextEmpty``.
+``MarkdownPDF/Render/Options/Colophon/markdown`` replaces the default entirely, heading included;
+its relative images resolve against ``MarkdownPDF/Render/Options/Colophon/assetsBaseURL``. Empty
+custom text throws ``MarkdownPDF/Render/Failure/colophonTextEmpty``.
 
 The colophon heading is an ordinary level-one heading: it reaches the outline and the
 table of contents with its page number, its pages carry page numbers like body pages,
@@ -201,24 +201,24 @@ and the index does not search it. It takes part in the convergence loop below.
 ## Line spacing
 
 A document meant to be read and marked up, such as a contract or a manuscript, is easier
-on the page with looser lines. `PDFOptions/lineHeightScale` multiplies the line
+on the page with looser lines. `MarkdownPDF.Render.Options/lineHeightScale` multiplies the line
 height of every text element, including body text, lists, tables, block quotes and code,
-on top of the theme's own `PDFOptions/ElementStyle/lineHeightMultiplier`. The default
+on top of the theme's own `MarkdownPDF.Render.Options/ElementStyle/lineHeightMultiplier`. The default
 of `1` leaves the layout, and so the page count, unchanged; a larger value spreads the
 text over more pages, and the table of contents, index and page numbers follow because
 they are derived from the final layout. The value is clamped to
-`PDFOptions/lineHeightScaleRange`.
+`MarkdownPDF.Render.Options/lineHeightScaleRange`.
 
 ## Keeping items and sections together
 
 A page breaks wherever the text reaches the bottom margin, so a list item can start on
 one page and end on the next. In a resume or a reference card that reads badly: an
 entry's last bullet, or the second half of one, lands alone at the top of a page.
-`PDFOptions/keepTogether` names the units that stay whole:
+`MarkdownPDF.Render.Options/keepTogether` names the units that stay whole:
 
-- `PDFOptions/KeepTogether/listItems` keeps a list item, with its marker and any nested
+- `MarkdownPDF.Render.Options/KeepTogether/listItems` keeps a list item, with its marker and any nested
   list, on one page. A heading directly above a list stays with the list's first item.
-- `PDFOptions/KeepTogether/sections` keeps a heading and the blocks under it, up to the
+- `MarkdownPDF.Render.Options/KeepTogether/sections` keeps a heading and the blocks under it, up to the
   next heading of any level, on one page.
 
 A unit that does not fit in what is left of the page moves to the top of the next page,
@@ -234,7 +234,7 @@ layout.
 
 ## HTML comments
 
-``PDFOptions/IgnoreHTMLComments`` deletes HTML comments before parsing, so markers
+``MarkdownPDF/Render/Options/IgnoreHTMLComments`` deletes HTML comments before parsing, so markers
 that other tools read, such as `<!--print-only-->`, `<!--/print-only-->`,
 `<!--say: spoken form-->` and `<!--audio: file.mp3-->`, do not print. The content
 between a pair of markers stays. By default comments are drawn as text, as before.
@@ -254,7 +254,7 @@ which pages terms landed on and is appended after the body; the colophon follows
 index and so moves with it. The renderer lays the
 document out, derives both again from the result, and repeats until a pass reproduces
 its own input, at most six passes, then throws
-``MarkdownPDFError/tableOfContentsDidNotConverge(maxPasses:)``. Decoded images are
+``MarkdownPDF/Render/Failure/tableOfContentsDidNotConverge(maxPasses:)``. Decoded images are
 cached for the duration of one render, so extra passes do not re-read figures.
 
 ## Conformance
