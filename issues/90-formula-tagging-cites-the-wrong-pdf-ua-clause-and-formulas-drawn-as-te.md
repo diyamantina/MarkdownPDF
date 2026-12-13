@@ -70,3 +70,7 @@ Not verified in this issue: nothing was built or run; the line numbers; the beha
 
 Part 1 is done since `07e82d9`: a search for "PDF/UA-1, 7.9" outside `issues/` prints nothing and the text names
 clause 7.7. Part 2 is open; its plan, oracle and three design choices are in `Knowledge/formula-structure-plan.md`.
+
+Part 2 is built on the branch `formula-holds-its-content`: an inline formula is one `Formula` element that holds what it
+drew. Limits and the measurement are at the head of `Knowledge/formula-structure-plan.md`. Still open: reading ISO 14289-1
+clause 7.7 itself, and a check with a screen reader.

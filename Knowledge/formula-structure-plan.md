@@ -1,6 +1,8 @@
 # Formulas in the structure tree: what is there, what the standards ask, and the plan (issue 90, part 2)
 
-Status: a plan, nothing implemented. Read against host main a23c0eab (contains 07e82d9f). Marks: MEASURED (read in a run), READ (the file and line were read and checked), DOCUMENTED (a document says it), UNVERIFIED, PROPOSAL (a design, UNVERIFIED until a test holds it).
+Status: the slice is built (2026-12-13); the sections below describe the code as it was before it. What holds it now: `PDFFormulaContentTests`. MEASURED: over the corpus of 210 files plus one temporary tagged set with math, only the tagged files with math differed (5), their extracted text was equal, and their `Formula` elements with no content went from 4 to 0. Not covered: a line reordered for right-to-left text gets no formula element; a formula drawn as a box only, inside a link, is not part of the link; a formula that wraps inside a link across a page break becomes two elements. UNVERIFIED with a screen reader and with a validator. A design lesson: a formula element stays open across lines like a link does, and it is always the innermost element, so it is ended before anything around it.
+
+The plan was read against host main a23c0eab (contains 07e82d9f). Marks: MEASURED (read in a run), READ (the file and line were read and checked), DOCUMENTED (a document says it), UNVERIFIED, PROPOSAL (a design, UNVERIFIED until a test holds it).
 
 ## What the code does today (READ, checked at the lines)
 

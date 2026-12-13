@@ -48,6 +48,7 @@ struct PDFFormulaContentTests {
                 }
             }
         }
+        #expect(MarkdownPDF.Inspect.Reader.structureIssues(in: data).isEmpty)
         return try Document(reader: MarkdownPDF.Inspect.Reader(data: data), marks: marks, data: data)
     }
 

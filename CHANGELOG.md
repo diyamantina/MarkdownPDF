@@ -33,6 +33,9 @@ Every public type is now nested as `MarkdownPDF.<Area>.<Name>`. There are no ali
 
 ### Fixed
 
+- In a tagged PDF every inline formula is one `Formula` element that holds what the formula drew, with its spoken form
+  as alternative text and as `ActualText`. A formula drawn as text, such as `$x^2$`, had no element, a mixed one such as
+  `$x = \frac{a}{b}$` named only its fraction, and the element of a fraction held nothing. Untagged output is unchanged.
 - The points of a line chart with `categories` stand over their names. They ran from one end of the plot to the other,
   so the first and last were half a band away from their own name.
 - The numbers along a chart's axis are no longer rounded away from their gridlines: an axis of small values read
