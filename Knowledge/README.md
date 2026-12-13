@@ -20,3 +20,4 @@ Every claim carries one of three marks: MEASURED (read in a run, with the test o
 - [skipped-tests.md](skipped-tests.md): why a test must be skipped with a reason and never return early, and how the system fonts are named in one place.
 - [public-names.md](public-names.md): how the public types are named, where the root namespace lives, and how to list them.
 - [mathtypeset-dependency.md](mathtypeset-dependency.md): a fresh clone takes the newest MathTypeset, and how the renders of two revisions are compared and a difference traced to its commit.
+- [chart-answer-key.md](chart-answer-key.md): check a chart against its own axis as a reader sees it, and how the marks are read back.
