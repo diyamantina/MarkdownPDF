@@ -1,0 +1,27 @@
+# What a change of MathTypeset does to our PDFs
+
+## A fresh clone takes the newest MathTypeset
+
+MEASURED on 2026-12-13 (`git check-ignore -v Package.resolved`, and `Package.swift`): the dependency is declared by
+branch `main` and `Package.resolved` is ignored. A fresh clone or a clean build resolves the newest commit of that
+branch, while an older local clone keeps the commit it resolved first. TileDown tracks its resolved file, so it stays on
+the commit named there.
+
+## Compare the renders before adopting
+
+MEASURED on 2026-12-13: MathTypeset `f0157bc` against `c983f601`, 1975 Markdown files rendered with formula typesetting
+on, one SHA-256 for each PDF. 6 differed. The method:
+
+1. Export the engine at one commit with `git archive` into a scratch folder.
+2. In the copy, declare MathTypeset by `revision:` in place of `branch:`, and add a test that renders a list of files and
+   writes one hash line for each.
+3. Run it at the old revision, then at the new one, and compare the two lists.
+4. For the files that differ, run at the commits in between to name the cause. After each run read the revision in
+   `Package.resolved`: a substitution that fails leaves the old manifest in place, and the run then proves nothing.
+   This happened once here.
+5. Read both PDFs of a differing file with `PDFDocumentReader` and compare the text.
+
+The causes found: `1e44d96` (an integral keeps its scripts beside it in display style; all 6 files) and `8227291` (the
+linearizer brackets a script base of several atoms; the text of 3 files).
+
+UNVERIFIED: the look of the differing pages has not been judged.
