@@ -26,3 +26,9 @@ The reference is the source text, with a stated normalisation. Exact equality fo
 ## Acceptance
 
 A table lists every script and emoji class with its result, a test enforces the table, and a planted wrong ToUnicode entry is caught.
+
+## Comments
+
+### 2026-12-13
+
+The answer key of #66 is in `Docs/oracle.md`, sections 2, 4 and 5. This item no longer waits for #66.

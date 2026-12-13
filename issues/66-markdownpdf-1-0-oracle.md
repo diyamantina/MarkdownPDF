@@ -1,7 +1,7 @@
 ---
 number: 66
 title: "MarkdownPDF 1.0 oracle"
-state: open
+state: closed
 labels: ["before-1.0", "enhancement"]
 assignees: []
 created: 2026-11-24T10:56:50+01:00
@@ -32,3 +32,7 @@ A document names the surfaces above (and any the review adds) with every field l
 ### Mihaela, 2026-11-24T13:26:38+01:00
 
 Correction after reading the code on 2026-11-24. Surfaces the list left out: images (PNGDecoder, PDFImage), the deflate coder (PDFDeflate), the cover, colophon, page numbers and page labels, the undrawn-character report and its policy, the merge render, and the resume template. Add each as a surface or state why it is covered by another.
+
+### 2026-12-13
+
+Done. `Docs/oracle.md` has 18 sections, the ten surfaces of this issue and the eight of the comment above, each with its fields, and `OracleDocumentTests` fails on a missing section, a missing or empty field or a suite that does not exist, with a planted case for each. The issues 68 to 72 say in a comment that they no longer wait. The sections state what each authority does not decide; the gaps that had no issue are filed as issue files of 2026-12-13.

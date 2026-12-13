@@ -32,3 +32,7 @@ A test writes the torture document twice in one process and compares, a script c
 ### Mihaela, 2026-11-24T13:29:22+01:00
 
 Correction after reading the code on 2026-11-24. No date is written today and no date option exists: the sentence that the creation date comes from an option describes nothing that exists. The image loader falls back to the process working directory when no base address is given (PDFImage.swift line 66): that is a working-directory dependence to decide. Two calls format numbers without a locale argument (the renderer and the Mermaid code). The trailer identifier is the fixed string MarkdownPDF-PDFA, written only for profiles that need it. A set and dictionary iteration audit has not been done. The cross-platform comparison step depends on the committed torture document of issue 71 and needs a workflow step that does not exist; list 71 as a blocker.
+
+### 2026-12-13
+
+The answer key of #66 is in `Docs/oracle.md`, section 1. This item no longer waits for #66. It still waits for #71.

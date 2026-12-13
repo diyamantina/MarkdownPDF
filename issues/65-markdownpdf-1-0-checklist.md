@@ -19,7 +19,7 @@ The checklist of everything that must be closed or decided before MarkdownPDF 1.
 
 Read from the files at `1713f94`; nothing was built or run. A box is ticked only when the whole acceptance of its issue is met.
 
-24 items: done 1, partly done 14, not started 9 (including the reader fault found on 2026-12-05; on 2026-12-13 only that line and the lines of #87 and #88 were read again).
+24 items: done 2, partly done 14, not started 8 (including the reader fault found on 2026-12-05; on 2026-12-13 only that line and the lines of #66, #87 and #88 were read again).
 
 ### Gate
 
@@ -27,7 +27,7 @@ MarkdownPDF goes to 1.0 together with TileDown and MathTypeset. None of the thre
 
 ### First: the oracle
 
-- [ ] #66 MarkdownPDF 1.0 oracle: the answer key of every correctness surface, stated before the work. The items marked "blocked by #66" below wait for it. (not started)
+- [x] #66 MarkdownPDF 1.0 oracle: the answer key of every correctness surface, stated before the work (done 2026-12-13: `Docs/oracle.md`)
 
 ### Promise
 
@@ -35,7 +35,7 @@ MarkdownPDF goes to 1.0 together with TileDown and MathTypeset. None of the thre
 - [ ] #86 1.0 is frozen: bug fixes only after the last feature, and the public API is one reviewed file (not started)
 - [ ] #82 MarkdownPDF depends on a released MathTypeset 1.0, by version (not started)
 
-### Correctness (blocked by #66)
+### Correctness
 
 - [ ] #68 The reader meets hostile files: a corpus of malformed PDFs with exact expected errors (partly done)
 - [x] [The reader recurses without a limit on nested arrays and dictionaries](2026-12-05-the-reader-recurses-without-a-limit-on-nested-arrays-and-dictionaries.md) (done 2026-12-05, closed in its file; this line was out of date)

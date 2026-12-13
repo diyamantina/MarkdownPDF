@@ -32,3 +32,7 @@ One check walks every test document, the two readers agree on all of them, and p
 ### Mihaela, 2026-11-24T13:28:41+01:00
 
 Correction after reading the code on 2026-11-24. One of the three byte inspectors of the test target (PDFImageObjects) imports the library and calls its deflate coder, so it does not share nothing with the writer; the check must say which inspectors are independent. The reader exposes only a font name and whether it is embedded, not widths, so a check that a width equals the font's own needs the reader (or the inspector) to expose widths first.
+
+### 2026-12-13
+
+The answer key of #66 is in `Docs/oracle.md`, sections 1 and 2. This item no longer waits for #66.

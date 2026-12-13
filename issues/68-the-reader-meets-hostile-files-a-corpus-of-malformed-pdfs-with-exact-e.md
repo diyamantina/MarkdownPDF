@@ -32,3 +32,7 @@ The corpus is committed, every case passes with its exact error, the bound is st
 ### Mihaela, 2026-11-24T13:28:00+01:00
 
 Correction after reading the code on 2026-11-24. The reader says of itself that it is not a general PDF reader: anything outside the engine's own feature set is refused as unsupported (the reader's header comment and Docs/NOT-VERIFIED.md). So the sentence that the library reads liberally and reads files it did not write is not true today. Decide for 1.0: keep the reader strict (it reads what the engine writes) and say so, or widen it. The corpus then checks the decision: for a strict reader the expected answer for a foreign or malformed file is a typed unsupported or malformed error, never a crash. Cycles already have visited sets for the cross-reference chain, the page tree, the outline and the structure tree; the memory and time bound is not stated anywhere and the bound unit has to be named.
+
+### 2026-12-13
+
+The answer key of #66 is in `Docs/oracle.md`, section 2. This item no longer waits for #66. It still needs the committed corpus with the expected error of each file, and the named bound.

@@ -26,3 +26,9 @@ The expected file is reviewed by hand once, then frozen; a change needs a review
 ## Acceptance
 
 The input and the expected PDF are committed, the test compares byte for byte, and a planted fault in any one rule turns it red.
+
+## Comments
+
+### 2026-12-13
+
+The answer key of #66 is in `Docs/oracle.md`, sections 1 to 17. This item no longer waits for #66. The expected file still needs a review by eye.
