@@ -463,9 +463,12 @@ struct FixtureTests {
         #expect(extracted.contains("sum_"), "Unexpected extraction:\n\(extractedText)")
         // Unsupported constructs render as visible source rather than being dropped.
         #expect(
-            streamText.contains("textcolor") || extracted.contains("textcolor"),
+            streamText.contains("binom") || extracted.contains("binom"),
             "Unsupported math should fall back to visible source",
         )
+        // The boxed and coloured formula is typeset, not shown as its source.
+        #expect(extracted.contains("cboxed(x)"), "Unexpected extraction:\n\(extractedText)")
+        #expect(!extracted.contains("textcolor"), "Unexpected extraction:\n\(extractedText)")
         // Typeset fraction bars and radical rules emit rule rectangles.
         #expect(streamText.components(separatedBy: " re f").count - 1 >= 5)
         #expect(visibleGlyphCount >= 200)

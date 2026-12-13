@@ -4358,7 +4358,8 @@ private struct Layout {
                 strikethrough: strikethrough,
                 linkDestination: linkDestination,
             )]
-        case .fraction, .radical, .space, .accent:
+        // A colour goes through the box layout as a whole, which colours the rules of its content as well as the text.
+        case .fraction, .radical, .space, .accent, .boxed, .colored:
             if let run = inlineMathBoxRun(
                 for: node,
                 size: size,

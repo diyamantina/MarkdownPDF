@@ -109,9 +109,13 @@ $$\begin{bmatrix} 1 & 0 \\ 0 & 1 \end{bmatrix}$$
 
 $$\begin{cases} x & x \geq 0 \\ -x & x < 0 \end{cases}$$
 
-## Advanced constructs rendered as visible source fallback
-
-Color and other unsupported commands render as visible source rather than being
-dropped.
+## Color and boxed formulas
 
 $$\textcolor{red}{c}\boxed{x}$$
+
+## Advanced constructs rendered as visible source fallback
+
+Binomials and other unsupported commands render as visible source rather than
+being dropped.
+
+$$\binom{n}{k}$$

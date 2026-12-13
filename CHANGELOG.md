@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- With math typesetting on, `\boxed` draws a frame and `\textcolor` draws in the named colour, on a line of their own and
+  inside a line of text. A formula with either was printed as its source.
+
 ### Fixed
 
 - In a tagged PDF the words of the `callout`, `cta`, `hero`, `cards`, `pill`, `timeline` and `kpi` tiles were behind one

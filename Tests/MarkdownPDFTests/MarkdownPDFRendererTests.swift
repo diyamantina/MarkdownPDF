@@ -1062,6 +1062,28 @@ struct MarkdownPDFRendererTests {
         #expect(inspector.streamLengthsMatch())
     }
 
+    @Test("A boxed and coloured formula draws its frame and its colour")
+    func boxedAndColouredMathIsDrawn() throws {
+        func streams(_ markdown: String) throws -> String {
+            let data = try MarkdownPDFRenderer(options: PDFOptions(mathTypesetting: .enabled)).render(markdown: markdown)
+            return PDFInspector(data).streams.map(\.body).joined(separator: "\n")
+        }
+
+        let plain = try streams("$$c x$$")
+        let drawn = try streams(#"$$\textcolor{red}{c}\boxed{x}$$"#)
+
+        // The four sides of the frame are the only rules on the page.
+        #expect(drawn.components(separatedBy: " re f").count - plain.components(separatedBy: " re f").count == 4)
+        #expect(drawn.contains("1 0 0 rg"), "no red fill:\n\(drawn)")
+        #expect(!plain.contains("1 0 0 rg"))
+        #expect(drawn.contains(#"/ActualText (cboxed\(x\))"#), "no spoken text:\n\(drawn)")
+
+        // Inside a line of text the frame and the colour are the same.
+        let inline = try streams(#"See $\textcolor{red}{\boxed{x}}$ here."#)
+        #expect(inline.components(separatedBy: " re f").count - 1 == 4, "no frame inline:\n\(inline)")
+        #expect(inline.contains("1 0 0 rg"), "no red inline:\n\(inline)")
+    }
+
     @Test("Unsupported math renders visible source fallback")
     func unsupportedMathRendersVisibleSourceFallback() throws {
         let data = try MarkdownPDFRenderer(
