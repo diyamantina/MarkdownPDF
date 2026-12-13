@@ -209,4 +209,9 @@ if [ "$FAIL" -ne 0 ]; then
   printf 'on the same line, or `git commit --no-verify` (logged in audit).\n' >&2
 fi
 
+# Package namespace gate: a public type with a flat name is refused.
+if ! sh scripts/check-package-namespace.sh >&2; then
+  FAIL=1
+fi
+
 exit $FAIL
