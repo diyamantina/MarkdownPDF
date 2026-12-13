@@ -1,7 +1,7 @@
 ---
 title: "Bar heights and the positions of line and scatter points have no answer key"
 state: open
-labels: ["gap"]
+labels: ["gap", "before-1.0"]
 created: 2026-12-13
 updated: 2026-12-13
 ---
@@ -26,3 +26,9 @@ enumerated and seeded charts.
 
 The reference is the closed form: axis domain, plot rectangle and value give the mark's position. Planted fault: a
 mark moved or scaled wrongly must be seen.
+
+## Comments
+
+### 2026-12-13
+
+Required for 1.0. The owner's words: "yes, require the chart check for 1.0".

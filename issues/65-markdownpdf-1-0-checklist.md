@@ -19,7 +19,7 @@ The checklist of everything that must be closed or decided before MarkdownPDF 1.
 
 Read from the files at `1713f94`; nothing was built or run. A box is ticked only when the whole acceptance of its issue is met.
 
-24 items: done 2, partly done 14, not started 8 (including the reader fault found on 2026-12-05; on 2026-12-13 only that line and the lines of #66, #87 and #88 were read again).
+25 items: done 2, partly done 14, not started 9 (including the reader fault found on 2026-12-05; on 2026-12-13 only that line, the chart line and the lines of #66, #87 and #88 were read again).
 
 ### Gate
 
@@ -44,6 +44,7 @@ MarkdownPDF goes to 1.0 together with TileDown and MathTypeset. None of the thre
 - [ ] #70 Text extraction round trip: what is drawn is what the reader extracts (partly done)
 - [ ] #71 A torture test: one adversarial document that uses every feature and every edge at once (not started)
 - [ ] #72 Determinism: the same input and version give byte-identical output on every machine (partly done, waits for #71)
+- [ ] [Bar heights and the positions of line and scatter points have no answer key](2026-12-13-chart-bars-and-points-have-no-answer-key.md) (not started)
 
 ### Named limits
 
