@@ -2445,7 +2445,7 @@ struct Layout {
         }
 
         try drawCategoricalXAxis(categories: plan.chart.categories, plotFrame: plotFrame)
-        try drawChartLegend(plan.chart.series.map(\.name), topY: topY - chartTitleHeight(plan.titleLines) + chartTitleHeight(Array(plan.titleLines.prefix(1))))
+        try drawChartLegend(plan, topY: topY)
     }
 
     private mutating func drawLineChart(_ plan: ChartRenderPlan, topY: Double) throws {
@@ -2476,7 +2476,7 @@ struct Layout {
         } else {
             try drawCategoricalXAxis(categories: plan.chart.categories, plotFrame: plotFrame)
         }
-        try drawChartLegend(plan.chart.series.map(\.name), topY: topY - chartTitleHeight(plan.titleLines) + chartTitleHeight(Array(plan.titleLines.prefix(1))))
+        try drawChartLegend(plan, topY: topY)
     }
 
     private mutating func drawScatterChart(_ plan: ChartRenderPlan, topY: Double) throws {
@@ -2518,7 +2518,7 @@ struct Layout {
         }
 
         try drawNumericXAxis(ticks: plan.xTicks, domain: plan.xDomain, plotFrame: plotFrame)
-        try drawChartLegend(plan.chart.series.map(\.name), topY: topY - chartTitleHeight(plan.titleLines) + chartTitleHeight(Array(plan.titleLines.prefix(1))))
+        try drawChartLegend(plan, topY: topY)
     }
 
     private mutating func drawCartesianBase(
@@ -2628,12 +2628,16 @@ struct Layout {
         return left ... max(left, right)
     }
 
-    private mutating func drawChartLegend(_ labels: [String], topY: Double) throws {
+    /// The legend of a chart with axes, at a fixed distance under the title, or under where the title's room ends when
+    /// there is none, so that it stands above the plot either way.
+    private mutating func drawChartLegend(_ plan: ChartRenderPlan, topY: Double) throws {
+        let labels = plan.chart.series.map(\.name)
         guard !labels.isEmpty else {
             return
         }
 
-        let y = topY - (labels.count > 1 ? 39 : 33)
+        // The distances below were set under a title of one line, which takes 26 points.
+        let y = topY - chartTitleHeight(plan.titleLines) + 26 - (labels.count > 1 ? 39 : 33)
         let textX = options.margins.left + 18
         // The swatch of an entry sits in the space before its name, from 14 to 4 points left of it: the space between two names holds the swatch and
         // a gap of 2 points before it, so it is at least 16 points of spaces (three spaces, 7 or 8 points, left the swatch over the name before it).

@@ -202,3 +202,28 @@ struct ChartMarkPositionTests {
         }
     }
 }
+
+extension ChartMarkPositionTests {
+    static let legendCharts = [
+        "type: bar\ncategories: A, B\nseries: one = 3, 1\nseries: two = 1, 2",
+        "type: bar\ncategories: A, B\nseries: one = 3, 1",
+        "type: line\nseries: one = 1, 3\nseries: two = 2, 2",
+        "type: scatter\npoints: one = (1, 3), (2, 1)",
+    ]
+
+    @Test("the legend stands above the plot and its y label, with a title and without one", arguments: legendCharts)
+    func legendIsAboveThePlot(chart: String) throws {
+        var gaps: [Double] = []
+        for title in ["", "title: Share\n"] {
+            let page = try ChartMarkPage(markdown: Self.fence((title + "y-label: Count\n" + chart).components(separatedBy: "\n")))
+            let plotTop = try plot(page).top
+            let swatches = page.marks.compactMap(\.rectangle).filter { $0.width == 10 && $0.height == 8 }
+            let lowest = try #require(swatches.map(\.y).min(), "no legend")
+            let label = try #require(page.runs.first { $0.text == "Count" })
+            #expect(lowest > plotTop, "the legend of \(title + chart) starts at \(lowest), inside the plot that ends at \(plotTop)")
+            #expect(lowest > label.y + label.fontSize, "the legend runs into the y label")
+            gaps.append(lowest - plotTop)
+        }
+        #expect(abs(gaps[0] - gaps[1]) <= Self.tolerance, "the legend stands \(gaps) points above the plot without and with a title")
+    }
+}

@@ -1,6 +1,6 @@
 ---
 title: "A chart without a title draws its legend inside the plot"
-state: open
+state: closed
 labels: ["bug", "before-1.0"]
 created: 2026-12-13
 updated: 2026-12-13
@@ -24,3 +24,10 @@ y label. The legend of a chart with a title stays where it is.
 ## Severity
 
 Visible on every untitled chart with a high value at the left.
+
+## Comments
+
+### 2026-12-13
+
+Fixed: the legend is placed from where the title's room ends, so it stands the same distance above the plot with a
+title and without one; titled charts are drawn as before. Test `legendIsAboveThePlot`, seen failing first.

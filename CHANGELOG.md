@@ -37,6 +37,8 @@ Every public type is now nested as `MarkdownPDF.<Area>.<Name>`. There are no ali
   so the first and last were half a band away from their own name.
 - The numbers along a chart's axis are no longer rounded away from their gridlines: an axis of small values read
   `0, 0, 0`, and one from 10.05 to 10.2 wrote `10.1` twice.
+- The legend of a chart with axes and no `title` stands above the plot. Its swatches lay inside the plot, and the legend
+  ran into the `y-label`.
 - In a tagged PDF the words of the `callout`, `cta`, `hero`, `cards`, `pill`, `timeline` and `kpi` tiles were behind one
   `Figure` with a short description, so a screen reader never read them. They are now paragraphs, links and, for cards,
   timeline events and figures, lists; the boxes, rails and arrows are artifacts. What the page shows is unchanged.
