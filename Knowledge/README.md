@@ -21,4 +21,5 @@ Every claim carries one of three marks: MEASURED (read in a run, with the test o
 - [public-names.md](public-names.md): how the public types are named, where the root namespace lives, and how to list them.
 - [mathtypeset-dependency.md](mathtypeset-dependency.md): a fresh clone takes the newest MathTypeset, and how the renders of two revisions are compared and a difference traced to its commit.
 - [chart-answer-key.md](chart-answer-key.md): check a chart against its own axis as a reader sees it, and how the marks are read back.
+- [right-to-left-text.md](right-to-left-text.md): the order Arabic and Hebrew are stored in, and what the reader gives back.
 - [reader-hostile-files.md](reader-hostile-files.md): what a damaged or hostile file can cost the reader, the bounds, and a test that proved nothing until its control passed.
