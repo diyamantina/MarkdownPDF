@@ -22,10 +22,17 @@ public extension MarkdownPDF.Inspect.Reader {
             var baseline: Double?
             var size = 0.0
             var end = 0.0
+            var start = 0.0
             for run in runs {
-                defer { end = run.x + run.width }
+                defer {
+                    end = run.x + run.width
+                    start = run.x
+                }
                 if let line = baseline, abs(run.y - line) <= max(size, run.fontSize) * 0.5 {
-                    let apart = run.x - end > run.fontSize * 0.2 || run.x < end - run.fontSize * 0.2
+                    // A right-to-left letter drawn just left of the one before it goes on with its word.
+                    let leftward = PDFReadWords.isRightToLeft(run.text.first) && PDFReadWords.isRightToLeft(current.last)
+                        && abs(run.x + run.width - start) <= run.fontSize * 0.2
+                    let apart = !leftward && (run.x - end > run.fontSize * 0.2 || run.x < end - run.fontSize * 0.2)
                     if apart, current.last != " ", run.text.first != " " {
                         current += " "
                     }

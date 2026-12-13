@@ -34,6 +34,7 @@ Every public type is now nested as `MarkdownPDF.<Area>.<Name>`. There are no ali
 
 ### Fixed
 
+- The reader gave a line of unpointed Hebrew with a space after every letter. Its words and lines are whole.
 - The reader no longer crashes on a link whose `/StructParent` no integer holds, and a damaged or hostile file can no
   longer make it take unbounded memory or time. What one read decodes, goes over and fills in is bounded by the size of
   the file, under fixed ceilings (the numbers are in `Docs/oracle.md`, section 2); a font that pages share is read once.

@@ -68,7 +68,8 @@ empty, or when a suite named here is not in the test target.
 - **Authority**: files typed by hand, whose content is known before the reader sees them:
   `PDFDocumentReaderTests`, `PDFDocumentReaderStructureTests`, `PDFReadBackValidationTests`,
   `PDFReadNestingTests`, `PDFReadTreeDepthTests`, `PDFReaderHostileNumberTests`, and the corpus of damaged and hostile
-  files with the exact error of each, `PDFReaderHostileCorpusTests`.
+  files with the exact error of each, `PDFReaderHostileCorpusTests`. The source text is the answer for text drawn and
+  read back, script by script: `TextRoundTripTests`.
 - **Equivalence**: exact strings and numbers. A word box is one em tall, the line box of the renderer.
 - **Failure report**: the thrown error, or the expected and actual value of the hand-written file.
 - **Cases**: handled: the engine's feature set. Unsupported: anything outside it, refused. Intentionally divergent:

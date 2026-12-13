@@ -32,3 +32,15 @@ A table lists every script and emoji class with its result, a test enforces the 
 ### 2026-12-13
 
 The answer key of #66 is in `Docs/oracle.md`, sections 2, 4 and 5. This item no longer waits for #66.
+
+### 2026-12-14: the table
+
+`TextRoundTripTests` holds one row for each script and class, with base and bundled fonts, scalar for scalar. Equal: Latin,
+Greek, Cyrillic, Armenian, Georgian, Chinese, Japanese, Korean, Hebrew (it came back with a space after every letter; fixed
+in the reader), emoji sequences, ligatures, combining marks, symbols. Intended: the soft hyphen and the zero width space are
+not drawn. Refused: Devanagari, Thai. A limit: Arabic and pointed Hebrew come back in the order they lie on the page (new
+issue file). A wrong ToUnicode entry planted in a file is caught.
+
+Not covered: vertical text (no row; the engine has no option for it was not checked), system fonts, a viewer's own copy.
+
+Correction to the last line above: the engine has no vertical writing, so vertical text is unsupported.
