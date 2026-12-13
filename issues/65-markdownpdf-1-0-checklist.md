@@ -31,7 +31,7 @@ MarkdownPDF goes to 1.0 together with TileDown and MathTypeset. None of the thre
 
 ### Promise
 
-- [ ] #67 Public API reviewed and nested under the package name (not started)
+- [x] #67 Public API reviewed and nested under the package name (done 2026-12-13)
 - [ ] #86 1.0 is frozen: bug fixes only after the last feature, and the public API is one reviewed file (not started)
 - [ ] #82 MarkdownPDF depends on a released MathTypeset 1.0, by version (not started)
 
