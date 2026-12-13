@@ -98,7 +98,7 @@ struct PDFReaderHostileCorpusTests {
             changed { $0.font = String(repeating: "[", count: 100_000) },
             .malformed("arrays and dictionaries nest deeper than 64 levels"),
         ),
-        ("an array not closed", changed { $0.start = nil; $0.font = "[1 2" }, .malformed("unexpected 'endobj' where an object should be")),
+        ("an array not closed", changed { $0.font = "[1 2" }, .malformed("unexpected 'endobj' where an object should be")),
         ("a filter the reader lacks", changed { $0.content = stream("x", "/Filter /LZWDecode") }, .unsupported("the stream filter LZWDecode")),
         ("compressed bytes that are not", changed { $0.content = stream("garbage!", "/Filter /FlateDecode") }, .malformed("a FlateDecode stream does not inflate")),
         (
