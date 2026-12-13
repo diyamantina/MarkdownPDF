@@ -170,6 +170,8 @@ enum PDFReadStructure {
             issues += objectIssues(number, store: store)
         }
 
+        issues += unreachedIssues(store: store)
+
         do {
             let catalog = try store.dictionary(store.trailer["Root"], what: "the catalog")
             if catalog["Type"]?.name != "Catalog" {
@@ -182,6 +184,25 @@ enum PDFReadStructure {
             issues.append(Issue(object: nil, message: describe(error)))
         }
         return issues
+    }
+
+    /// Every object the table lists is reached from the trailer, by references alone. One that is not is dead weight a
+    /// writer meant to name somewhere.
+    private static func unreachedIssues(store: PDFReadObjects) -> [Issue] {
+        var reached = Set<Int>()
+        var waiting = store.trailer.values.flatMap { references(in: $0) }
+        while let number = waiting.popLast() {
+            guard store.offsets[number] != nil, reached.insert(number).inserted else {
+                continue
+            }
+            // An object that does not read is reported where each object is read.
+            if let value = try? store.resolve(.reference(number)) {
+                waiting += references(in: value)
+            }
+        }
+        return store.offsets.keys.filter { !reached.contains($0) }.sorted().map {
+            Issue(object: $0, message: "nothing reaches it from the trailer")
+        }
     }
 
     private static func describe(_ error: any Error) -> String {

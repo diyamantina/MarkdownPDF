@@ -30,6 +30,7 @@ Every public type is now nested as `MarkdownPDF.<Area>.<Name>`. There are no ali
 
 - With math typesetting on, `\boxed` draws a frame and `\textcolor` draws in the named colour, on a line of their own and
   inside a line of text. A formula with either was printed as its source.
+- `structureIssues(in:)` also names every object that nothing reaches from the trailer.
 
 ### Fixed
 

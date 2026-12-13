@@ -36,3 +36,15 @@ Correction after reading the code on 2026-11-24. One of the three byte inspector
 ### 2026-12-13
 
 The answer key of #66 is in `Docs/oracle.md`, sections 1 and 2. This item no longer waits for #66.
+
+### 2026-12-13: the walk over the fixtures
+
+`PDFWrittenFileCorpusTests` writes every Markdown document of the fixtures four ways (base fonts, bundled fonts, compressed,
+PDF/UA with PDF/A) and checks each file with the reader structure check and `PDFInspector` (which imports nothing of the
+library), that each embedded font name carries its own subset tag, and each `/W` width against the `hmtx` table of the
+program in the file. The structure check now reports an object nothing reaches from the trailer; no written file had one.
+Planted and caught: a moved offset (`PDFReadBackValidationTests`), a reference to no object, a wrong width. Three CJK
+documents are refused when conforming, by name.
+
+Still open: files that other tests write are not walked; a subset is checked by its name, not by which glyphs it holds;
+the widths of CFF fonts are not compared (no corpus file has one).

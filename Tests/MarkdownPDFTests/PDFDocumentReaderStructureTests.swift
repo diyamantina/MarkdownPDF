@@ -212,6 +212,8 @@ struct PDFDocumentReaderStructureTests {
         let data = Self.file { $0[2] = "<< /Type /Page /Parent 2 0 R /Contents 40 0 R >>" }
         #expect(MarkdownPDF.Inspect.Reader.structureIssues(in: data) == [
             Issue(object: 3, message: "it refers to object 40, which the file does not hold"),
+            // The page's own content object is what it no longer names.
+            Issue(object: 4, message: "nothing reaches it from the trailer"),
         ])
     }
 

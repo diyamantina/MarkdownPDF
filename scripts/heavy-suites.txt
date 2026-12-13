@@ -17,3 +17,4 @@ DisplayMathSpacingTests
 KeepTogetherTests
 OutlineOptionsMatrixTests
 ChartTickLabelTests
+PDFWrittenFileCorpusTests

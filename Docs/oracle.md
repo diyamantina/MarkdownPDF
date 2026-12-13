@@ -44,8 +44,11 @@ empty, or when a suite named here is not in the test target.
   (byte inspection), `PDFSyntaxTests`, `PDFDocumentStructureTests`, `PDFObjectRegistryTests`,
   `PDFHeadingDestinationNameTests`, `OutlineDepthTests`, `OutlineOptionsMatrixTests`, `LinkStructureTests`,
   `LinkURIEncodingTests`, `LinkDestinationFormsTests`, `SourceMetadataTests`, `XMPControlCharacterTests`, and the
-  structure check held by `PDFDocumentReaderStructureTests`.
-- **Equivalence**: exact serialized text for object forms; exact offsets and lengths; every reference resolves.
+  structure check held by `PDFDocumentReaderStructureTests`. `PDFWrittenFileCorpusTests` writes every Markdown document
+  of the fixtures four ways and checks each file with that check, the byte inspector, and the widths of each embedded
+  font against the `hmtx` table of the program in the same file.
+- **Equivalence**: exact serialized text for object forms; exact offsets and lengths; every reference resolves and every
+  object is reached from the trailer; each `/W` width is the font's own, rounded to the thousandth of an em.
 - **Failure report**: the structure check names the object and the fault; a serialization test shows expected and
   actual text.
 - **Cases**: handled: what the engine writes. Unsupported: encryption and incremental updates are not written.
@@ -53,7 +56,9 @@ empty, or when a suite named here is not in the test target.
 - **Negative controls**: broken offsets, a wrong stream length, missing page keys, a missing reference and an
   unknown named destination are each rejected; a truncated file and a file moved by one byte are reported.
 - **Parity**: compressed and plain streams of one document are held by `PDFDeflateTests`.
-- **Open**: validity against ISO 32000 as a whole has no checker outside this package.
+- **Open**: validity against ISO 32000 as a whole has no checker outside this package. The corpus walk is over the
+  fixture documents, not over every file another test writes, and its fonts are the bundled TrueType ones: the widths of
+  a CFF font are not compared.
 
 ## 2. PDF reader
 

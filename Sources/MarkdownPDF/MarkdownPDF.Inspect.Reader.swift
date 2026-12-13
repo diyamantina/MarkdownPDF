@@ -94,7 +94,7 @@ public extension MarkdownPDF.Inspect {
         /// Every object the cross-reference table lists is read where the table says it
         /// is: it carries its own number, it parses, it ends with `endobj`, and a stream
         /// ends exactly where its `/Length` says. Every reference names an object the
-        /// file holds. Every stream the reader can decode decodes. The page tree is
+        /// file holds, and every object is reached from the trailer. Every stream the reader can decode decodes. The page tree is
         /// walked: each node counts the pages under it and each child names its parent.
         /// The trailer `/Size` covers every object, the file ends with `%%EOF`, and the
         /// whole document reads with ``init(data:)``.
