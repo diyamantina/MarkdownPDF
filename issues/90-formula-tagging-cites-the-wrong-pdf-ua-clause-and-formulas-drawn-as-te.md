@@ -63,3 +63,10 @@ Proposed slice, oracle first (nothing implemented):
 5. Then change the renderer so the test is green; plant a fault that turns it red.
 
 Not verified in this issue: nothing was built or run; the line numbers; the behaviour with a real screen reader (the LaTeX project's tests, free to read, found NVDA with a math speech engine reads MathML in Foxit and Acrobat; VoiceOver was not tested by anyone found).
+
+## Comments
+
+### 2026-12-13
+
+Part 1 is done since `07e82d9`: a search for "PDF/UA-1, 7.9" outside `issues/` prints nothing and the text names
+clause 7.7. Part 2 is open; its plan, oracle and three design choices are in `Knowledge/formula-structure-plan.md`.
