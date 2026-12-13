@@ -26,3 +26,7 @@ The reference is the issue list: every issue closed as a bug after the candidate
 ## Acceptance
 
 The log exists and ships, and a check fails when a closed bug has no row.
+
+### 2026-12-13: the log and its check
+
+`Docs/errata.md` and `ErrataLogTests`. Open: there is no candidate yet.

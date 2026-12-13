@@ -19,7 +19,7 @@ The checklist of everything that must be closed or decided before MarkdownPDF 1.
 
 Read from the files at `1713f94`; nothing was built or run. A box is ticked only when the whole acceptance of its issue is met.
 
-24 items: done 1, partly done 13, not started 10 (including the reader fault found on 2026-12-05; on 2026-12-13 only that line and the line of #88 were read again).
+24 items: done 1, partly done 14, not started 9 (including the reader fault found on 2026-12-05; on 2026-12-13 only that line and the lines of #87 and #88 were read again).
 
 ### Gate
 
@@ -68,7 +68,7 @@ MarkdownPDF goes to 1.0 together with TileDown and MathTypeset. None of the thre
 - [ ] #81 Documentation: the DocC catalog and the README cover every public symbol and every option (partly done)
 - [ ] #83 Gaps that the TileDown 1.0 work finds in MarkdownPDF (partly done)
 - [ ] #85 Platforms, packaging and the release path (partly done)
-- [ ] #87 Errata log: every defect found after the 1.0 candidate is recorded (not started)
+- [ ] #87 Errata log: every defect found after the 1.0 candidate is recorded (partly done: the log and its check; no candidate yet)
 
 Open issues that are not on this list (#48, #53 and #54, the complex scripts) are to be decided by #76. On 2026-12-05 no decision is written there yet.
 
