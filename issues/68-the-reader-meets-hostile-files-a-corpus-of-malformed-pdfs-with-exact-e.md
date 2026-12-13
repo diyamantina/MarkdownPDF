@@ -36,3 +36,9 @@ Correction after reading the code on 2026-11-24. The reader says of itself that 
 ### 2026-12-13
 
 The answer key of #66 is in `Docs/oracle.md`, section 2. This item no longer waits for #66. It still needs the committed corpus with the expected error of each file, and the named bound.
+
+### 2026-12-13, the corpus
+
+Done: the corpus with the exact error of each file (`PDFReaderHostileCorpusTests`), a crash on a link `/StructParent` no
+integer holds fixed, and bounds on one read (stream, all streams, character codes), tested, with two planted faults
+caught. The reader stays strict. Open: the bounds are per read, not per byte of input, and no time is measured.

@@ -19,6 +19,8 @@ enum PDFDeflate {
         case invalidLengthDistancePair
         case invalidDynamicHeader
         case overSubscribedCode
+        /// The output would be longer than the caller allows.
+        case outputTooLarge
         case incompleteCodeLengths
     }
 
@@ -30,7 +32,9 @@ enum PDFDeflate {
         return output
     }
 
-    static func inflateZlib(_ data: Data) throws -> Data {
+    /// `maximumSize` bounds the output: deflate can expand its input about a thousand times, so a reader of files it did not write
+    /// gives a bound.
+    static func inflateZlib(_ data: Data, maximumSize: Int = .max) throws -> Data {
         let bytes = Array(data)
         guard bytes.count >= 6 else {
             throw InflateError.invalidZlibHeader
@@ -70,6 +74,7 @@ enum PDFDeflate {
                     distanceTable: fixedDistanceTable,
                     reader: &reader,
                     output: &output,
+                    maximumSize: maximumSize,
                 )
             case 2:
                 let tables = try readDynamicTables(reader: &reader)
@@ -78,9 +83,13 @@ enum PDFDeflate {
                     distanceTable: tables.distance,
                     reader: &reader,
                     output: &output,
+                    maximumSize: maximumSize,
                 )
             default:
                 throw InflateError.invalidBlockType
+            }
+            guard output.count <= maximumSize else {
+                throw InflateError.outputTooLarge
             }
         } while !isFinalBlock
 
@@ -268,8 +277,13 @@ enum PDFDeflate {
         distanceTable: HuffmanTable,
         reader: inout BitReader,
         output: inout [UInt8],
+        maximumSize: Int,
     ) throws {
         while true {
+            // A block can be far longer than its input, so the bound is checked inside it too.
+            guard output.count <= maximumSize else {
+                throw InflateError.outputTooLarge
+            }
             let symbol = try literalLengthTable.decode(from: &reader)
             switch symbol {
             case 0 ... 255:

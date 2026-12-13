@@ -8,9 +8,12 @@ struct PDFReadObjects {
     let offsets: [Int: Int]
     /// The trailer dictionary of the newest cross-reference section.
     let trailer: [String: PDFReadValue]
+    /// What this read has used of its limits.
+    let budget: Budget
 
-    init(bytes: [UInt8]) throws {
+    init(bytes: [UInt8], limits: Limits = Limits()) throws {
         self.bytes = bytes
+        budget = Budget(limits)
         guard bytes.starts(with: Array("%PDF-".utf8)) else {
             throw MarkdownPDF.Inspect.Reader.ReadError.malformed("the file does not start with %PDF-")
         }
@@ -143,16 +146,22 @@ struct PDFReadObjects {
         let names: [String] = filter.array?.compactMap(\.name) ?? filter.name.map { [$0] } ?? []
         switch names {
         case []:
+            try budget.decoded(body.count)
             return body
         case ["FlateDecode"]:
             if try resolve(members["DecodeParms"]) != .null {
                 throw MarkdownPDF.Inspect.Reader.ReadError.unsupported("a FlateDecode stream with a predictor")
             }
+            let inflated: [UInt8]
             do {
-                return try Array(PDFDeflate.inflateZlib(Data(body)))
+                inflated = try Array(PDFDeflate.inflateZlib(Data(body), maximumSize: budget.limits.streamBytes))
+            } catch PDFDeflate.InflateError.outputTooLarge {
+                throw budget.streamTooLarge
             } catch {
                 throw MarkdownPDF.Inspect.Reader.ReadError.malformed("a FlateDecode stream does not inflate")
             }
+            try budget.decoded(inflated.count)
+            return inflated
         default:
             throw MarkdownPDF.Inspect.Reader.ReadError.unsupported("the stream filter \(names.joined(separator: ", "))")
         }

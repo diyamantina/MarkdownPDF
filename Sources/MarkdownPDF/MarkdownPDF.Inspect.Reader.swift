@@ -114,13 +114,19 @@ public extension MarkdownPDF.Inspect {
 
         /// Reads `data`. Throws a ``ReadError`` when the file is not a PDF this reader reads.
         public init(data: Data) throws {
-            let store = try PDFReadObjects(bytes: Array(data))
+            try self.init(data: data, limits: PDFReadObjects.Limits())
+        }
+
+        /// Reads `data` within `limits`.
+        init(data: Data, limits: PDFReadObjects.Limits) throws {
+            let store = try PDFReadObjects(bytes: Array(data), limits: limits)
             let catalog = try store.dictionary(store.trailer["Root"], what: "the catalog")
             var pages: [Page] = []
             var visited = Set<Int>()
             var pageObjects: [Int] = []
             var fonts = Set<Font>()
-            try Self.collectPages(catalog["Pages"], depth: 1, inherited: [:], store: store, visited: &visited, objects: &pageObjects, fonts: &fonts, into: &pages)
+            var known: [Int: PDFReadContent.Font] = [:]
+            try Self.collectPages(catalog["Pages"], depth: 1, inherited: [:], store: store, visited: &visited, objects: &pageObjects, fonts: &fonts, known: &known, into: &pages)
             self.pages = pages
             self.fonts = fonts.sorted { ($0.name, $0.isEmbedded ? 1 : 0) < ($1.name, $1.isEmbedded ? 1 : 0) }
             let marked = try store.resolve(store.resolve(catalog["MarkInfo"]).dictionary?["Marked"]) == .boolean(true)
@@ -182,6 +188,7 @@ public extension MarkdownPDF.Inspect {
             visited: inout Set<Int>,
             objects: inout [Int],
             fonts used: inout Set<Font>,
+            known: inout [Int: PDFReadContent.Font],
             into pages: inout [Page],
         ) throws {
             try PDFReadStructure.checkDepth(depth, of: "page tree")
@@ -201,7 +208,7 @@ public extension MarkdownPDF.Inspect {
             }
             if dictionary["Type"]?.name == "Pages" {
                 for kid in try store.resolve(dictionary["Kids"]).array ?? [] {
-                    try collectPages(kid, depth: depth + 1, inherited: inherited, store: store, visited: &visited, objects: &objects, fonts: &used, into: &pages)
+                    try collectPages(kid, depth: depth + 1, inherited: inherited, store: store, visited: &visited, objects: &objects, fonts: &used, known: &known, into: &pages)
                 }
                 return
             }
@@ -212,7 +219,7 @@ public extension MarkdownPDF.Inspect {
                 throw ReadError.malformed("a page has no media box")
             }
             let resources = try store.resolve(inherited["Resources"]).dictionary ?? [:]
-            let fonts = try PDFReadContent.fonts(in: store.resolve(resources["Font"]).dictionary ?? [:], store: store)
+            let fonts = try PDFReadContent.fonts(in: store.resolve(resources["Font"]).dictionary ?? [:], store: store, known: &known)
             for font in fonts.values {
                 used.insert(Font(name: font.name, isEmbedded: font.isEmbedded))
             }
@@ -250,7 +257,7 @@ public extension MarkdownPDF.Inspect {
                     width: abs(rect[2] - rect[0]),
                     height: abs(rect[3] - rect[1]),
                     target: target,
-                    structParent: store.resolve(dictionary["StructParent"]).number.map { Int($0) },
+                    structParent: store.resolve(dictionary["StructParent"]).integer("a link /StructParent"),
                     quadPoints: quadPoints(of: dictionary, store: store),
                 ))
             }

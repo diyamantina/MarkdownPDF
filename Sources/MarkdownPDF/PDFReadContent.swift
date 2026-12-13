@@ -52,14 +52,25 @@ enum PDFReadContent {
     }
 
     /// The fonts of a page's resources, by resource name.
-    static func fonts(in resources: [String: PDFReadValue], store: PDFReadObjects) throws -> [String: Font] {
+    /// `known` holds the fonts read so far, by object number, so that the pages that share a font read it once.
+    static func fonts(in resources: [String: PDFReadValue], store: PDFReadObjects, known: inout [Int: Font]) throws -> [String: Font] {
         var fonts: [String: Font] = [:]
-        for (resource, reference) in resources {
+        // In the order of their names, so that a file that goes over a limit does so at the same place each time.
+        for (resource, reference) in resources.sorted(by: { $0.key < $1.key }) {
+            var object: Int?
+            if case let .reference(number) = reference {
+                object = number
+                // A standard font without a name of its own is named by its resource, so it is not shared.
+                if let font = known[number] {
+                    fonts[resource] = font
+                    continue
+                }
+            }
             let dictionary = try store.dictionary(reference, what: "the font /\(resource)")
             let composite = dictionary["Subtype"]?.name == "Type0"
             var toUnicode: [Int: String]?
             if case .stream = try store.resolve(dictionary["ToUnicode"]) {
-                toUnicode = try characterMap(store.streamData(dictionary["ToUnicode"]))
+                toUnicode = try characterMap(store.streamData(dictionary["ToUnicode"]), budget: store.budget)
             } else if composite {
                 // A composite font with no map has no recoverable characters.
                 toUnicode = [:]
@@ -79,6 +90,7 @@ enum PDFReadContent {
             } else if let first = try store.resolve(dictionary["FirstChar"]).integer("a font /FirstChar") {
                 let widths = try store.resolve(dictionary["Widths"]).array ?? []
                 try checkCodes(from: first, count: widths.count)
+                try store.budget.name(codes: widths.count)
                 for (offset, width) in widths.enumerated() {
                     font.widths[first + offset] = try store.resolve(width).number
                 }
@@ -99,6 +111,9 @@ enum PDFReadContent {
                 }
             }
             fonts[resource] = font
+            if let object, dictionary["BaseFont"] != nil {
+                known[object] = font
+            }
         }
         return fonts
     }
@@ -127,6 +142,7 @@ enum PDFReadContent {
             let second = try store.resolve(entries[index + 1])
             if let list = second.array {
                 try checkCodes(from: first, count: list.count)
+                try store.budget.name(codes: list.count)
                 for (offset, width) in list.enumerated() {
                     widths[first + offset] = try store.resolve(width).number
                 }
@@ -134,6 +150,7 @@ enum PDFReadContent {
             } else if let last = try second.integer("a /W array code"), index + 2 < entries.count, let width = try store.resolve(entries[index + 2]).number, first <= last {
                 try checkCodes(from: first, count: 1)
                 try checkCodes(from: last, count: 1)
+                try store.budget.name(codes: last - first + 1)
                 for code in first ... last {
                     widths[code] = width
                 }
@@ -146,10 +163,17 @@ enum PDFReadContent {
     }
 
     /// Reads the `bfchar` and `bfrange` sections of a `/ToUnicode` CMap.
-    static func characterMap(_ bytes: [UInt8]) throws -> [Int: String] {
+    static func characterMap(_ bytes: [UInt8], budget: PDFReadObjects.Budget) throws -> [Int: String] {
         func code(_ value: PDFReadValue) -> Int? {
             // A code is one or two bytes; four is already more than any font here uses, and more would not fit.
             value.bytes.flatMap { $0.count <= 3 ? $0.reduce(0) { $0 << 8 | Int($1) } : nil }
+        }
+        // A target is a string of up to 512 bytes (ISO 32000-1, 9.10.3).
+        func text(_ target: [UInt8]) throws -> String {
+            guard target.count <= 512 else {
+                throw MarkdownPDF.Inspect.Reader.ReadError.malformed("a character map target is longer than 512 bytes")
+            }
+            return MarkdownPDF.Inspect.Reader.utf16BigEndian(target)
         }
         var map: [Int: String] = [:]
         var scanner = PDFReadScanner(bytes)
@@ -159,7 +183,8 @@ enum PDFReadContent {
             case "endbfchar":
                 for pair in stride(from: 0, to: operands.count - 1, by: 2) {
                     if let source = code(operands[pair]), let target = operands[pair + 1].bytes {
-                        map[source] = MarkdownPDF.Inspect.Reader.utf16BigEndian(target)
+                        try budget.name(codes: 1)
+                        map[source] = try text(target)
                     }
                 }
             case "endbfrange":
@@ -170,11 +195,15 @@ enum PDFReadContent {
                     guard high - low <= highestCode else {
                         throw MarkdownPDF.Inspect.Reader.ReadError.malformed("a character map range is out of range")
                     }
+                    try budget.name(codes: high - low + 1)
                     if let targets = operands[triple + 2].array {
                         for (offset, target) in targets.enumerated() where low + offset <= high {
-                            map[low + offset] = target.bytes.map(MarkdownPDF.Inspect.Reader.utf16BigEndian)
+                            map[low + offset] = try target.bytes.map(text)
                         }
                     } else if let start = operands[triple + 2].bytes, start.count >= 2 {
+                        guard start.count <= 512 else {
+                            throw MarkdownPDF.Inspect.Reader.ReadError.malformed("a character map target is longer than 512 bytes")
+                        }
                         // The last UTF-16 unit of the target counts up through the range.
                         let prefix = Array(start.dropLast(2))
                         let last = Int(start[start.count - 2]) << 8 | Int(start[start.count - 1])

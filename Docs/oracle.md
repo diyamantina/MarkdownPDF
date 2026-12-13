@@ -62,15 +62,19 @@ empty, or when a suite named here is not in the test target.
 - **Domain**: the files the engine writes. A foreign or malformed file must give a typed error.
 - **Authority**: files typed by hand, whose content is known before the reader sees them:
   `PDFDocumentReaderTests`, `PDFDocumentReaderStructureTests`, `PDFReadBackValidationTests`,
-  `PDFReadNestingTests`, `PDFReadTreeDepthTests`, `PDFReaderHostileNumberTests`.
+  `PDFReadNestingTests`, `PDFReadTreeDepthTests`, `PDFReaderHostileNumberTests`, and the corpus of damaged and hostile
+  files with the exact error of each, `PDFReaderHostileCorpusTests`.
 - **Equivalence**: exact strings and numbers. A word box is one em tall, the line box of the renderer.
 - **Failure report**: the thrown error, or the expected and actual value of the hand-written file.
 - **Cases**: handled: the engine's feature set. Unsupported: anything outside it, refused. Intentionally divergent:
   text outside the page is reported, not dropped. Blocked: general validity for viewers.
 - **Negative controls**: the hand-written faults, the hostile numbers and the depth limits.
 - **Parity**: none, there is one reading path.
-- **Open**: no committed corpus of malformed files with the expected error of each, and no stated bound on memory
-  and time (issue 68).
+- **Bounds**: one stream decodes to at most 256 MiB, all the streams of one read to at most 1 GiB (a stream counted each
+  time it is decoded), and the width tables and character maps name at most 4194304 codes, a font that pages share read
+  once. Nesting and tree depth have their own limits.
+- **Open**: the bounds are on a whole read, not per byte of input, and time is bounded only through them: no time is
+  measured (issue 68).
 
 ## 3. TrueType and CFF fonts
 
