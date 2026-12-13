@@ -19,7 +19,7 @@ The checklist of everything that must be closed or decided before MarkdownPDF 1.
 
 Read from the files at `1713f94`; nothing was built or run. A box is ticked only when the whole acceptance of its issue is met.
 
-24 items: done 0, partly done 13, not started 11 (including the reader fault found on 2026-12-05).
+24 items: done 1, partly done 13, not started 10 (including the reader fault found on 2026-12-05; on 2026-12-13 only that line and the line of #88 were read again).
 
 ### Gate
 
@@ -38,8 +38,8 @@ MarkdownPDF goes to 1.0 together with TileDown and MathTypeset. None of the thre
 ### Correctness (blocked by #66)
 
 - [ ] #68 The reader meets hostile files: a corpus of malformed PDFs with exact expected errors (partly done)
-- [ ] [The reader recurses without a limit on nested arrays and dictionaries](2026-12-05-the-reader-recurses-without-a-limit-on-nested-arrays-and-dictionaries.md) (not started)
-- [ ] #88 A document with a list nested 33 levels ends the process (partly done: closed in its file, but a very deep list is not tested, the limit is not in the README or the documentation, and the planted fault is not a test)
+- [x] [The reader recurses without a limit on nested arrays and dictionaries](2026-12-05-the-reader-recurses-without-a-limit-on-nested-arrays-and-dictionaries.md) (done 2026-12-05, closed in its file; this line was out of date)
+- [ ] #88 A document with a list nested 33 levels ends the process (partly done: tested to 10000 levels and the limit is in the README; the planted fault is not a test)
 - [ ] #69 Every written file is verified by the library's own reader (partly done)
 - [ ] #70 Text extraction round trip: what is drawn is what the reader extracts (partly done)
 - [ ] #71 A torture test: one adversarial document that uses every feature and every edge at once (not started)

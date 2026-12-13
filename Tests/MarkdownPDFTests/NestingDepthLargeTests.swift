@@ -12,6 +12,12 @@ struct NestingDepthLargeTests {
         try await NestingDepthTests.expectListKeepsItsWords(depth: depth)
     }
 
+    /// A list can nest on one line (`- - - text`), so its input grows with the depth and not with its square.
+    @Test("a list nested this many levels on one line renders on a small stack and keeps its words", arguments: [10000])
+    func listOnOneLine(depth: Int) async throws {
+        try await NestingDepthTests.expectOneLineListKeepsItsWords(depth: depth)
+    }
+
     @Test("a quote nested this many levels renders on a small stack and keeps its words", arguments: [100, 1000, 10000])
     func quote(depth: Int) async throws {
         try await NestingDepthTests.expectQuoteKeepsItsWords(depth: depth)

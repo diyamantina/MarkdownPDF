@@ -36,3 +36,9 @@ The cases above pass; the nesting limit of the layout is stated in the documenta
 ### Mihaela, 2026-11-26T03:33:16+01:00
 
 Fixed in 0.18.6 (commit 93c5990): a quote or list deeper than 16 levels is drawn as prose, and the tests render lists, quotes and footnotes up to 10000 levels on a small stack (a list to 1000, because its input grows with the square of the depth). Re-checked on main ac49d9e: the nesting tests pass. Remainders against the written acceptance: the list test stops at 1000 levels; the limit of 16 is not in README.md or Docs/ (it is in the CHANGELOG and Knowledge/); the planted fault checked in a child process is not a test, only a measurement noted in the test file.
+
+### 2026-12-13: two of the three remainders
+
+The limit of 16 is in README.md, and a list of 10000 levels written on one line renders (`NestingDepthLargeTests`), so the
+list reaches the depth of the other two cases. Left: the planted fault is a measurement noted in the test file, not a test
+that runs in a child process. The very deep list of one item per line stays at 1000, its input growing with the square.

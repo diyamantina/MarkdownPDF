@@ -85,6 +85,12 @@ struct NestingDepthTests {
         #expect(words.contains("level \(depth)"), "the deepest item is in the PDF")
     }
 
+    static func expectOneLineListKeepsItsWords(depth: Int) async throws {
+        let line = "Nested list.\n\n" + String(repeating: "- ", count: depth) + "bottom \(depth)\n"
+        let data = try await renderOnSmallStack(line)
+        #expect(try text(of: data).contains("bottom \(depth)"))
+    }
+
     static func expectQuoteKeepsItsWords(depth: Int) async throws {
         let data = try await renderOnSmallStack(nestedQuote(depth: depth))
         #expect(try text(of: data).contains("bottom \(depth)"))

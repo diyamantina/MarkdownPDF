@@ -166,6 +166,9 @@ Text](#help-wanted-international-text) and epic
 principle throughout: render every character the active fonts can represent, and
 degrade visibly and recoverably, never with a silent `?`.
 
+Quotes and lists nest to 16 levels. A deeper one is drawn as ordinary paragraphs with its markers as typed, so no
+word is lost. The Markdown parser has its own limit of 32 levels, past which the text is already plain.
+
 ## Package Products
 
 | Product | Kind | Purpose |
