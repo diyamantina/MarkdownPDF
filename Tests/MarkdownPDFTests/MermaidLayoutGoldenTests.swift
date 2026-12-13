@@ -47,7 +47,7 @@ struct MermaidLayoutGoldenTests {
     static func rendered() throws -> String {
         try corpus.map { name, source in
             let markdown = "```mermaid\n\(source)\n```\n"
-            let data = try MarkdownPDFRenderer().render(markdown: markdown)
+            let data = try MarkdownPDF.Render.Engine().render(markdown: markdown)
             return "=== \(name)\n\(PDFInspector(data).text)\n"
         }.joined()
     }

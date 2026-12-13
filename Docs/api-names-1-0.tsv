@@ -1,0 +1,17 @@
+# The public types of 1.0 (issue 67): the old flat name and the path under the root `MarkdownPDF`.
+root-module MarkdownPDFNamespace
+MarkdownPDFRenderer       Render.Engine
+MarkdownPDFError          Render.Failure
+PDFOptions                Render.Options
+PDFColor                  Style.Color
+PDFDocumentReader         Inspect.Reader
+MarkdownSource            Input.Source
+MarkdownParser            Input.Parser
+MarkdownBlock             Input.Block
+MarkdownInline            Input.Inline
+MarkdownDocument          Input.Document
+MarkdownMath              Input.Math
+MarkdownPDFMacRenderer    Mac.Renderer
+MarkdownPDFLinuxRenderer  Linux.Renderer
+ResumeDocument            Resume.Document
+ResumeMarkdownTemplate    Resume.Template

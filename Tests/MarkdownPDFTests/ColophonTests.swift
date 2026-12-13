@@ -39,8 +39,8 @@ struct ColophonTests {
         return encoder.encode()
     }
 
-    private func render(_ markdown: String, _ options: PDFOptions) throws -> Data {
-        try MarkdownPDFRenderer(options: options).render(markdown: markdown)
+    private func render(_ markdown: String, _ options: MarkdownPDF.Render.Options) throws -> Data {
+        try MarkdownPDF.Render.Engine(options: options).render(markdown: markdown)
     }
 
     /// The Markdown the specification gives for the default page.
@@ -62,22 +62,22 @@ struct ColophonTests {
 
     @Test("The colophon is off by default and equality is by value")
     func apiDefaults() {
-        #expect(PDFOptions().colophon == .disabled)
-        #expect(!PDFOptions.Colophon.disabled.isEnabled)
-        #expect(PDFOptions.Colophon.enabled.isEnabled)
-        #expect(PDFOptions.Colophon.enabled.markdown == nil)
-        #expect(PDFOptions.Colophon.enabled(markdown: "# A").markdown == "# A")
-        #expect(PDFOptions.Colophon.enabled(markdown: "# A") == .enabled(markdown: "# A"))
-        #expect(PDFOptions.Colophon.enabled(markdown: "# A") != .enabled(markdown: "# B"))
-        #expect(PDFOptions.Colophon.enabled != .disabled)
-        #expect(PDFOptions().ignoreHTMLComments == .disabled)
+        #expect(MarkdownPDF.Render.Options().colophon == .disabled)
+        #expect(!MarkdownPDF.Render.Options.Colophon.disabled.isEnabled)
+        #expect(MarkdownPDF.Render.Options.Colophon.enabled.isEnabled)
+        #expect(MarkdownPDF.Render.Options.Colophon.enabled.markdown == nil)
+        #expect(MarkdownPDF.Render.Options.Colophon.enabled(markdown: "# A").markdown == "# A")
+        #expect(MarkdownPDF.Render.Options.Colophon.enabled(markdown: "# A") == .enabled(markdown: "# A"))
+        #expect(MarkdownPDF.Render.Options.Colophon.enabled(markdown: "# A") != .enabled(markdown: "# B"))
+        #expect(MarkdownPDF.Render.Options.Colophon.enabled != .disabled)
+        #expect(MarkdownPDF.Render.Options().ignoreHTMLComments == .disabled)
     }
 
     // MARK: Default text
 
     @Test("The default blocks are the parse of the specified Markdown")
     func defaultBlocksMatchTheSpecification() {
-        let parsed = MarkdownParser().parse(specification(title: "Book Title", author: "Jane Doe")).blocks
+        let parsed = MarkdownPDF.Input.Parser().parse(specification(title: "Book Title", author: "Jane Doe")).blocks
         #expect(ColophonDefaultText.blocks(title: "Book Title", author: "Jane Doe") == parsed)
     }
 
@@ -99,7 +99,7 @@ struct ColophonTests {
 
     @Test("Markdown characters in the title and author are drawn literally")
     func literalTitleAndAuthor() throws {
-        let options = PDFOptions(title: "A *b* [c](d) _e_", author: "J. `Q` Public", colophon: .enabled)
+        let options = MarkdownPDF.Render.Options(title: "A *b* [c](d) _e_", author: "J. `Q` Public", colophon: .enabled)
         let pdf = try render("# Body", options)
         let pages = try pageTexts(pdf, name: "colophon-literal")
         let last = try #require(pages.last)
@@ -112,7 +112,7 @@ struct ColophonTests {
 
     @Test("The colophon is the last page and starts on a fresh page")
     func lastPage() throws {
-        let options = PDFOptions(title: "My Book", author: "Jane Doe", colophon: .enabled)
+        let options = MarkdownPDF.Render.Options(title: "My Book", author: "Jane Doe", colophon: .enabled)
         let pdf = try render(Self.threePages, options)
         let pages = try pageTexts(pdf, name: "colophon-last")
         try #require(pages.count == 4)
@@ -130,10 +130,10 @@ struct ColophonTests {
 
     @Test("The index comes immediately before the colophon, on its own page")
     func indexThenColophon() throws {
-        let options = PDFOptions(
+        let options = MarkdownPDF.Render.Options(
             title: "My Book",
             tableOfContents: .enabled,
-            index: PDFOptions.Index(isEnabled: true, terms: ["alpha"]),
+            index: MarkdownPDF.Render.Options.Index(isEnabled: true, terms: ["alpha"]),
             colophon: .enabled,
         )
         let pdf = try render(Self.threePages, options)
@@ -150,11 +150,11 @@ struct ColophonTests {
     @Test("The colophon is last with a cover, page numbers, contents and index together")
     func everythingTogether() throws {
         let png = solidPNG(width: 20, height: 28)
-        let options = PDFOptions(
+        let options = MarkdownPDF.Render.Options(
             title: "My Book",
-            tableOfContents: PDFOptions.TableOfContents(isEnabled: true, maximumDepth: 3),
-            pageNumbers: PDFOptions.PageNumbers(isEnabled: true, format: .ofTotal),
-            index: PDFOptions.Index(isEnabled: true, terms: ["alpha"]),
+            tableOfContents: MarkdownPDF.Render.Options.TableOfContents(isEnabled: true, maximumDepth: 3),
+            pageNumbers: MarkdownPDF.Render.Options.PageNumbers(isEnabled: true, format: .ofTotal),
+            index: MarkdownPDF.Render.Options.Index(isEnabled: true, terms: ["alpha"]),
             author: "Jane Doe",
             cover: .enabled(image: .data(png)),
             colophon: .enabled,
@@ -173,7 +173,7 @@ struct ColophonTests {
 
     @Test("With no contents or index the colophon still follows the body")
     func colophonAlone() throws {
-        let pdf = try render("# Only", PDFOptions(colophon: .enabled))
+        let pdf = try render("# Only", MarkdownPDF.Render.Options(colophon: .enabled))
         let pages = try pageTexts(pdf, name: "colophon-alone")
         #expect(pages.count == 2)
         #expect(pages[1].hasPrefix("Colophon"))
@@ -181,7 +181,7 @@ struct ColophonTests {
 
     @Test("An empty document with a colophon is one colophon page")
     func emptyDocument() throws {
-        let pdf = try MarkdownPDFRenderer(options: PDFOptions(colophon: .enabled)).render(sources: [])
+        let pdf = try MarkdownPDF.Render.Engine(options: MarkdownPDF.Render.Options(colophon: .enabled)).render(sources: [])
         let pages = try pageTexts(pdf, name: "colophon-empty")
         #expect(pages.count == 1)
         #expect(pages[0].hasPrefix("Colophon"))
@@ -189,10 +189,10 @@ struct ColophonTests {
 
     @Test("Merged sources keep the colophon after all of them")
     func mergedSources() throws {
-        let options = PDFOptions(title: "Merged", index: PDFOptions.Index(isEnabled: true, terms: ["alpha"]), colophon: .enabled)
-        let pdf = try MarkdownPDFRenderer(options: options).render(sources: [
-            MarkdownSource(markdown: "# One\n\nalpha"),
-            MarkdownSource(markdown: "# Two\n\nalpha"),
+        let options = MarkdownPDF.Render.Options(title: "Merged", index: MarkdownPDF.Render.Options.Index(isEnabled: true, terms: ["alpha"]), colophon: .enabled)
+        let pdf = try MarkdownPDF.Render.Engine(options: options).render(sources: [
+            MarkdownPDF.Input.Source(markdown: "# One\n\nalpha"),
+            MarkdownPDF.Input.Source(markdown: "# Two\n\nalpha"),
         ])
         let pages = try pageTexts(pdf, name: "colophon-merged")
         #expect(pages.count == 4)
@@ -204,11 +204,11 @@ struct ColophonTests {
 
     @Test("The contents list the index and the colophon with their printed page numbers")
     func contentsPageNumbers() throws {
-        let options = PDFOptions(
+        let options = MarkdownPDF.Render.Options(
             title: "My Book",
             tableOfContents: .enabled,
-            pageNumbers: PDFOptions.PageNumbers(isEnabled: true, firstPageNumber: 5),
-            index: PDFOptions.Index(isEnabled: true, terms: ["alpha"]),
+            pageNumbers: MarkdownPDF.Render.Options.PageNumbers(isEnabled: true, firstPageNumber: 5),
+            index: MarkdownPDF.Render.Options.Index(isEnabled: true, terms: ["alpha"]),
             colophon: .enabled,
         )
         let pdf = try render(Self.threePages, options)
@@ -238,7 +238,7 @@ struct ColophonTests {
 
     @Test("The colophon heading is an outline entry and a named destination on the last page")
     func outlineAndDestination() throws {
-        let pdf = try render(Self.threePages, PDFOptions(title: "T", colophon: .enabled))
+        let pdf = try render(Self.threePages, MarkdownPDF.Render.Options(title: "T", colophon: .enabled))
         let inspector = PDFInspector(pdf)
         #expect(inspector.text.contains("/Title (Colophon)"))
         let destination = try #require(inspector.namedDestinationPages.first { $0.key.contains("colophon") })
@@ -250,7 +250,7 @@ struct ColophonTests {
 
     @Test("The visible URL carries a real URI annotation on the last page")
     func linkAnnotation() throws {
-        let pdf = try render(Self.threePages, PDFOptions(title: "T", colophon: .enabled))
+        let pdf = try render(Self.threePages, MarkdownPDF.Render.Options(title: "T", colophon: .enabled))
         let inspector = PDFInspector(pdf)
         let annotations = inspector.indirectObjects.filter { $0.content.contains("/URI (\(Self.url))") }
         #expect(annotations.count == 1)
@@ -269,7 +269,7 @@ struct ColophonTests {
 
     @Test("Custom text replaces the default entirely")
     func customText() throws {
-        let options = PDFOptions(
+        let options = MarkdownPDF.Render.Options(
             title: "T",
             author: "A",
             colophon: .enabled(markdown: "## Credits\n\nSet in Fira Sans by hand.\n"),
@@ -288,9 +288,9 @@ struct ColophonTests {
     func longCustomText() throws {
         let paragraphs = (1 ... 120).map { "Paragraph \($0) of the colophon text with some words to fill a line." }
             .joined(separator: "\n\n")
-        let options = PDFOptions(
+        let options = MarkdownPDF.Render.Options(
             pageNumbers: .enabled,
-            index: PDFOptions.Index(isEnabled: true, terms: ["alpha"]),
+            index: MarkdownPDF.Render.Options.Index(isEnabled: true, terms: ["alpha"]),
             colophon: .enabled(markdown: "# Long\n\n" + paragraphs),
         )
         let pdf = try render(Self.threePages, options)
@@ -308,15 +308,15 @@ struct ColophonTests {
 
     @Test("Empty custom text is an error, not a silent skip", arguments: ["", "   ", "\n\n\t\n"])
     func emptyCustomText(_ text: String) {
-        let options = PDFOptions(colophon: .enabled(markdown: text))
-        #expect(throws: MarkdownPDFError.colophonTextEmpty) {
-            try MarkdownPDFRenderer(options: options).render(markdown: "# A")
+        let options = MarkdownPDF.Render.Options(colophon: .enabled(markdown: text))
+        #expect(throws: MarkdownPDF.Render.Failure.colophonTextEmpty) {
+            try MarkdownPDF.Render.Engine(options: options).render(markdown: "# A")
         }
     }
 
     @Test("Custom text that is only an HTML comment still renders its page")
     func commentOnlyCustomText() throws {
-        let options = PDFOptions(ignoreHTMLComments: .enabled, colophon: .enabled(markdown: "<!-- nothing -->"))
+        let options = MarkdownPDF.Render.Options(ignoreHTMLComments: .enabled, colophon: .enabled(markdown: "<!-- nothing -->"))
         let pdf = try render("# A", options)
         // The colophon is enabled and non-empty before stripping, so it is honoured: one blank page.
         #expect(try pageTexts(pdf, name: "colophon-comment-only").count == 2)
@@ -325,15 +325,15 @@ struct ColophonTests {
     @Test("Comments in custom text are dropped when the option is on and kept as text otherwise")
     func customTextComments() throws {
         let text = "# Credits\n\nSet by hand.<!--say: set-->\n"
-        let on = try render("# A", PDFOptions(ignoreHTMLComments: .enabled, colophon: .enabled(markdown: text)))
+        let on = try render("# A", MarkdownPDF.Render.Options(ignoreHTMLComments: .enabled, colophon: .enabled(markdown: text)))
         #expect(try !#require(pageTexts(on, name: "colophon-comments-on").last).contains("<!--"))
-        let off = try render("# A", PDFOptions(colophon: .enabled(markdown: text)))
+        let off = try render("# A", MarkdownPDF.Render.Options(colophon: .enabled(markdown: text)))
         #expect(try #require(pageTexts(off, name: "colophon-comments-off").last).contains("<!--say: set-->"))
     }
 
     @Test("Custom text with non-WinAnsi characters switches to the embedded font like any text")
     func nonWinAnsiColophon() throws {
-        let options = PDFOptions(author: "Mihaela Mihaljevi\u{107}", colophon: .enabled)
+        let options = MarkdownPDF.Render.Options(author: "Mihaela Mihaljevi\u{107}", colophon: .enabled)
         let pdf = try render("# A", options)
         let last = try #require(pageTexts(pdf, name: "colophon-unicode").last)
         #expect(last.contains("Mihaljevi\u{107}") || last.contains("Mihaela"))
@@ -343,8 +343,8 @@ struct ColophonTests {
 
     @Test("The index does not search the colophon, so a term found only there makes no index")
     func indexIgnoresColophon() throws {
-        let options = PDFOptions(
-            index: PDFOptions.Index(isEnabled: true, terms: ["typeset", "colophon"]),
+        let options = MarkdownPDF.Render.Options(
+            index: MarkdownPDF.Render.Options.Index(isEnabled: true, terms: ["typeset", "colophon"]),
             colophon: .enabled,
         )
         let pdf = try render("# Body\n\nNothing indexed here.", options)
@@ -355,7 +355,7 @@ struct ColophonTests {
 
     @Test("A tagged PDF with a colophon is structurally sound")
     func tagged() throws {
-        let options = PDFOptions(title: "T", taggedPDF: .enabled, author: "A", colophon: .enabled)
+        let options = MarkdownPDF.Render.Options(title: "T", taggedPDF: .enabled, author: "A", colophon: .enabled)
         let pdf = try render(Self.threePages, options)
         let inspector = PDFInspector(pdf)
         #expect(inspector.canonicalStructureIssues().isEmpty, "\(inspector.canonicalStructureReport())")
@@ -366,11 +366,11 @@ struct ColophonTests {
 
     @Test("A disabled colophon and disabled comment option leave the bytes unchanged")
     func disabledIsByteIdentical() throws {
-        let base = PDFOptions(
+        let base = MarkdownPDF.Render.Options(
             title: "T",
             tableOfContents: .enabled,
             pageNumbers: .enabled,
-            index: PDFOptions.Index(isEnabled: true, terms: ["alpha"]),
+            index: MarkdownPDF.Render.Options.Index(isEnabled: true, terms: ["alpha"]),
         )
         var explicit = base
         explicit.colophon = .disabled

@@ -6,8 +6,8 @@ struct PDFDocumentMetadata {
     var sourceURL: String?
     var subject: String?
     var keywords: String?
-    var conformance: PDFOptions.Conformance = .none
-    var documentStrings: PDFOptions.DocumentStrings = .winAnsi
+    var conformance: MarkdownPDF.Render.Options.Conformance = .none
+    var documentStrings: MarkdownPDF.Render.Options.DocumentStrings = .winAnsi
 
     var isEmpty: Bool {
         cleanTitle == nil && cleanAuthor == nil && cleanSourceURL == nil && cleanSubject == nil && cleanKeywords == nil

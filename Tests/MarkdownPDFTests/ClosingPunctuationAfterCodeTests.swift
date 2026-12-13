@@ -10,10 +10,10 @@ struct ClosingPunctuationAfterCodeTests {
     private static let marks = [".", ",", ";", ":", "!", "?", ")"]
 
     private func words(_ markdown: String, rightMargin: Double) throws -> [String] {
-        var options = PDFOptions(embeddedFonts: .dejaVu)
-        options.margins = PDFOptions.Margins(top: 54, right: rightMargin, bottom: 54, left: 54)
-        let data = try MarkdownPDFRenderer(options: options).render(markdown: markdown)
-        return try PDFDocumentReader(data: data).pages.flatMap(\.words).map(\.text)
+        var options = MarkdownPDF.Render.Options(embeddedFonts: .dejaVu)
+        options.margins = MarkdownPDF.Render.Options.Margins(top: 54, right: rightMargin, bottom: 54, left: 54)
+        let data = try MarkdownPDF.Render.Engine(options: options).render(markdown: markdown)
+        return try MarkdownPDF.Inspect.Reader(data: data).pages.flatMap(\.words).map(\.text)
     }
 
     @Test("a table cell that ends with a code span and a mark, the real cell of the swiftui-3d-is-flat table", arguments: marks)

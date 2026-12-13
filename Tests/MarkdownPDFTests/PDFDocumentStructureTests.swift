@@ -153,7 +153,7 @@ struct PDFDocumentStructureTests {
     func serializesPageDictionaryWithCanonicalKeys() {
         let page = PDFPageDictionary(
             parent: PDFSyntax.Reference(objectNumber: 2),
-            mediaBox: PDFOptions.PageSize(width: 300, height: 400),
+            mediaBox: MarkdownPDF.Render.Options.PageSize(width: 300, height: 400),
             resources: PDFSyntax.Dictionary([
                 .init(
                     "Font",
@@ -183,7 +183,7 @@ struct PDFDocumentStructureTests {
     func omitsEmptyAnnotationArray() {
         let page = PDFPageDictionary(
             parent: PDFSyntax.Reference(objectNumber: 2),
-            mediaBox: PDFOptions.PageSize(width: 300, height: 400),
+            mediaBox: MarkdownPDF.Render.Options.PageSize(width: 300, height: 400),
             resources: PDFSyntax.Dictionary(),
             contents: PDFSyntax.Reference(objectNumber: 4),
             annotations: [],
@@ -330,9 +330,9 @@ struct PDFDocumentStructureTests {
     func serializesTypedGraphicsContentStreamOperators() {
         var stream = PDFContentStream()
 
-        stream.append(.setFillColor(PDFColor(red: 0.05, green: 0.24, blue: 0.62)))
+        stream.append(.setFillColor(MarkdownPDF.Style.Color(red: 0.05, green: 0.24, blue: 0.62)))
         stream.append([
-            .setStrokeColor(PDFColor(red: 0.35, green: 0.35, blue: 0.35)),
+            .setStrokeColor(MarkdownPDF.Style.Color(red: 0.35, green: 0.35, blue: 0.35)),
             .setLineWidth(0.5),
             .moveTo(x: 10, y: 12),
             .lineTo(x: 40, y: 12),
@@ -400,7 +400,7 @@ struct PDFDocumentStructureTests {
 
     @Test("Renderer font model keeps custom non-Type1 font sets on simple TrueType output")
     func rendererFontModelKeepsCustomNonType1FontSetsOnSimpleTrueTypeOutput() {
-        let customCompositeNameSet = PDFOptions.FontSet(
+        let customCompositeNameSet = MarkdownPDF.Render.Options.FontSet(
             regular: "Portable-Regular",
             bold: "Portable-Bold",
             italic: "Portable-Italic",
@@ -565,7 +565,7 @@ struct PDFDocumentStructureTests {
             y: 120,
         )
         let data = try PDFDocumentWriter(
-            pageSize: PDFOptions.PageSize(width: 300, height: 200),
+            pageSize: MarkdownPDF.Render.Options.PageSize(width: 300, height: 200),
             fontSet: .pdfBase,
             pages: [canvas],
             images: [],
@@ -607,7 +607,7 @@ struct PDFDocumentStructureTests {
             y: 120,
         )
         let data = try PDFDocumentWriter(
-            pageSize: PDFOptions.PageSize(width: 300, height: 200),
+            pageSize: MarkdownPDF.Render.Options.PageSize(width: 300, height: 200),
             fontSet: .pdfBase,
             pages: [canvas],
             images: [],
@@ -649,7 +649,7 @@ struct PDFDocumentStructureTests {
             y: 120,
         )
         let data = try PDFDocumentWriter(
-            pageSize: PDFOptions.PageSize(width: 300, height: 200),
+            pageSize: MarkdownPDF.Render.Options.PageSize(width: 300, height: 200),
             fontSet: .pdfBase,
             pages: [canvas],
             images: [],
@@ -692,7 +692,7 @@ struct PDFDocumentStructureTests {
             y: 120,
         )
         let data = try PDFDocumentWriter(
-            pageSize: PDFOptions.PageSize(width: 300, height: 200),
+            pageSize: MarkdownPDF.Render.Options.PageSize(width: 300, height: 200),
             fontSet: .pdfBase,
             pages: [canvas],
             images: [],
@@ -731,7 +731,7 @@ struct PDFDocumentStructureTests {
 
         do {
             _ = try PDFDocumentWriter(
-                pageSize: PDFOptions.PageSize(width: 300, height: 200),
+                pageSize: MarkdownPDF.Render.Options.PageSize(width: 300, height: 200),
                 fontSet: .pdfBase,
                 pages: [canvas],
                 images: [],
@@ -749,7 +749,7 @@ struct PDFDocumentStructureTests {
 
     @Test("Renderer keeps deterministic document spine object order")
     func rendererKeepsDeterministicDocumentSpineObjectOrder() throws {
-        let data = try MarkdownPDFRenderer().render(markdown: "Hello from MarkdownPDF.")
+        let data = try MarkdownPDF.Render.Engine().render(markdown: "Hello from MarkdownPDF.")
         let objects = PDFInspector(data).indirectObjects
 
         #expect(objects.map(\.number) == [1, 2, 3, 4, 5])
@@ -768,7 +768,7 @@ struct PDFDocumentStructureTests {
 
     @Test("Renderer keeps deterministic font resource order")
     func rendererKeepsDeterministicFontResourceOrder() throws {
-        let data = try MarkdownPDFRenderer().render(markdown: "Regular **Bold** *Italic* `code`")
+        let data = try MarkdownPDF.Render.Engine().render(markdown: "Regular **Bold** *Italic* `code`")
         let text = String(decoding: data, as: UTF8.self)
 
         #expect(text.contains("/Font << /F1 3 0 R /F2 4 0 R /F3 5 0 R /F4 6 0 R >>"))

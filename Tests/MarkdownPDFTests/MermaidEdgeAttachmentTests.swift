@@ -51,7 +51,7 @@ struct MermaidEdgeAttachmentTests {
     private static let tolerance = 0.01
 
     private func content(_ diagram: String) throws -> String {
-        try PDFInspector(MarkdownPDFRenderer().render(markdown: "```mermaid\n\(diagram)\n```\n")).text
+        try PDFInspector(MarkdownPDF.Render.Engine().render(markdown: "```mermaid\n\(diagram)\n```\n")).text
     }
 
     /// The filled rectangles of the page content, `x y width height re f`, the largest first: the diagram's ground, then the nodes.
@@ -257,7 +257,7 @@ struct MermaidEdgeAttachmentTests {
         ```
 
         """
-        let data = try MarkdownPDFRenderer().render(markdown: markdown)
+        let data = try MarkdownPDF.Render.Engine().render(markdown: markdown)
         let text = PDFInspector(data).text
         #expect(!text.contains("Unsupported"))
         let filled = boxes(in: text)
@@ -276,7 +276,7 @@ struct MermaidEdgeAttachmentTests {
         #expect(onTheLine.count == 1, Comment(rawValue: "\(onTheLine.count) strokes lie on the line between the two nodes"))
 
         // The label is drawn 3 pt above the bottom of its ground, which is its size and 4 pt high.
-        let label = try #require(PDFDocumentReader(data: data).pages.flatMap(\.words).first { $0.text == "re-run" })
+        let label = try #require(MarkdownPDF.Inspect.Reader(data: data).pages.flatMap(\.words).first { $0.text == "re-run" })
         let groundBottom = label.y - 3
         let groundTop = groundBottom + label.fontSize + 4
         #expect(groundBottom > line + 0.4 || groundTop < line - 0.4, Comment(rawValue: "the label's ground (\(groundBottom) to \(groundTop)) covers the line at \(line)"))
@@ -285,7 +285,7 @@ struct MermaidEdgeAttachmentTests {
 
     @Test("top-down, a link down and a labelled link back up: the label's ground is beside the upright line, not on it")
     func wayBackUpIsBesideTheWayDown() throws {
-        let data = try MarkdownPDFRenderer().render(markdown: "```mermaid\nflowchart TD\n  A[First] --> B[Second]\n  B -.->|feedback| A\n```\n")
+        let data = try MarkdownPDF.Render.Engine().render(markdown: "```mermaid\nflowchart TD\n  A[First] --> B[Second]\n  B -.->|feedback| A\n```\n")
         let text = PDFInspector(data).text
         #expect(!text.contains("Unsupported"))
         let filled = boxes(in: text)
@@ -294,7 +294,7 @@ struct MermaidEdgeAttachmentTests {
         #expect(near(line, filled[2].centerX))
         let upright = strokes(in: text).filter { near($0.x1, line) && near($0.x2, line) }
         #expect(upright.count == 1, Comment(rawValue: "\(upright.count) strokes lie on the upright line between the two nodes"))
-        let label = try #require(PDFDocumentReader(data: data).pages.flatMap(\.words).first { $0.text == "feedback" })
+        let label = try #require(MarkdownPDF.Inspect.Reader(data: data).pages.flatMap(\.words).first { $0.text == "feedback" })
         let groundLeft = label.x - 3
         let groundRight = label.x + label.width + 3
         #expect(groundRight < line - 0.4 || groundLeft > line + 0.4, Comment(rawValue: "the label's ground (\(groundLeft) to \(groundRight)) covers the line at \(line)"))

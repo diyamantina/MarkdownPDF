@@ -51,7 +51,7 @@ struct LargeDocumentFixtureTests {
 
     private func assertLargeDocument(
         fixture: String,
-        pageSize: PDFOptions.PageSize,
+        pageSize: MarkdownPDF.Render.Options.PageSize,
         artifact: String,
         mediaBoxNumbers: [String],
         distinctiveText: String,
@@ -59,8 +59,8 @@ struct LargeDocumentFixtureTests {
     ) throws {
         let markdown = try loadFixture(fixture)
         #expect(markdown.count > 30000, "Expected a large fixture for \(fixture)")
-        let data = try MarkdownPDFRenderer(
-            options: PDFOptions(pageSize: pageSize, title: distinctiveText),
+        let data = try MarkdownPDF.Render.Engine(
+            options: MarkdownPDF.Render.Options(pageSize: pageSize, title: distinctiveText),
         ).render(markdown: markdown)
         try PDFValidation.writeArtifact(data, name: "\(artifact).pdf")
         let inspector = PDFInspector(data)
@@ -73,7 +73,7 @@ struct LargeDocumentFixtureTests {
         #expect(inspector.streamLengthsMatch())
 
         PDFValidation.expectSoundStructure(data, name: fixture)
-        let document = try PDFDocumentReader(data: data)
+        let document = try MarkdownPDF.Inspect.Reader(data: data)
         #expect(document.pageCount == inspector.pageCount, "the reader and the inspector count different pages for \(fixture)")
         #expect(document.pages.allSatisfy { $0.size == pageSize }, "a page of \(fixture) is not \(pageSize)")
         #expect(document.text.contains(distinctiveText), "Missing \(distinctiveText) in \(fixture) extraction")

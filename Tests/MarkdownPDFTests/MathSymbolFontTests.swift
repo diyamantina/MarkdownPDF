@@ -7,13 +7,13 @@ import Testing
 /// With no faces of the caller's own, every typeset formula uses the math face. A document that does not typeset math does not.
 @Suite("Math symbols are drawn, not spelled out")
 struct MathSymbolFontTests {
-    private func words(_ markdown: String, math: PDFOptions.MathTypesetting = .enabled) throws -> [String] {
-        let data = try MarkdownPDFRenderer(options: PDFOptions(mathTypesetting: math)).render(markdown: markdown)
-        return try PDFDocumentReader(data: data).pages.flatMap(\.words).map(\.text)
+    private func words(_ markdown: String, math: MarkdownPDF.Render.Options.MathTypesetting = .enabled) throws -> [String] {
+        let data = try MarkdownPDF.Render.Engine(options: MarkdownPDF.Render.Options(mathTypesetting: math)).render(markdown: markdown)
+        return try MarkdownPDF.Inspect.Reader(data: data).pages.flatMap(\.words).map(\.text)
     }
 
-    private func usesEmbeddedFace(_ markdown: String, math: PDFOptions.MathTypesetting = .enabled) throws -> Bool {
-        let data = try MarkdownPDFRenderer(options: PDFOptions(mathTypesetting: math)).render(markdown: markdown)
+    private func usesEmbeddedFace(_ markdown: String, math: MarkdownPDF.Render.Options.MathTypesetting = .enabled) throws -> Bool {
+        let data = try MarkdownPDF.Render.Engine(options: MarkdownPDF.Render.Options(mathTypesetting: math)).render(markdown: markdown)
         return PDFInspector(data).text.contains("/EF5")
     }
 
@@ -42,9 +42,9 @@ struct MathSymbolFontTests {
 
     @Test("with text faces of the caller's own, a formula that needs no symbol stays in them")
     func ownFaces() throws {
-        var faces = PDFOptions.EmbeddedFonts.dejaVu
+        var faces = MarkdownPDF.Render.Options.EmbeddedFonts.dejaVu
         faces.regular = faces.bold
-        let data = try MarkdownPDFRenderer(options: PDFOptions(embeddedFonts: faces, mathTypesetting: .enabled)).render(markdown: "$a + b$\n")
+        let data = try MarkdownPDF.Render.Engine(options: MarkdownPDF.Render.Options(embeddedFonts: faces, mathTypesetting: .enabled)).render(markdown: "$a + b$\n")
         #expect(!PDFInspector(data).text.contains("/EF5"))
     }
 

@@ -53,7 +53,7 @@ struct PDFReadNestingTests {
 
     @Test("an object nested past the limit is refused as malformed", arguments: Shape.allCases, [65, 100_000])
     func pastTheLimit(shape: Shape, depth: Int) async {
-        await #expect(throws: PDFDocumentReader.ReadError.malformed("arrays and dictionaries nest deeper than 64 levels")) {
+        await #expect(throws: MarkdownPDF.Inspect.Reader.ReadError.malformed("arrays and dictionaries nest deeper than 64 levels")) {
             try await Self.read(shape, depth: depth)
         }
     }
@@ -61,7 +61,7 @@ struct PDFReadNestingTests {
     @Test("an operand of a content stream has the same limit")
     func contentStreamOperand() async {
         let bytes = Shape.arrays.source(depth: 100_000) + Array(" TJ".utf8)
-        await #expect(throws: PDFDocumentReader.ReadError.malformed("arrays and dictionaries nest deeper than 64 levels")) {
+        await #expect(throws: MarkdownPDF.Inspect.Reader.ReadError.malformed("arrays and dictionaries nest deeper than 64 levels")) {
             try await Self.onSmallStack {
                 var scanner = PDFReadScanner(bytes)
                 _ = try scanner.nextOperation()

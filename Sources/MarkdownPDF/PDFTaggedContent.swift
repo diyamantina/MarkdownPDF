@@ -28,7 +28,7 @@ struct PDFTaggedContent {
             self.listNumbering = listNumbering
         }
 
-        func pdfEntries(documentStrings: PDFOptions.DocumentStrings) -> [PDFSyntax.Dictionary.Entry] {
+        func pdfEntries(documentStrings: MarkdownPDF.Render.Options.DocumentStrings) -> [PDFSyntax.Dictionary.Entry] {
             var entries: [PDFSyntax.Dictionary.Entry] = []
             if let alternateDescription {
                 entries.append(.init("Alt", .pdfTextString(alternateDescription, as: documentStrings)))

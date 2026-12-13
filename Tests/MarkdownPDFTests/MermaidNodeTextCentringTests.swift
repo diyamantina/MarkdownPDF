@@ -24,8 +24,8 @@ struct MermaidNodeTextCentringTests {
         "A[Hello]",
     ])
     func centred(node: String) throws {
-        let data = try MarkdownPDFRenderer().render(markdown: "```mermaid\nflowchart TD\n  \(node)\n```\n")
-        let word = try #require(PDFDocumentReader(data: data).pages.flatMap(\.words).first { $0.text == "Hello" })
+        let data = try MarkdownPDF.Render.Engine().render(markdown: "```mermaid\nflowchart TD\n  \(node)\n```\n")
+        let word = try #require(MarkdownPDF.Inspect.Reader(data: data).pages.flatMap(\.words).first { $0.text == "Hello" })
         let box = try #require(rectangles(data).first { $0.width < 200 && $0.height < 60 } ?? nil, "the node's box is drawn as a rectangle or a path")
         let lineHeight = word.fontSize * 1.18
         let expectedBaseline = box.y + box.height - (box.height - lineHeight) / 2 - word.fontSize

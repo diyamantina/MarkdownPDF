@@ -6,8 +6,8 @@ import Testing
 /// a person redrawing a ten-step pipeline for a page would turn it, and every node and edge label stays. A diagram that fits is not turned.
 @Suite("A diagram too wide for the page is turned top to bottom")
 struct MermaidWideDiagramTests {
-    private func words(_ markdown: String) throws -> [PDFDocumentReader.Word] {
-        try PDFDocumentReader(data: MarkdownPDFRenderer().render(markdown: markdown)).pages.flatMap(\.words)
+    private func words(_ markdown: String) throws -> [MarkdownPDF.Inspect.Reader.Word] {
+        try MarkdownPDF.Inspect.Reader(data: MarkdownPDF.Render.Engine().render(markdown: markdown)).pages.flatMap(\.words)
     }
 
     private static let pipeline = """

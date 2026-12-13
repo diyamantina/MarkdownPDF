@@ -96,7 +96,7 @@ struct TileTimelineTests {
     func printed() throws {
         let markdown = "```tile timeline\norder: descending\nevent: Release 0.13.0\ndate: 2026-11-22\nbody: shipped\n"
             + "event: Plan the board\ndate: 2026-11-01\ntime: 09:30\n```\n"
-        let reader = try PDFDocumentReader(data: MarkdownPDFRenderer().render(markdown: markdown))
+        let reader = try MarkdownPDF.Inspect.Reader(data: MarkdownPDF.Render.Engine().render(markdown: markdown))
         let words = reader.pages.flatMap(\.words)
         #expect(words.map(\.text) == ["2026-11-22", "Release", "0.13.0", "shipped", "2026-11-01", "09:30", "Plan", "the", "board"], Comment(rawValue: "\(words.map(\.text))"))
         #expect(words.allSatisfy { $0.width > 0 && $0.x >= 0 && $0.x + $0.width <= 595.28 })
@@ -107,7 +107,7 @@ struct TileTimelineTests {
     @Test("a long timeline runs onto the next page and never leaves a page")
     func pages() throws {
         let events = (1 ... 80).map { "event: Event \($0)\ndate: 2026-01-\(String(format: "%02d", min($0, 28)))\nbody: text \($0)" }.joined(separator: "\n")
-        let reader = try PDFDocumentReader(data: MarkdownPDFRenderer().render(markdown: "```tile timeline\n\(events)\n```\n"))
+        let reader = try MarkdownPDF.Inspect.Reader(data: MarkdownPDF.Render.Engine().render(markdown: "```tile timeline\n\(events)\n```\n"))
         #expect(reader.pages.count > 1)
         #expect(reader.pages.flatMap(\.words).allSatisfy { $0.y > 0 && $0.y < 842 })
     }

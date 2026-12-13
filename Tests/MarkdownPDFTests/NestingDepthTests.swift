@@ -22,7 +22,7 @@ struct NestingDepthTests {
     private static func renderOnSmallStack(_ markdown: String) async throws -> Data {
         let (results, sender) = AsyncStream.makeStream(of: Result<Data, any Error>.self)
         let thread = Thread {
-            sender.yield(Result { try MarkdownPDFRenderer().render(markdown: markdown) })
+            sender.yield(Result { try MarkdownPDF.Render.Engine().render(markdown: markdown) })
             sender.finish()
         }
         thread.stackSize = stackKilobytes * 1024
@@ -55,7 +55,7 @@ struct NestingDepthTests {
 
     /// The text of the PDF with every run of white space as one space: a line that wraps between two words must not hide them.
     private static func text(of data: Data) throws -> String {
-        try PDFDocumentReader(data: data).text.split(whereSeparator: \.isWhitespace).joined(separator: " ")
+        try MarkdownPDF.Inspect.Reader(data: data).text.split(whereSeparator: \.isWhitespace).joined(separator: " ")
     }
 
     /// The depths of the fast suite: both sides of the parser's limit of 32 and of the layout's guard. The extremes are in

@@ -11,7 +11,7 @@ import Testing
 @Suite("Chart axis numbers: whole numbers above 2^31")
 struct ChartNumberFormatTests {
     private func pdfText(_ markdown: String) throws -> String {
-        try PDFInspector(MarkdownPDFRenderer().render(markdown: markdown)).text
+        try PDFInspector(MarkdownPDF.Render.Engine().render(markdown: markdown)).text
     }
 
     @Test("a line chart of 3 to 5 thousand million labels its axis with every digit, never with an exponent")

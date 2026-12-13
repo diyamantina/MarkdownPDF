@@ -86,7 +86,7 @@ struct PDFToUnicodeCMapTests {
 
         try PDFValidation.requireSoundStructure(pdf, name: "tounicode-cmap-witness")
 
-        let document = try PDFDocumentReader(data: pdf)
+        let document = try MarkdownPDF.Inspect.Reader(data: pdf)
         #expect(document.text.contains(expectedText), "Unexpected text:\n\(document.text)")
         // Each code maps to its own character, the one outside the basic plane included.
         let words = document.pages.flatMap(\.words).map(\.text).joined()
@@ -179,7 +179,7 @@ struct PDFToUnicodeCMapTests {
         ).serialized)
         let pageRef = registry.add(Data(PDFPageDictionary(
             parent: pagesRef,
-            mediaBox: PDFOptions.PageSize(width: 300, height: 240),
+            mediaBox: MarkdownPDF.Render.Options.PageSize(width: 300, height: 240),
             resources: PDFPageResources(
                 fonts: [
                     PDFPageResources.Entry(name: "F1", objectRef: fontRef),

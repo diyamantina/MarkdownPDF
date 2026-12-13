@@ -65,7 +65,7 @@ enum PDFValidation {
     static func structureIssues(_ data: some DataProtocol, name: String = "") -> [String] {
         let data = Data(data)
         let prefix = name.isEmpty ? "" : "\(name): "
-        var issues = PDFDocumentReader.structureIssues(in: data).map { prefix + $0.description }
+        var issues = MarkdownPDF.Inspect.Reader.structureIssues(in: data).map { prefix + $0.description }
         let inspector = PDFInspector(data)
         if !inspector.hasValidXrefOffsets() {
             issues.append("\(prefix)inspector: the cross-reference table has offsets that do not point to matching objects")
@@ -109,7 +109,7 @@ enum PDFValidation {
     /// The text of the document, pages separated by a form feed, lines by a line
     /// feed. With `artifact`, the text is also written as the artifact `<artifact>.txt`.
     static func text(_ data: some DataProtocol, artifact: String? = nil) throws -> String {
-        let text = try PDFDocumentReader(data: Data(data)).text
+        let text = try MarkdownPDF.Inspect.Reader(data: Data(data)).text
         if let artifact {
             try writeTextArtifact(text, name: "\(artifact).txt")
         }
@@ -118,12 +118,12 @@ enum PDFValidation {
 
     /// The text of each page.
     static func pageTexts(_ data: some DataProtocol) throws -> [String] {
-        try PDFDocumentReader(data: Data(data)).pages.map(\.text)
+        try MarkdownPDF.Inspect.Reader(data: Data(data)).pages.map(\.text)
     }
 
     /// Whether the document has pages and each is A4: 595.28 by 841.89 points,
     /// to the two decimals the file gives.
-    static func pagesAreA4(_ document: PDFDocumentReader) -> Bool {
+    static func pagesAreA4(_ document: MarkdownPDF.Inspect.Reader) -> Bool {
         !document.pages.isEmpty && document.pages.allSatisfy { page in
             abs(page.size.width - 595.28) < 0.005 && abs(page.size.height - 841.89) < 0.005
         }
@@ -133,7 +133,7 @@ enum PDFValidation {
     /// text inside it. This is what can be said from the file about a page that
     /// used to be handed to an outside rasterizer to see that it draws at all.
     static func expectFirstPageHasContent(
-        _ document: PDFDocumentReader,
+        _ document: MarkdownPDF.Inspect.Reader,
         name: String,
         sourceLocation: SourceLocation = #_sourceLocation,
     ) {
@@ -167,7 +167,7 @@ enum PDFValidation {
     /// of the listed facts is missing. The full runs are tracked in
     /// `Docs/NOT-VERIFIED.md`.
     static func conformancePrerequisiteIssues(_ data: some DataProtocol, profile: Profile) throws -> [String] {
-        let document = try PDFDocumentReader(data: Data(data))
+        let document = try MarkdownPDF.Inspect.Reader(data: Data(data))
         var issues: [String] = []
         func check(_ condition: Bool, _ message: String) {
             if !condition {

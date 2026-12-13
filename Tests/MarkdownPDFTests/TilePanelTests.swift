@@ -90,8 +90,8 @@ struct TilePanelTests {
 
     // MARK: the PDF
 
-    private func printed(_ markdown: String) throws -> (words: [String], reader: PDFDocumentReader) {
-        let reader = try PDFDocumentReader(data: MarkdownPDFRenderer().render(markdown: markdown))
+    private func printed(_ markdown: String) throws -> (words: [String], reader: MarkdownPDF.Inspect.Reader) {
+        let reader = try MarkdownPDF.Inspect.Reader(data: MarkdownPDF.Render.Engine().render(markdown: markdown))
         return (reader.pages.flatMap(\.words).map(\.text), reader)
     }
 
@@ -106,7 +106,7 @@ struct TilePanelTests {
         let result =
             try printed("```tile cta\ntitle: Write\nbody: Two paragraphs.\nprimary: [Write to me](https://example.com/a)\nsecondary: [Book a call](https://example.com/b)\n```\n")
         #expect(result.words == ["Write", "Two", "paragraphs.", "Write", "to", "me", "Book", "a", "call"], Comment(rawValue: "\(result.words)"))
-        #expect(try PDFInspector(MarkdownPDFRenderer().render(markdown: "```tile cta\ntitle: W\nprimary: [A](https://example.com/a)\nsecondary: [B](https://example.com/b)\n```\n"))
+        #expect(try PDFInspector(MarkdownPDF.Render.Engine().render(markdown: "```tile cta\ntitle: W\nprimary: [A](https://example.com/a)\nsecondary: [B](https://example.com/b)\n```\n"))
             .linkAnnotationCount == 2)
     }
 

@@ -2,9 +2,9 @@ import Foundation
 
 struct PDFFontFile2Stream {
     var fontProgram: Data
-    var streamCompression: PDFOptions.StreamCompression
+    var streamCompression: MarkdownPDF.Render.Options.StreamCompression
 
-    init(fontProgram: Data, streamCompression: PDFOptions.StreamCompression = .disabled) {
+    init(fontProgram: Data, streamCompression: MarkdownPDF.Render.Options.StreamCompression = .disabled) {
         precondition(!fontProgram.isEmpty, "FontFile2 streams require a font program")
         self.fontProgram = fontProgram
         self.streamCompression = streamCompression

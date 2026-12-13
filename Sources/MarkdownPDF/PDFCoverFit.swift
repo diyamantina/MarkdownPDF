@@ -17,7 +17,7 @@ enum PDFCoverFit {
     static func rectangle(
         imageWidth: Int,
         imageHeight: Int,
-        page: PDFOptions.PageSize,
+        page: MarkdownPDF.Render.Options.PageSize,
     ) -> Rectangle {
         let full = Rectangle(x: 0, y: 0, width: page.width, height: page.height)
         guard imageWidth > 0, imageHeight > 0, page.width > 0, page.height > 0 else {

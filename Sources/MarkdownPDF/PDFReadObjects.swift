@@ -12,14 +12,14 @@ struct PDFReadObjects {
     init(bytes: [UInt8]) throws {
         self.bytes = bytes
         guard bytes.starts(with: Array("%PDF-".utf8)) else {
-            throw PDFDocumentReader.ReadError.malformed("the file does not start with %PDF-")
+            throw MarkdownPDF.Inspect.Reader.ReadError.malformed("the file does not start with %PDF-")
         }
         guard let marker = Self.lastIndex(of: Array("startxref".utf8), in: bytes) else {
-            throw PDFDocumentReader.ReadError.malformed("the file has no startxref")
+            throw MarkdownPDF.Inspect.Reader.ReadError.malformed("the file has no startxref")
         }
         var scanner = PDFReadScanner(bytes, at: marker + 9)
         guard let start = try scanner.value(allowReferences: false).integer("the startxref offset") else {
-            throw PDFDocumentReader.ReadError.malformed("startxref is not followed by an offset")
+            throw MarkdownPDF.Inspect.Reader.ReadError.malformed("startxref is not followed by an offset")
         }
 
         var offsets: [Int: Int] = [:]
@@ -28,12 +28,12 @@ struct PDFReadObjects {
         var visited = Set<Int>()
         while let offset = next {
             guard offset >= 0, offset < bytes.count, visited.insert(offset).inserted else {
-                throw PDFDocumentReader.ReadError.malformed("a cross-reference offset points nowhere")
+                throw MarkdownPDF.Inspect.Reader.ReadError.malformed("a cross-reference offset points nowhere")
             }
             var section = PDFReadScanner(bytes, at: offset)
             section.skipWhitespace()
             guard section.consume("xref") else {
-                throw PDFDocumentReader.ReadError.unsupported("a cross-reference stream")
+                throw MarkdownPDF.Inspect.Reader.ReadError.unsupported("a cross-reference stream")
             }
             while true {
                 section.skipWhitespace()
@@ -43,21 +43,21 @@ struct PDFReadObjects {
                 guard let first = try section.value(allowReferences: false).integer("a cross-reference object number"),
                       let count = try section.value(allowReferences: false).integer("a cross-reference entry count")
                 else {
-                    throw PDFDocumentReader.ReadError.malformed("a cross-reference subsection has no header")
+                    throw MarkdownPDF.Inspect.Reader.ReadError.malformed("a cross-reference subsection has no header")
                 }
                 guard first >= 0, count >= 0, first <= Int.max - count else {
-                    throw PDFDocumentReader.ReadError.malformed("a cross-reference subsection header is out of range")
+                    throw MarkdownPDF.Inspect.Reader.ReadError.malformed("a cross-reference subsection header is out of range")
                 }
                 for index in 0 ..< count {
                     guard let position = try section.value(allowReferences: false).integer("a cross-reference offset"),
                           try section.value(allowReferences: false).number != nil
                     else {
-                        throw PDFDocumentReader.ReadError.malformed("a cross-reference entry is not two numbers")
+                        throw MarkdownPDF.Inspect.Reader.ReadError.malformed("a cross-reference entry is not two numbers")
                     }
                     section.skipWhitespace()
                     let inUse = section.consume("n")
                     if !inUse, !section.consume("f") {
-                        throw PDFDocumentReader.ReadError.malformed("a cross-reference entry is neither in use nor free")
+                        throw MarkdownPDF.Inspect.Reader.ReadError.malformed("a cross-reference entry is neither in use nor free")
                     }
                     // An older section never overrides a newer one.
                     let number = first + index
@@ -67,16 +67,16 @@ struct PDFReadObjects {
                 }
             }
             guard let trailer = try section.value().dictionary else {
-                throw PDFDocumentReader.ReadError.malformed("the trailer is not a dictionary")
+                throw MarkdownPDF.Inspect.Reader.ReadError.malformed("the trailer is not a dictionary")
             }
             if trailer["Encrypt"] != nil {
-                throw PDFDocumentReader.ReadError.unsupported("an encrypted file")
+                throw MarkdownPDF.Inspect.Reader.ReadError.unsupported("an encrypted file")
             }
             newestTrailer = newestTrailer ?? trailer
             next = try trailer["Prev"]?.integer("the trailer /Prev")
         }
         guard let newestTrailer else {
-            throw PDFDocumentReader.ReadError.malformed("the file has no trailer")
+            throw MarkdownPDF.Inspect.Reader.ReadError.malformed("the file has no trailer")
         }
         self.offsets = offsets
         trailer = newestTrailer
@@ -113,12 +113,12 @@ struct PDFReadObjects {
             }
             hops += 1
             guard hops < 32, offset < bytes.count else {
-                throw PDFDocumentReader.ReadError.malformed("object \(number) cannot be reached")
+                throw MarkdownPDF.Inspect.Reader.ReadError.malformed("object \(number) cannot be reached")
             }
             var scanner = PDFReadScanner(bytes, at: offset)
             current = try scanner.indirectObject { lengthObject in
                 guard lengths < 32 else {
-                    throw PDFDocumentReader.ReadError.malformed("the length of object \(number) cannot be reached")
+                    throw MarkdownPDF.Inspect.Reader.ReadError.malformed("the length of object \(number) cannot be reached")
                 }
                 return try resolve(.reference(lengthObject), lengths: lengths + 1).integer("a stream /Length")
             }
@@ -129,7 +129,7 @@ struct PDFReadObjects {
     /// `value` resolved, when it is a dictionary or a stream.
     func dictionary(_ value: PDFReadValue?, what: String) throws -> [String: PDFReadValue] {
         guard let dictionary = try resolve(value).dictionary else {
-            throw PDFDocumentReader.ReadError.malformed("\(what) is missing or is not a dictionary")
+            throw MarkdownPDF.Inspect.Reader.ReadError.malformed("\(what) is missing or is not a dictionary")
         }
         return dictionary
     }
@@ -137,7 +137,7 @@ struct PDFReadObjects {
     /// The bytes of a stream after its filter. Only no filter and `FlateDecode` are read.
     func streamData(_ value: PDFReadValue?) throws -> [UInt8] {
         guard case let .stream(members, body) = try resolve(value) else {
-            throw PDFDocumentReader.ReadError.malformed("a stream is expected and something else is there")
+            throw MarkdownPDF.Inspect.Reader.ReadError.malformed("a stream is expected and something else is there")
         }
         let filter = try resolve(members["Filter"])
         let names: [String] = filter.array?.compactMap(\.name) ?? filter.name.map { [$0] } ?? []
@@ -146,15 +146,15 @@ struct PDFReadObjects {
             return body
         case ["FlateDecode"]:
             if try resolve(members["DecodeParms"]) != .null {
-                throw PDFDocumentReader.ReadError.unsupported("a FlateDecode stream with a predictor")
+                throw MarkdownPDF.Inspect.Reader.ReadError.unsupported("a FlateDecode stream with a predictor")
             }
             do {
                 return try Array(PDFDeflate.inflateZlib(Data(body)))
             } catch {
-                throw PDFDocumentReader.ReadError.malformed("a FlateDecode stream does not inflate")
+                throw MarkdownPDF.Inspect.Reader.ReadError.malformed("a FlateDecode stream does not inflate")
             }
         default:
-            throw PDFDocumentReader.ReadError.unsupported("the stream filter \(names.joined(separator: ", "))")
+            throw MarkdownPDF.Inspect.Reader.ReadError.unsupported("the stream filter \(names.joined(separator: ", "))")
         }
     }
 }

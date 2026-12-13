@@ -31,9 +31,9 @@ struct MergeRenderTests {
     func perSourceImageBases() throws {
         let red = try folder(with: solidPNG(red: 200, green: 10, blue: 20))
         let blue = try folder(with: solidPNG(red: 10, green: 20, blue: 220))
-        let pdf = try MarkdownPDFRenderer().render(sources: [
-            MarkdownSource(markdown: "# A\n\n![same path](fig.png)", assetsBaseURL: red, name: "a.md"),
-            MarkdownSource(markdown: "# B\n\n![same path](fig.png)", assetsBaseURL: blue, name: "b.md"),
+        let pdf = try MarkdownPDF.Render.Engine().render(sources: [
+            MarkdownPDF.Input.Source(markdown: "# A\n\n![same path](fig.png)", assetsBaseURL: red, name: "a.md"),
+            MarkdownPDF.Input.Source(markdown: "# B\n\n![same path](fig.png)", assetsBaseURL: blue, name: "b.md"),
         ])
 
         let images = PDFImageObjects(pdf: pdf).images
@@ -48,9 +48,9 @@ struct MergeRenderTests {
 
     @Test("The same heading in two sources gets two distinct destinations")
     func headingDestinationsDoNotCollide() throws {
-        let pdf = try MarkdownPDFRenderer().render(sources: [
-            MarkdownSource(markdown: "# Overview\n\n[jump](#overview)"),
-            MarkdownSource(markdown: "# Overview\n\n[jump](#overview-2)"),
+        let pdf = try MarkdownPDF.Render.Engine().render(sources: [
+            MarkdownPDF.Input.Source(markdown: "# Overview\n\n[jump](#overview)"),
+            MarkdownPDF.Input.Source(markdown: "# Overview\n\n[jump](#overview-2)"),
         ])
         let inspector = PDFInspector(pdf)
         #expect(inspector.canonicalStructureIssues().isEmpty, "\(inspector.canonicalStructureReport())")
@@ -61,9 +61,9 @@ struct MergeRenderTests {
 
     @Test("Footnote labels repeat across sources without clashing")
     func footnotesAreNamespaced() throws {
-        let pdf = try MarkdownPDFRenderer().render(sources: [
-            MarkdownSource(markdown: "First[^1] and again[^a].\n\n[^1]: Note one of A.\n\n[^a]: Note a of A."),
-            MarkdownSource(markdown: "Second[^1].\n\n[^1]: Note one of B."),
+        let pdf = try MarkdownPDF.Render.Engine().render(sources: [
+            MarkdownPDF.Input.Source(markdown: "First[^1] and again[^a].\n\n[^1]: Note one of A.\n\n[^a]: Note a of A."),
+            MarkdownPDF.Input.Source(markdown: "Second[^1].\n\n[^1]: Note one of B."),
         ])
         let inspector = PDFInspector(pdf)
         #expect(inspector.canonicalStructureIssues().isEmpty, "\(inspector.canonicalStructureReport())")
@@ -79,9 +79,9 @@ struct MergeRenderTests {
 
     @Test("A source with a footnote reference but no definition in its own file does not borrow another's")
     func footnoteScopeIsPerSource() throws {
-        let pdf = try MarkdownPDFRenderer().render(sources: [
-            MarkdownSource(markdown: "Defined here.\n\n[^x]: Only A defines x."),
-            MarkdownSource(markdown: "B refers to x[^x] but never defines it."),
+        let pdf = try MarkdownPDF.Render.Engine().render(sources: [
+            MarkdownPDF.Input.Source(markdown: "Defined here.\n\n[^x]: Only A defines x."),
+            MarkdownPDF.Input.Source(markdown: "B refers to x[^x] but never defines it."),
         ])
         let text = try pageTexts(pdf, name: "merge-footnote-scope").joined(separator: "\n")
         #expect(text.contains("[^x]"), "the unresolved reference stays literal")
@@ -91,25 +91,25 @@ struct MergeRenderTests {
     @Test("Sources start on new pages by default and share a page when asked")
     func pageBreakBetweenSources() throws {
         let sources = [
-            MarkdownSource(markdown: "# First\n\nShort."),
-            MarkdownSource(markdown: "# Second\n\nShort."),
-            MarkdownSource(markdown: "# Third\n\nShort."),
+            MarkdownPDF.Input.Source(markdown: "# First\n\nShort."),
+            MarkdownPDF.Input.Source(markdown: "# Second\n\nShort."),
+            MarkdownPDF.Input.Source(markdown: "# Third\n\nShort."),
         ]
-        let broken = try MarkdownPDFRenderer().render(sources: sources)
+        let broken = try MarkdownPDF.Render.Engine().render(sources: sources)
         let pages = try pageTexts(broken, name: "merge-breaks")
         #expect(pages.count == 3)
         #expect(pages[1].contains("Second"))
 
-        let joined = try MarkdownPDFRenderer().render(sources: sources, startsEachSourceOnNewPage: false)
+        let joined = try MarkdownPDF.Render.Engine().render(sources: sources, startsEachSourceOnNewPage: false)
         let joinedPages = try pageTexts(joined, name: "merge-joined")
         #expect(joinedPages.count == 1)
     }
 
     @Test("A source that ends on a fresh page leaves no blank page")
     func noBlankPageBetweenSources() throws {
-        let pdf = try MarkdownPDFRenderer().render(sources: [
-            MarkdownSource(markdown: "# A\n\n<!-- pagebreak -->\n\n# B"),
-            MarkdownSource(markdown: "# C"),
+        let pdf = try MarkdownPDF.Render.Engine().render(sources: [
+            MarkdownPDF.Input.Source(markdown: "# A\n\n<!-- pagebreak -->\n\n# B"),
+            MarkdownPDF.Input.Source(markdown: "# C"),
         ])
         #expect(ContentStreamGeometry(pdf: pdf).pages.count == 3)
     }
@@ -117,18 +117,18 @@ struct MergeRenderTests {
     @Test("One source renders byte-identically to the single-document call")
     func singleSourceMatchesSingleDocument() throws {
         let markdown = "# Title\n\nParagraph with a note[^1].\n\n[^1]: The note.\n\n```\ncode\n```\n"
-        let options = PDFOptions(title: "T", tableOfContents: .enabled)
-        let single = try MarkdownPDFRenderer(options: options).render(markdown: markdown)
-        let merged = try MarkdownPDFRenderer(options: options).render(sources: [MarkdownSource(markdown: markdown)])
+        let options = MarkdownPDF.Render.Options(title: "T", tableOfContents: .enabled)
+        let single = try MarkdownPDF.Render.Engine(options: options).render(markdown: markdown)
+        let merged = try MarkdownPDF.Render.Engine(options: options).render(sources: [MarkdownPDF.Input.Source(markdown: markdown)])
         #expect(single == merged)
     }
 
     @Test("The PDF title comes from the options and the table of contents spans all sources")
     func titleAndContents() throws {
-        let options = PDFOptions(title: "Merged Title", tableOfContents: .enabled)
-        let pdf = try MarkdownPDFRenderer(options: options).render(sources: [
-            MarkdownSource(markdown: "# Book\n\n## One"),
-            MarkdownSource(markdown: "## Two\n\n### Deeper"),
+        let options = MarkdownPDF.Render.Options(title: "Merged Title", tableOfContents: .enabled)
+        let pdf = try MarkdownPDF.Render.Engine(options: options).render(sources: [
+            MarkdownPDF.Input.Source(markdown: "# Book\n\n## One"),
+            MarkdownPDF.Input.Source(markdown: "## Two\n\n### Deeper"),
         ])
         let inspector = PDFInspector(pdf)
         #expect(inspector.text.contains("/Title (Merged Title)"))
@@ -141,7 +141,7 @@ struct MergeRenderTests {
 
     @Test("No sources render an empty one-page document")
     func noSources() throws {
-        let pdf = try MarkdownPDFRenderer().render(sources: [])
+        let pdf = try MarkdownPDF.Render.Engine().render(sources: [])
         #expect(ContentStreamGeometry(pdf: pdf).pages.isEmpty)
         let inspector = PDFInspector(pdf)
         #expect(inspector.canonicalStructureIssues().isEmpty, "\(inspector.canonicalStructureReport())")
@@ -150,14 +150,14 @@ struct MergeRenderTests {
 
     @Test("Index and page numbers span merged sources")
     func indexAcrossSources() throws {
-        let options = PDFOptions(
+        let options = MarkdownPDF.Render.Options(
             pageNumbers: .enabled,
-            index: PDFOptions.Index(isEnabled: true, terms: ["shared"]),
+            index: MarkdownPDF.Render.Options.Index(isEnabled: true, terms: ["shared"]),
         )
-        let pdf = try MarkdownPDFRenderer(options: options).render(sources: [
-            MarkdownSource(markdown: "# A\n\nA shared word."),
-            MarkdownSource(markdown: "# B\n\nNothing."),
-            MarkdownSource(markdown: "# C\n\nAnother shared word."),
+        let pdf = try MarkdownPDF.Render.Engine(options: options).render(sources: [
+            MarkdownPDF.Input.Source(markdown: "# A\n\nA shared word."),
+            MarkdownPDF.Input.Source(markdown: "# B\n\nNothing."),
+            MarkdownPDF.Input.Source(markdown: "# C\n\nAnother shared word."),
         ])
         let pages = try pageTexts(pdf, name: "merge-index")
         #expect(pages.count == 4)

@@ -4,7 +4,7 @@ enum PDFStreamEncoder {
     static func stream(
         dictionary: PDFSyntax.Dictionary,
         data: Data,
-        compression: PDFOptions.StreamCompression,
+        compression: MarkdownPDF.Render.Options.StreamCompression,
     ) -> PDFSyntax.Stream {
         guard compression.isEnabled, !dictionary.hasFilter else {
             return PDFSyntax.Stream(dictionary: dictionary, data: data)

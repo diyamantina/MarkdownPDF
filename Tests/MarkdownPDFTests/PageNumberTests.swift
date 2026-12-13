@@ -15,8 +15,8 @@ struct PageNumberTests {
 
     private static let roman = ["", "i", "ii", "iii", "iv", "v", "vi", "vii", "viii", "ix", "x", "xi", "xii"]
 
-    private func geometryOf(_ markdown: String, _ options: PDFOptions) throws -> ContentStreamGeometry {
-        try ContentStreamGeometry(pdf: MarkdownPDFRenderer(options: options).render(markdown: markdown))
+    private func geometryOf(_ markdown: String, _ options: MarkdownPDF.Render.Options) throws -> ContentStreamGeometry {
+        try ContentStreamGeometry(pdf: MarkdownPDF.Render.Engine(options: options).render(markdown: markdown))
     }
 
     private func footer(of page: ContentStreamGeometry.Page, margin: Double = 54) -> ContentStreamGeometry.Text? {
@@ -33,7 +33,7 @@ struct PageNumberTests {
 
     @Test("Plain format prints 1 ... N, in the bottom margin, below all body text")
     func plainFormat() throws {
-        let options = PDFOptions(pageNumbers: .enabled)
+        let options = MarkdownPDF.Render.Options(pageNumbers: .enabled)
         let geometry = try geometryOf(Self.fivePages, options)
         #expect(geometry.pages.count == 5)
 
@@ -55,19 +55,19 @@ struct PageNumberTests {
 
     @Test("Default options draw no footer")
     func disabledByDefault() throws {
-        let geometry = try geometryOf(Self.fivePages, PDFOptions())
+        let geometry = try geometryOf(Self.fivePages, MarkdownPDF.Render.Options())
         for page in geometry.pages {
             #expect(footer(of: page) == nil)
         }
-        let plain = try MarkdownPDFRenderer().render(markdown: Self.fivePages)
-        let explicit = try MarkdownPDFRenderer(options: PDFOptions(pageNumbers: .disabled)).render(markdown: Self.fivePages)
+        let plain = try MarkdownPDF.Render.Engine().render(markdown: Self.fivePages)
+        let explicit = try MarkdownPDF.Render.Engine(options: MarkdownPDF.Render.Options(pageNumbers: .disabled)).render(markdown: Self.fivePages)
         #expect(plain == explicit)
     }
 
     @Test("Page N of M counts to the printed number of the last page", arguments: [1, 5, 40])
     func ofTotal(first: Int) throws {
-        let options = PDFOptions(pageNumbers: PDFOptions.PageNumbers(isEnabled: true, format: .ofTotal, firstPageNumber: first))
-        let pdf = try MarkdownPDFRenderer(options: options).render(markdown: Self.fivePages)
+        let options = MarkdownPDF.Render.Options(pageNumbers: MarkdownPDF.Render.Options.PageNumbers(isEnabled: true, format: .ofTotal, firstPageNumber: first))
+        let pdf = try MarkdownPDF.Render.Engine(options: options).render(markdown: Self.fivePages)
         let geometry = ContentStreamGeometry(pdf: pdf)
         let last = first + 4
         for (index, page) in geometry.pages.enumerated() {
@@ -82,13 +82,13 @@ struct PageNumberTests {
 
     @Test("Roman lowercase for front matter, decimal outside 1 to 3999")
     func romanLowercase() throws {
-        let options = PDFOptions(pageNumbers: PDFOptions.PageNumbers(isEnabled: true, format: .romanLowercase))
+        let options = MarkdownPDF.Render.Options(pageNumbers: MarkdownPDF.Render.Options.PageNumbers(isEnabled: true, format: .romanLowercase))
         let geometry = try geometryOf(Self.fivePages, options)
         for (index, page) in geometry.pages.enumerated() {
             #expect(try #require(footer(of: page)).string == Self.roman[index + 1])
         }
         // A first number of 0 has no Roman form: decimal for that page, Roman after.
-        let zero = PDFOptions(pageNumbers: PDFOptions.PageNumbers(isEnabled: true, format: .romanLowercase, firstPageNumber: 0))
+        let zero = MarkdownPDF.Render.Options(pageNumbers: MarkdownPDF.Render.Options.PageNumbers(isEnabled: true, format: .romanLowercase, firstPageNumber: 0))
         let zeroGeometry = try geometryOf(Self.fivePages, zero)
         #expect(zeroGeometry.pages.compactMap { footer(of: $0)?.string } == ["0", "i", "ii", "iii", "iv"])
         #expect(PDFPageLabel.roman(3999) == "mmmcmxcix")
@@ -99,8 +99,8 @@ struct PageNumberTests {
 
     @Test("A first page number and skipping the first page")
     func firstNumberAndSkip() throws {
-        let options = PDFOptions(
-            pageNumbers: PDFOptions.PageNumbers(isEnabled: true, firstPageNumber: 7, skipsFirstPage: true),
+        let options = MarkdownPDF.Render.Options(
+            pageNumbers: MarkdownPDF.Render.Options.PageNumbers(isEnabled: true, firstPageNumber: 7, skipsFirstPage: true),
         )
         let geometry = try geometryOf(Self.fivePages, options)
         let labels = geometry.pages.map { footer(of: $0)?.string }
@@ -110,11 +110,11 @@ struct PageNumberTests {
 
     @Test("Outside position alternates by printed parity; right aligns to the margin")
     func positions() throws {
-        let pageWidth = PDFOptions().pageSize.width
+        let pageWidth = MarkdownPDF.Render.Options().pageSize.width
         let margin = 54.0
         let outside = try geometryOf(
             Self.fivePages,
-            PDFOptions(pageNumbers: PDFOptions.PageNumbers(isEnabled: true, position: .bottomOutside, firstPageNumber: 2)),
+            MarkdownPDF.Render.Options(pageNumbers: MarkdownPDF.Render.Options.PageNumbers(isEnabled: true, position: .bottomOutside, firstPageNumber: 2)),
         )
         for (index, page) in outside.pages.enumerated() {
             let stamp = try #require(footer(of: page))
@@ -126,7 +126,7 @@ struct PageNumberTests {
             }
         }
 
-        let right = try geometryOf(Self.fivePages, PDFOptions(pageNumbers: PDFOptions.PageNumbers(isEnabled: true, position: .bottomRight)))
+        let right = try geometryOf(Self.fivePages, MarkdownPDF.Render.Options(pageNumbers: MarkdownPDF.Render.Options.PageNumbers(isEnabled: true, position: .bottomRight)))
         for page in right.pages {
             let stamp = try #require(footer(of: page))
             #expect(abs(stamp.x + footerWidth(stamp) - (pageWidth - margin)) < 0.01)
@@ -135,19 +135,19 @@ struct PageNumberTests {
 
     @Test("A bottom margin too small for the footer is an error")
     func marginTooSmall() {
-        let options = PDFOptions(
-            margins: PDFOptions.Margins(top: 54, right: 54, bottom: 10, left: 54),
+        let options = MarkdownPDF.Render.Options(
+            margins: MarkdownPDF.Render.Options.Margins(top: 54, right: 54, bottom: 10, left: 54),
             pageNumbers: .enabled,
         )
-        #expect(throws: MarkdownPDFError.pageNumbersNeedBottomMargin(minimum: 17.6, actual: 10)) {
-            try MarkdownPDFRenderer(options: options).render(markdown: "# Hi")
+        #expect(throws: MarkdownPDF.Render.Failure.pageNumbersNeedBottomMargin(minimum: 17.6, actual: 10)) {
+            try MarkdownPDF.Render.Engine(options: options).render(markdown: "# Hi")
         }
     }
 
     @Test("Footers are artifacts when the document is tagged, and the PDF stays well formed")
     func taggedFootersAreArtifacts() throws {
-        let options = PDFOptions(taggedPDF: .enabled, pageNumbers: .enabled)
-        let pdf = try MarkdownPDFRenderer(options: options).render(markdown: Self.fivePages)
+        let options = MarkdownPDF.Render.Options(taggedPDF: .enabled, pageNumbers: .enabled)
+        let pdf = try MarkdownPDF.Render.Engine(options: options).render(markdown: Self.fivePages)
         let inspector = PDFInspector(pdf)
         let streams = inspector.streams.map(\.body).filter { $0.contains("Tf") }
         try #require(streams.count == 5)
@@ -165,8 +165,8 @@ struct PageNumberTests {
     @Test("Embedded-font documents draw the footer in the document font")
     func embeddedFontDocument() throws {
         let markdown = Self.fivePages + "\n\nGreek \u{3B1}\u{3B2}\u{3B3}."
-        let options = PDFOptions(pageNumbers: PDFOptions.PageNumbers(isEnabled: true, format: .ofTotal))
-        let pdf = try MarkdownPDFRenderer(options: options).render(markdown: markdown)
+        let options = MarkdownPDF.Render.Options(pageNumbers: MarkdownPDF.Render.Options.PageNumbers(isEnabled: true, format: .ofTotal))
+        let pdf = try MarkdownPDF.Render.Engine(options: options).render(markdown: markdown)
         let pages = try pageTexts(pdf, name: "embedded-page-numbers")
         #expect(pages.count == 5)
         #expect(pages[0].contains("Page 1 of 5"))
@@ -176,13 +176,13 @@ struct PageNumberTests {
     }
 
     private func conformancePDFWithPageNumbers() throws -> Data {
-        let options = PDFOptions(
+        let options = MarkdownPDF.Render.Options(
             embeddedFonts: .dejaVu,
             title: "Conformance Book",
             conformance: .pdfUA1AndPDFA2A,
-            pageNumbers: PDFOptions.PageNumbers(isEnabled: true, format: .ofTotal),
+            pageNumbers: MarkdownPDF.Render.Options.PageNumbers(isEnabled: true, format: .ofTotal),
         )
-        return try MarkdownPDFRenderer(options: options).render(markdown: Self.fivePages)
+        return try MarkdownPDF.Render.Engine(options: options).render(markdown: Self.fivePages)
     }
 
     @Test("PDF/UA-1 and PDF/A-2a output with page numbers keeps what the profiles require of the file")
@@ -192,7 +192,7 @@ struct PageNumberTests {
         PDFValidation.expectSoundStructure(pdf, name: "page-numbers-conformance")
         try PDFValidation.expectConformancePrerequisites(pdf, profiles: [.pdfUA1, .pdfA2A])
         // The footers are on the pages, in the embedded font, and outside the structure tree.
-        let document = try PDFDocumentReader(data: pdf)
+        let document = try MarkdownPDF.Inspect.Reader(data: pdf)
         #expect(document.pages.map { $0.text.contains("Page") } == Array(repeating: true, count: 5))
         #expect(document.pages[4].text.contains("Page 5 of 5"))
         #expect(document.fonts.filter { !$0.isEmbedded } == [])
@@ -209,23 +209,23 @@ struct PageNumberTests {
 
     @Test("A conformance profile with base fonts refuses page numbers like any other text")
     func conformanceWithBaseFontsIsRefused() {
-        let options = PDFOptions(
+        let options = MarkdownPDF.Render.Options(
             title: "Conformance Book",
             conformance: .pdfA2A,
             pageNumbers: .enabled,
         )
-        #expect(throws: MarkdownPDFError.self) {
-            try MarkdownPDFRenderer(options: options).render(markdown: "# Hi")
+        #expect(throws: MarkdownPDF.Render.Failure.self) {
+            try MarkdownPDF.Render.Engine(options: options).render(markdown: "# Hi")
         }
     }
 
     @Test("Table of contents and footers agree, with a custom first number and Roman format")
     func tableOfContentsAgreesWithFooters() throws {
-        let options = PDFOptions(
+        let options = MarkdownPDF.Render.Options(
             tableOfContents: .enabled,
-            pageNumbers: PDFOptions.PageNumbers(isEnabled: true, format: .romanLowercase, firstPageNumber: 3),
+            pageNumbers: MarkdownPDF.Render.Options.PageNumbers(isEnabled: true, format: .romanLowercase, firstPageNumber: 3),
         )
-        let pdf = try MarkdownPDFRenderer(options: options).render(markdown: Self.fivePages)
+        let pdf = try MarkdownPDF.Render.Engine(options: options).render(markdown: Self.fivePages)
         let pages = try pageTexts(pdf, name: "toc-agrees")
         let geometry = ContentStreamGeometry(pdf: pdf)
         let labels = ["iii", "iv", "v", "vi", "vii", "viii"]

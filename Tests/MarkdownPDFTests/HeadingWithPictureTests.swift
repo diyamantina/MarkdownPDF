@@ -13,18 +13,18 @@ struct HeadingWithPictureTests {
 
     private static let chain = (1 ..< 30).map { "edge: n\($0) -> n\($0 + 1)" }.joined(separator: "\n")
 
-    private static func flow(_ heading: String, filler count: Int, options: PDFOptions = PDFOptions()) throws -> PDFDocumentReader {
+    private static func flow(_ heading: String, filler count: Int, options: MarkdownPDF.Render.Options = MarkdownPDF.Render.Options()) throws -> MarkdownPDF.Inspect.Reader {
         let markdown = "\(filler(count))\(heading)\n\n```tile flow\ndirection: down\n\(chain)\n```\n"
-        return try PDFDocumentReader(data: MarkdownPDFRenderer(options: options).render(markdown: markdown))
+        return try MarkdownPDF.Inspect.Reader(data: MarkdownPDF.Render.Engine(options: options).render(markdown: markdown))
     }
 
-    private static func page(of word: String, in reader: PDFDocumentReader) -> Int? {
+    private static func page(of word: String, in reader: MarkdownPDF.Inspect.Reader) -> Int? {
         reader.pages.firstIndex { $0.words.contains { $0.text == word } }
     }
 
     @Test("A flow as tall as a page is drawn under its heading", arguments: [0, 1, 8, 20, 30, 36, 40, 44])
     func flowAfterHeading(count: Int) throws {
-        for options in [PDFOptions(), PDFOptions(keepTogether: .sections)] {
+        for options in [MarkdownPDF.Render.Options(), MarkdownPDF.Render.Options(keepTogether: .sections)] {
             let reader = try Self.flow("## Zebra", filler: count, options: options)
             let heading = try #require(Self.page(of: "Zebra", in: reader))
             #expect(Self.page(of: "n1", in: reader) == heading)
@@ -45,7 +45,7 @@ struct HeadingWithPictureTests {
     func mermaidAfterHeading(count: Int) throws {
         let steps = (1 ..< 14).map { "  n\($0) --> n\($0 + 1)" }.joined(separator: "\n")
         let markdown = "\(Self.filler(count))## Zebra\n\n```mermaid\nflowchart TD\n\(steps)\n```\n"
-        let reader = try PDFDocumentReader(data: MarkdownPDFRenderer().render(markdown: markdown))
+        let reader = try MarkdownPDF.Inspect.Reader(data: MarkdownPDF.Render.Engine().render(markdown: markdown))
         let heading = try #require(Self.page(of: "Zebra", in: reader))
         #expect(Self.page(of: "n1", in: reader) == heading, "\(reader.pages.map { $0.words.count })")
     }
@@ -68,10 +68,10 @@ struct HeadingWithPictureTests {
                 Issue.record(error)
             }
         }
-        var options = PDFOptions()
+        var options = MarkdownPDF.Render.Options()
         options.imageMaxHeightFraction = fraction
         let markdown = "\(Self.filler(count))## Zebra\n\n![bars](local-chart.png)\n"
-        let data = try MarkdownPDFRenderer(options: options).render(markdown: markdown, assetsBaseURL: directory)
+        let data = try MarkdownPDF.Render.Engine(options: options).render(markdown: markdown, assetsBaseURL: directory)
         let streams = Self.streams(of: data)
         let heading = try #require(streams.firstIndex { $0.contains("Zebra") })
         #expect(streams.firstIndex { $0.contains(" Do") } == heading)
@@ -80,7 +80,7 @@ struct HeadingWithPictureTests {
     @Test("A picture that fits under its heading is not moved and not shrunk")
     func shortPictureStays() throws {
         let markdown = "## Zebra\n\n```tile flow\nedge: a -> b\n```\n"
-        let reader = try PDFDocumentReader(data: MarkdownPDFRenderer().render(markdown: markdown))
+        let reader = try MarkdownPDF.Inspect.Reader(data: MarkdownPDF.Render.Engine().render(markdown: markdown))
         #expect(reader.pages.count == 1)
         let left = try #require(reader.pages[0].words.first { $0.text == "a" })
         let right = try #require(reader.pages[0].words.first { $0.text == "b" })

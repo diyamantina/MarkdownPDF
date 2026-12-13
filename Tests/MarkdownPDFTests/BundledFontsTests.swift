@@ -6,7 +6,7 @@ import Testing
 struct BundledFontsTests {
     @Test("DejaVu loads every Markdown text role")
     func loadsEveryRole() throws {
-        let fonts = PDFOptions.EmbeddedFonts.dejaVu
+        let fonts = MarkdownPDF.Render.Options.EmbeddedFonts.dejaVu
 
         #expect(try #require(fonts.regular).data.count > 0)
         #expect(try #require(fonts.bold).data.count > 0)
@@ -17,8 +17,8 @@ struct BundledFontsTests {
     @Test("DejaVu preserves technical symbols in rendered text")
     func preservesTechnicalSymbols() throws {
         let markdown = "Tree: ├\n\nStar: ★\n\nArrow: →"
-        let options = PDFOptions(embeddedFonts: .dejaVu)
-        let data = try MarkdownPDFRenderer(options: options).render(markdown: markdown)
+        let options = MarkdownPDF.Render.Options(embeddedFonts: .dejaVu)
+        let data = try MarkdownPDF.Render.Engine(options: options).render(markdown: markdown)
         let text = try PDFValidation.text(data)
 
         #expect(text.contains("├"))
@@ -32,7 +32,7 @@ struct BundledFontsTests {
 
     @Test("Default WinAnsi documents retain base fonts")
     func defaultWinAnsiRetainsBaseFonts() throws {
-        let data = try MarkdownPDFRenderer().render(markdown: "Lean café, curly “quotes”, and £12.")
+        let data = try MarkdownPDF.Render.Engine().render(markdown: "Lean café, curly “quotes”, and £12.")
         let inspector = PDFInspector(data)
 
         #expect(inspector.text.contains("/BaseFont /Helvetica"))
@@ -51,7 +51,7 @@ struct BundledFontsTests {
 
         `Code ├`
         """
-        let data = try MarkdownPDFRenderer().render(markdown: markdown)
+        let data = try MarkdownPDF.Render.Engine().render(markdown: markdown)
         let inspector = PDFInspector(data)
         let streams = inspector.streams.map(\.body).joined(separator: "\n")
         let extracted = try PDFValidation.text(data)
@@ -83,17 +83,17 @@ struct BundledFontsTests {
         > |---|
         > | ★ |
         """
-        let data = try MarkdownPDFRenderer().render(markdown: markdown)
+        let data = try MarkdownPDF.Render.Engine().render(markdown: markdown)
 
         #expect(PDFInspector(data).text.contains("/FontFile2"))
     }
 
     private func automaticDejaVuConformancePDF() throws -> Data {
-        let options = PDFOptions(
+        let options = MarkdownPDF.Render.Options(
             title: "Automatic DejaVu Conformance",
             conformance: .pdfUA1AndPDFA2A,
         )
-        return try MarkdownPDFRenderer(options: options).render(markdown: "# Faithful ★\n\nRoute → destination.")
+        return try MarkdownPDF.Render.Engine(options: options).render(markdown: "# Faithful ★\n\nRoute → destination.")
     }
 
     @Test("Automatic DejaVu keeps what PDF/UA-1 and PDF/A-2a require of the file")
@@ -103,7 +103,7 @@ struct BundledFontsTests {
         PDFValidation.expectSoundStructure(data, name: "automatic-dejavu-conformance")
         try PDFValidation.expectConformancePrerequisites(data, profiles: [.pdfA2A, .pdfUA1])
         // The symbols select the bundled faces, so no base font is left unembedded.
-        let fonts = try PDFDocumentReader(data: data).fonts
+        let fonts = try MarkdownPDF.Inspect.Reader(data: data).fonts
         #expect(!fonts.isEmpty)
         #expect(fonts.allSatisfy { $0.isEmbedded && $0.name.contains("DejaVuSans") })
     }

@@ -5,10 +5,10 @@ import Testing
 /// Drawing emoji from a COLR/CPAL colour face. The face is bundled with the package; the variable
 /// `TWEMOJI_FONT` can name another Twemoji.Mozilla.ttf to try.
 private enum EmojiFixture {
-    static let source: PDFOptions.EmbeddedFontSource? = {
+    static let source: MarkdownPDF.Render.Options.EmbeddedFontSource? = {
         // The bundled face, unless the variable `TWEMOJI_FONT` names another file (a newer release to try).
         if let path = ProcessInfo.processInfo.environment["TWEMOJI_FONT"], let data = FileManager.default.contents(atPath: path) {
-            return PDFOptions.EmbeddedFontSource(data: data, baseName: "Twemoji")
+            return MarkdownPDF.Render.Options.EmbeddedFontSource(data: data, baseName: "Twemoji")
         }
         return BundledFonts.twemoji
     }()
@@ -17,10 +17,10 @@ private enum EmojiFixture {
         source != nil
     }
 
-    static func options() -> PDFOptions {
-        var fonts = PDFOptions.EmbeddedFonts.dejaVu
+    static func options() -> MarkdownPDF.Render.Options {
+        var fonts = MarkdownPDF.Render.Options.EmbeddedFonts.dejaVu
         fonts.emoji = source
-        return PDFOptions(embeddedFonts: fonts)
+        return MarkdownPDF.Render.Options(embeddedFonts: fonts)
     }
 
     /// The 23 emoji of the published posts that need colour, as the clusters they are written.
@@ -79,11 +79,11 @@ struct ColorEmojiTests {
     )
     func document() throws {
         let markdown = "# \u{1F9F1} The Foundation\n\n- \u{2699}\u{FE0F} Gear and \u{1F680} rocket and \u{2705} done\n"
-        let renderer = MarkdownPDFRenderer(options: EmojiFixture.options())
+        let renderer = MarkdownPDF.Render.Engine(options: EmojiFixture.options())
         let pdf = try renderer.render(markdown: markdown)
         let text = String(decoding: pdf, as: UTF8.self)
         #expect(text.contains("/EF6"), "the emoji face is not a page font resource")
-        let reader = try PDFDocumentReader(data: pdf)
+        let reader = try MarkdownPDF.Inspect.Reader(data: pdf)
         let words = reader.pages.flatMap(\.words).map(\.text)
         #expect(words.contains("The") && words.contains("Foundation") && words.contains("rocket"), "\(words)")
     }
@@ -110,7 +110,7 @@ struct ColorEmojiTests {
 
     @Test("the content stream of a drawn emoji: the colour face, one fill colour per layer set, the emoji as its extraction text", .enabled(if: EmojiFixture.available))
     func contentStream() throws {
-        let pdf = try MarkdownPDFRenderer(options: EmojiFixture.options()).render(markdown: "Before \u{1F680} after\n")
+        let pdf = try MarkdownPDF.Render.Engine(options: EmojiFixture.options()).render(markdown: "Before \u{1F680} after\n")
         let text = String(decoding: pdf, as: UTF8.self)
         #expect(text.contains("/EF6"))
         // The rocket has several layers, each its own palette colour.
@@ -130,11 +130,11 @@ struct ColorEmojiTests {
 
     @Test("a run with no emoji draws exactly as before: the same bytes with and without the colour face")
     func plainTextUnchanged() throws {
-        var withFace = PDFOptions.EmbeddedFonts.dejaVu
+        var withFace = MarkdownPDF.Render.Options.EmbeddedFonts.dejaVu
         withFace.emoji = EmojiFixture.source
         let markdown = "# Plain heading\n\nA paragraph with **bold**, *italic* and `code`.\n"
-        let plain = try MarkdownPDFRenderer(options: PDFOptions(embeddedFonts: .dejaVu)).render(markdown: markdown)
-        let colour = try MarkdownPDFRenderer(options: PDFOptions(embeddedFonts: withFace)).render(markdown: markdown)
+        let plain = try MarkdownPDF.Render.Engine(options: MarkdownPDF.Render.Options(embeddedFonts: .dejaVu)).render(markdown: markdown)
+        let colour = try MarkdownPDF.Render.Engine(options: MarkdownPDF.Render.Options(embeddedFonts: withFace)).render(markdown: markdown)
         #expect(plain == colour)
     }
 
@@ -144,8 +144,8 @@ struct ColorEmojiTests {
     )
     func extractedText() throws {
         let markdown = "# \u{1F9F1} The Foundation\n\n- \u{2699}\u{FE0F} Integration\n\nBefore \u{1F680} after \u{2705}.\n"
-        let pdf = try MarkdownPDFRenderer(options: EmojiFixture.options()).render(markdown: markdown)
-        let words = try PDFDocumentReader(data: pdf).pages.flatMap(\.words).map(\.text)
+        let pdf = try MarkdownPDF.Render.Engine(options: EmojiFixture.options()).render(markdown: markdown)
+        let words = try MarkdownPDF.Inspect.Reader(data: pdf).pages.flatMap(\.words).map(\.text)
         let joined = words.joined(separator: " ")
         for expected in ["\u{1F9F1}", "\u{2699}\u{FE0F}", "\u{1F680}", "\u{2705}"] {
             #expect(joined.contains(expected), "\(expected.unicodeScalars.map(\.value)) is not in the extracted text: \(joined.unicodeScalars.map { String($0.value, radix: 16) })")

@@ -11,7 +11,7 @@ struct PDFReadTreeDepthTests {
     enum Tree: CaseIterable {
         case pages, structure, outline
 
-        var refusal: PDFDocumentReader.ReadError {
+        var refusal: MarkdownPDF.Inspect.Reader.ReadError {
             let name = switch self {
             case .pages: "page tree"
             case .structure: "structure tree"
@@ -51,7 +51,7 @@ struct PDFReadTreeDepthTests {
     private static func read(_ data: Data) async throws {
         let (results, sender) = AsyncStream.makeStream(of: Result<Void, any Error>.self)
         let thread = Thread {
-            sender.yield(Result { _ = try PDFDocumentReader(data: data) })
+            sender.yield(Result { _ = try MarkdownPDF.Inspect.Reader(data: data) })
             sender.finish()
         }
         thread.stackSize = 384 * 1024
@@ -76,7 +76,7 @@ struct PDFReadTreeDepthTests {
 
     @Test("the structure check reports a page tree past the limit and returns")
     func structureCheck() {
-        let issues = PDFDocumentReader.structureIssues(in: Tree.pages.file(depth: 5000))
+        let issues = MarkdownPDF.Inspect.Reader.structureIssues(in: Tree.pages.file(depth: 5000))
         #expect(issues.contains { $0.message.contains("the page tree is deeper than 128 levels") })
     }
 
@@ -88,7 +88,7 @@ struct PDFReadTreeDepthTests {
             "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 10 10] /Contents 4 0 R >>",
             "<< /Length 4 0 R >>\nstream\nx\nendstream",
         ], trailer: "")
-        await #expect(throws: PDFDocumentReader.ReadError.self) {
+        await #expect(throws: MarkdownPDF.Inspect.Reader.ReadError.self) {
             try await Self.read(file)
         }
     }

@@ -17,7 +17,7 @@ struct ChartHugeValueTests {
         // `2 * pi * value` overflows to Inf, and Inf / (Inf total) is NaN, which
         // reached `Int(NaN)` in the arc segment count and `Int(value.rounded())` in
         // the legend formatter. Both trapped and aborted the whole render.
-        let data = try MarkdownPDFRenderer().render(markdown: markdown)
+        let data = try MarkdownPDF.Render.Engine().render(markdown: markdown)
         #expect(!data.isEmpty)
 
         // Stopping the trap is not enough: a non-finite coordinate must not reach the

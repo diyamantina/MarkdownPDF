@@ -3,7 +3,7 @@ import Foundation
 /// The parts of a file ``PDFDocumentReader`` reads beside its pages: the version,
 /// the output intents, the structure tree, and whether the file as a whole is sound.
 enum PDFReadStructure {
-    private typealias Issue = PDFDocumentReader.StructureIssue
+    private typealias Issue = MarkdownPDF.Inspect.Reader.StructureIssue
 
     /// The version the header names: what follows `%PDF-` on the first line.
     static func version(of bytes: [UInt8]) -> String {
@@ -19,14 +19,14 @@ enum PDFReadStructure {
 
     static func checkDepth(_ depth: Int, of tree: String) throws {
         guard depth <= maximumTreeDepth else {
-            throw PDFDocumentReader.ReadError.malformed("the \(tree) is deeper than \(maximumTreeDepth) levels")
+            throw MarkdownPDF.Inspect.Reader.ReadError.malformed("the \(tree) is deeper than \(maximumTreeDepth) levels")
         }
     }
 
     // MARK: Output intents
 
-    static func outputIntents(of catalog: [String: PDFReadValue], store: PDFReadObjects) throws -> [PDFDocumentReader.OutputIntent] {
-        var intents: [PDFDocumentReader.OutputIntent] = []
+    static func outputIntents(of catalog: [String: PDFReadValue], store: PDFReadObjects) throws -> [MarkdownPDF.Inspect.Reader.OutputIntent] {
+        var intents: [MarkdownPDF.Inspect.Reader.OutputIntent] = []
         for entry in try store.resolve(catalog["OutputIntents"]).array ?? [] {
             guard let intent = try store.resolve(entry).dictionary else {
                 continue
@@ -35,9 +35,9 @@ enum PDFReadStructure {
             if case let .stream(members, _) = try store.resolve(intent["DestOutputProfile"]) {
                 components = try store.resolve(members["N"]).integer("an output profile /N") ?? 0
             }
-            try intents.append(PDFDocumentReader.OutputIntent(
+            try intents.append(MarkdownPDF.Inspect.Reader.OutputIntent(
                 subtype: store.resolve(intent["S"]).name ?? "",
-                outputConditionIdentifier: store.resolve(intent["OutputConditionIdentifier"]).bytes.map(PDFDocumentReader.textString),
+                outputConditionIdentifier: store.resolve(intent["OutputConditionIdentifier"]).bytes.map(MarkdownPDF.Inspect.Reader.textString),
                 profileComponents: components,
             ))
         }
@@ -47,7 +47,7 @@ enum PDFReadStructure {
     // MARK: Structure tree
 
     /// The structure elements directly under the root of the structure tree.
-    static func elements(of catalog: [String: PDFReadValue], store: PDFReadObjects) throws -> [PDFDocumentReader.StructureElement] {
+    static func elements(of catalog: [String: PDFReadValue], store: PDFReadObjects) throws -> [MarkdownPDF.Inspect.Reader.StructureElement] {
         guard let root = try store.resolve(catalog["StructTreeRoot"]).dictionary else {
             return []
         }
@@ -62,10 +62,10 @@ enum PDFReadStructure {
         level: Int,
         store: PDFReadObjects,
         visited: inout Set<Int>,
-    ) throws -> (elements: [PDFDocumentReader.StructureElement], marks: Int, annotations: [PDFDocumentReader.AnnotationReference]) {
-        var elements: [PDFDocumentReader.StructureElement] = []
+    ) throws -> (elements: [MarkdownPDF.Inspect.Reader.StructureElement], marks: Int, annotations: [MarkdownPDF.Inspect.Reader.AnnotationReference]) {
+        var elements: [MarkdownPDF.Inspect.Reader.StructureElement] = []
         var marks = 0
-        var annotations: [PDFDocumentReader.AnnotationReference] = []
+        var annotations: [MarkdownPDF.Inspect.Reader.AnnotationReference] = []
         let direct = value ?? .null
         let list: [PDFReadValue] = if case let .array(items) = try store.resolve(direct) {
             items
@@ -74,7 +74,7 @@ enum PDFReadStructure {
         }
         for item in list {
             if case let .reference(number) = item, !visited.insert(number).inserted {
-                throw PDFDocumentReader.ReadError.malformed("the structure tree loops")
+                throw MarkdownPDF.Inspect.Reader.ReadError.malformed("the structure tree loops")
             }
             switch try store.resolve(item) {
             case .number:
@@ -108,27 +108,27 @@ enum PDFReadStructure {
     private static func annotationReference(
         _ object: PDFReadValue?,
         store: PDFReadObjects,
-    ) throws -> PDFDocumentReader.AnnotationReference? {
+    ) throws -> MarkdownPDF.Inspect.Reader.AnnotationReference? {
         guard let annotation = try store.resolve(object).dictionary else {
             return nil
         }
-        return try PDFDocumentReader.AnnotationReference(
+        return try MarkdownPDF.Inspect.Reader.AnnotationReference(
             subtype: store.resolve(annotation["Subtype"]).name ?? "",
-            target: PDFDocumentReader.linkTarget(of: annotation, store: store),
+            target: MarkdownPDF.Inspect.Reader.linkTarget(of: annotation, store: store),
             structParent: store.resolve(annotation["StructParent"]).integer("an annotation /StructParent"),
-            quadPoints: PDFDocumentReader.quadPoints(of: annotation, store: store),
+            quadPoints: MarkdownPDF.Inspect.Reader.quadPoints(of: annotation, store: store),
         )
     }
 
     @inline(never)
     private static func element(
         _ members: [String: PDFReadValue],
-        under: (elements: [PDFDocumentReader.StructureElement], marks: Int, annotations: [PDFDocumentReader.AnnotationReference]),
+        under: (elements: [MarkdownPDF.Inspect.Reader.StructureElement], marks: Int, annotations: [MarkdownPDF.Inspect.Reader.AnnotationReference]),
         store: PDFReadObjects,
-    ) throws -> PDFDocumentReader.StructureElement {
-        try PDFDocumentReader.StructureElement(
+    ) throws -> MarkdownPDF.Inspect.Reader.StructureElement {
+        try MarkdownPDF.Inspect.Reader.StructureElement(
             type: store.resolve(members["S"]).name ?? "",
-            alternateText: store.resolve(members["Alt"]).bytes.map(PDFDocumentReader.textString),
+            alternateText: store.resolve(members["Alt"]).bytes.map(MarkdownPDF.Inspect.Reader.textString),
             markedContentCount: under.marks,
             annotations: under.annotations,
             children: under.elements,
@@ -137,7 +137,7 @@ enum PDFReadStructure {
 
     // MARK: Soundness
 
-    static func issues(in bytes: [UInt8]) -> [PDFDocumentReader.StructureIssue] {
+    static func issues(in bytes: [UInt8]) -> [MarkdownPDF.Inspect.Reader.StructureIssue] {
         let store: PDFReadObjects
         do {
             store = try PDFReadObjects(bytes: bytes)
@@ -177,7 +177,7 @@ enum PDFReadStructure {
             }
             var visited = Set<Int>()
             _ = try pageCount(under: catalog["Pages"], parent: nil, depth: 1, store: store, visited: &visited, issues: &issues)
-            _ = try PDFDocumentReader(data: Data(bytes))
+            _ = try MarkdownPDF.Inspect.Reader(data: Data(bytes))
         } catch {
             issues.append(Issue(object: nil, message: describe(error)))
         }
@@ -185,7 +185,7 @@ enum PDFReadStructure {
     }
 
     private static func describe(_ error: any Error) -> String {
-        (error as? PDFDocumentReader.ReadError)?.description ?? "\(error)"
+        (error as? MarkdownPDF.Inspect.Reader.ReadError)?.description ?? "\(error)"
     }
 
     /// Reads one object where the cross-reference table says it is.
@@ -213,7 +213,7 @@ enum PDFReadStructure {
                 }
                 do {
                     _ = try store.streamData(.reference(number))
-                } catch PDFDocumentReader.ReadError.unsupported {
+                } catch MarkdownPDF.Inspect.Reader.ReadError.unsupported {
                     // A filter this reader does not decode, such as an image codec, is not a fault.
                 } catch {
                     issues.append(Issue(object: number, message: describe(error)))
@@ -261,7 +261,7 @@ enum PDFReadStructure {
             return 0
         }
         guard visited.insert(number).inserted else {
-            throw PDFDocumentReader.ReadError.malformed("the page tree loops")
+            throw MarkdownPDF.Inspect.Reader.ReadError.malformed("the page tree loops")
         }
         let dictionary = try store.dictionary(node, what: "a page tree node")
         if let parent, dictionary["Parent"] != .reference(parent) {

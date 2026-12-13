@@ -11,11 +11,11 @@ struct ClosingPunctuationHangTests {
     private static let cellText = "Per-view projection, initializable from `CATransform3D`"
     private static let rightMargins = Array(stride(from: 54.0, to: 330.0, by: 1.0))
 
-    private func words(_ markdown: String, rightMargin: Double) throws -> [PDFDocumentReader.Word] {
-        var options = PDFOptions(embeddedFonts: .dejaVu)
-        options.margins = PDFOptions.Margins(top: 54, right: rightMargin, bottom: 54, left: 54)
-        let data = try MarkdownPDFRenderer(options: options).render(markdown: markdown)
-        return try PDFDocumentReader(data: data).pages.flatMap(\.words)
+    private func words(_ markdown: String, rightMargin: Double) throws -> [MarkdownPDF.Inspect.Reader.Word] {
+        var options = MarkdownPDF.Render.Options(embeddedFonts: .dejaVu)
+        options.margins = MarkdownPDF.Render.Options.Margins(top: 54, right: rightMargin, bottom: 54, left: 54)
+        let data = try MarkdownPDF.Render.Engine(options: options).render(markdown: markdown)
+        return try MarkdownPDF.Inspect.Reader(data: data).pages.flatMap(\.words)
     }
 
     private func table(_ cell: String) -> String {
@@ -46,7 +46,7 @@ struct ClosingPunctuationHangTests {
 
     @Test("a hanging mark never crosses the border of its cell: the table's right edge")
     func hangStaysInsideTheBorder() throws {
-        let edgeOf = { (margin: Double) in PDFOptions.PageSize.a4.width - margin }
+        let edgeOf = { (margin: Double) in MarkdownPDF.Render.Options.PageSize.a4.width - margin }
         var crossed: [Double] = []
         for margin in Self.rightMargins {
             let found = try words(table(Self.cellText + "."), rightMargin: margin)

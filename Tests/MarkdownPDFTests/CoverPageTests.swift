@@ -31,7 +31,7 @@ struct CoverPageTests {
         return encoder.encode()
     }
 
-    private func cover(_ png: Data) -> PDFOptions.Cover {
+    private func cover(_ png: Data) -> MarkdownPDF.Render.Options.Cover {
         .enabled(image: .data(png))
     }
 
@@ -77,40 +77,40 @@ struct CoverPageTests {
 
     @Test("The cover is off by default and equality is by value")
     func apiDefaults() {
-        #expect(PDFOptions().cover == .disabled)
-        #expect(PDFOptions().author == nil)
-        #expect(!PDFOptions.Cover.disabled.isEnabled)
+        #expect(MarkdownPDF.Render.Options().cover == .disabled)
+        #expect(MarkdownPDF.Render.Options().author == nil)
+        #expect(!MarkdownPDF.Render.Options.Cover.disabled.isEnabled)
         let png = solidPNG(width: 2, height: 2)
-        #expect(PDFOptions.Cover.enabled(image: .data(png)).isEnabled)
-        #expect(PDFOptions.Cover.enabled(image: .data(png)) == .enabled(image: .data(png)))
-        #expect(PDFOptions.Cover.enabled(image: .data(png)) != .enabled(image: .file("a.png")))
-        #expect(PDFOptions.Cover.enabled(image: .file("a.png")) != .enabled(image: .file("b.png")))
+        #expect(MarkdownPDF.Render.Options.Cover.enabled(image: .data(png)).isEnabled)
+        #expect(MarkdownPDF.Render.Options.Cover.enabled(image: .data(png)) == .enabled(image: .data(png)))
+        #expect(MarkdownPDF.Render.Options.Cover.enabled(image: .data(png)) != .enabled(image: .file("a.png")))
+        #expect(MarkdownPDF.Render.Options.Cover.enabled(image: .file("a.png")) != .enabled(image: .file("b.png")))
     }
 
     // MARK: Placement
 
     @Test("An image of the page's own aspect ratio fills the page exactly")
     func exactAspectFillsPage() throws {
-        let page = PDFOptions.PageSize(width: 100, height: 200)
-        let options = PDFOptions(pageSize: page, cover: cover(solidPNG(width: 50, height: 100)))
-        let pdf = try MarkdownPDFRenderer(options: options).render(markdown: "Body.")
+        let page = MarkdownPDF.Render.Options.PageSize(width: 100, height: 200)
+        let options = MarkdownPDF.Render.Options(pageSize: page, cover: cover(solidPNG(width: 50, height: 100)))
+        let pdf = try MarkdownPDF.Render.Engine(options: options).render(markdown: "Body.")
         try expectPlacement(coverPlacement(pdf), Placement(x: 0, y: 0, width: 100, height: 200))
     }
 
     @Test("A 1 to 1.4142 image fills an A4 page: the 0.1% snap absorbs the rounded ratio")
     func a4RatioFillsPage() throws {
         // 500 x 707 is 1 : 1.414, 0.015% away from A4's 1 : 1.41421.
-        let options = PDFOptions(cover: cover(solidPNG(width: 500, height: 707)))
-        let pdf = try MarkdownPDFRenderer(options: options).render(markdown: "Body.")
-        let a4 = PDFOptions.PageSize.a4
+        let options = MarkdownPDF.Render.Options(cover: cover(solidPNG(width: 500, height: 707)))
+        let pdf = try MarkdownPDF.Render.Engine(options: options).render(markdown: "Body.")
+        let a4 = MarkdownPDF.Render.Options.PageSize.a4
         try expectPlacement(coverPlacement(pdf), Placement(x: 0, y: 0, width: a4.width, height: a4.height))
     }
 
     @Test("A landscape image is fitted to the width and centred with equal bars above and below")
     func landscapeIsLetterboxed() throws {
-        let a4 = PDFOptions.PageSize.a4
-        let options = PDFOptions(cover: cover(solidPNG(width: 160, height: 90)))
-        let pdf = try MarkdownPDFRenderer(options: options).render(markdown: "Body.")
+        let a4 = MarkdownPDF.Render.Options.PageSize.a4
+        let options = MarkdownPDF.Render.Options(cover: cover(solidPNG(width: 160, height: 90)))
+        let pdf = try MarkdownPDF.Render.Engine(options: options).render(markdown: "Body.")
         let height = a4.width * 90 / 160
         try expectPlacement(
             coverPlacement(pdf),
@@ -120,9 +120,9 @@ struct CoverPageTests {
 
     @Test("A narrow image is fitted to the height and centred with equal bars left and right")
     func narrowIsPillarboxed() throws {
-        let a4 = PDFOptions.PageSize.a4
-        let options = PDFOptions(cover: cover(solidPNG(width: 10, height: 20)))
-        let pdf = try MarkdownPDFRenderer(options: options).render(markdown: "Body.")
+        let a4 = MarkdownPDF.Render.Options.PageSize.a4
+        let options = MarkdownPDF.Render.Options(cover: cover(solidPNG(width: 10, height: 20)))
+        let pdf = try MarkdownPDF.Render.Engine(options: options).render(markdown: "Body.")
         let width = a4.height * 10 / 20
         try expectPlacement(
             coverPlacement(pdf),
@@ -132,20 +132,20 @@ struct CoverPageTests {
 
     @Test("A small image is scaled up to the page: the fit has no native-size cap")
     func smallImageScalesUp() throws {
-        let options = PDFOptions(pageSize: .init(width: 400, height: 400), cover: cover(solidPNG(width: 2, height: 1)))
-        let pdf = try MarkdownPDFRenderer(options: options).render(markdown: "Body.")
+        let options = MarkdownPDF.Render.Options(pageSize: .init(width: 400, height: 400), cover: cover(solidPNG(width: 2, height: 1)))
+        let pdf = try MarkdownPDF.Render.Engine(options: options).render(markdown: "Body.")
         try expectPlacement(coverPlacement(pdf), Placement(x: 0, y: 100, width: 400, height: 200))
     }
 
     @Test("Placement ignores the margins and the image height cap")
     func marginsDoNotApply() throws {
-        var options = PDFOptions(
+        var options = MarkdownPDF.Render.Options(
             margins: .init(top: 90, right: 80, bottom: 70, left: 60),
             cover: cover(solidPNG(width: 50, height: 100)),
         )
         options.pageSize = .init(width: 100, height: 200)
         options.imageMaxHeightFraction = 0.1
-        let pdf = try MarkdownPDFRenderer(options: options).render(markdown: "Body.")
+        let pdf = try MarkdownPDF.Render.Engine(options: options).render(markdown: "Body.")
         try expectPlacement(coverPlacement(pdf), Placement(x: 0, y: 0, width: 100, height: 200))
     }
 
@@ -153,8 +153,8 @@ struct CoverPageTests {
 
     @Test("Page 1 carries the image and no text, page 2 starts the body, and the count is body plus one")
     func coverIsPageOneAlone() throws {
-        let options = PDFOptions(pageNumbers: .enabled, cover: cover(solidPNG(width: 500, height: 707)))
-        let pdf = try MarkdownPDFRenderer(options: options).render(markdown: Self.sections)
+        let options = MarkdownPDF.Render.Options(pageNumbers: .enabled, cover: cover(solidPNG(width: 500, height: 707)))
+        let pdf = try MarkdownPDF.Render.Engine(options: options).render(markdown: Self.sections)
         let geometry = ContentStreamGeometry(pdf: pdf)
         try #require(geometry.pages.count == 5, "cover plus four sections")
         #expect(geometry.pages[0].texts.isEmpty, "no footer or content on the cover")
@@ -168,11 +168,11 @@ struct CoverPageTests {
 
     @Test("The first page after the cover prints page 1, and Page N of M excludes the cover")
     func footersExcludeCover() throws {
-        let options = PDFOptions(
-            pageNumbers: PDFOptions.PageNumbers(isEnabled: true, format: .ofTotal),
+        let options = MarkdownPDF.Render.Options(
+            pageNumbers: MarkdownPDF.Render.Options.PageNumbers(isEnabled: true, format: .ofTotal),
             cover: cover(solidPNG(width: 500, height: 707)),
         )
-        let pdf = try MarkdownPDFRenderer(options: options).render(markdown: Self.sections)
+        let pdf = try MarkdownPDF.Render.Engine(options: options).render(markdown: Self.sections)
         let geometry = ContentStreamGeometry(pdf: pdf)
         try #require(geometry.pages.count == 5)
         for physical in 2 ... 5 {
@@ -187,36 +187,36 @@ struct CoverPageTests {
     @Test("firstPageNumber and roman numbering start after the cover")
     func customFirstNumberAndRoman() throws {
         let image = solidPNG(width: 500, height: 707)
-        let start = PDFOptions(
-            pageNumbers: PDFOptions.PageNumbers(isEnabled: true, firstPageNumber: 7),
+        let start = MarkdownPDF.Render.Options(
+            pageNumbers: MarkdownPDF.Render.Options.PageNumbers(isEnabled: true, firstPageNumber: 7),
             cover: cover(image),
         )
-        let startGeometry = try ContentStreamGeometry(pdf: MarkdownPDFRenderer(options: start).render(markdown: Self.sections))
+        let startGeometry = try ContentStreamGeometry(pdf: MarkdownPDF.Render.Engine(options: start).render(markdown: Self.sections))
         #expect(startGeometry.pages.dropFirst().compactMap { $0.texts.first { $0.y < 54 }?.string } == ["7", "8", "9", "10"])
 
-        let roman = PDFOptions(
-            pageNumbers: PDFOptions.PageNumbers(isEnabled: true, format: .romanLowercase),
+        let roman = MarkdownPDF.Render.Options(
+            pageNumbers: MarkdownPDF.Render.Options.PageNumbers(isEnabled: true, format: .romanLowercase),
             cover: cover(image),
         )
-        let romanGeometry = try ContentStreamGeometry(pdf: MarkdownPDFRenderer(options: roman).render(markdown: Self.sections))
+        let romanGeometry = try ContentStreamGeometry(pdf: MarkdownPDF.Render.Engine(options: roman).render(markdown: Self.sections))
         #expect(romanGeometry.pages.dropFirst().compactMap { $0.texts.first { $0.y < 54 }?.string } == ["i", "ii", "iii", "iv"])
     }
 
     @Test("skipsFirstPage applies to the first page after the cover, which still counts as page 1")
     func skipFirstPageAfterCover() throws {
-        let options = PDFOptions(
-            pageNumbers: PDFOptions.PageNumbers(isEnabled: true, skipsFirstPage: true),
+        let options = MarkdownPDF.Render.Options(
+            pageNumbers: MarkdownPDF.Render.Options.PageNumbers(isEnabled: true, skipsFirstPage: true),
             cover: cover(solidPNG(width: 500, height: 707)),
         )
-        let geometry = try ContentStreamGeometry(pdf: MarkdownPDFRenderer(options: options).render(markdown: Self.sections))
+        let geometry = try ContentStreamGeometry(pdf: MarkdownPDF.Render.Engine(options: options).render(markdown: Self.sections))
         let footers = geometry.pages.map { $0.texts.first { $0.y < 54 }?.string }
         #expect(footers == [nil, nil, "2", "3", "4"])
     }
 
     @Test("Without page numbers the cover still takes physical page 1 and nothing is drawn on it")
     func noPageNumbers() throws {
-        let options = PDFOptions(cover: cover(solidPNG(width: 500, height: 707)))
-        let pdf = try MarkdownPDFRenderer(options: options).render(markdown: Self.sections)
+        let options = MarkdownPDF.Render.Options(cover: cover(solidPNG(width: 500, height: 707)))
+        let pdf = try MarkdownPDF.Render.Engine(options: options).render(markdown: Self.sections)
         let geometry = ContentStreamGeometry(pdf: pdf)
         #expect(geometry.pages.count == 5)
         #expect(geometry.pages.allSatisfy { page in !page.texts.contains { $0.y < 54 } })
@@ -224,8 +224,8 @@ struct CoverPageTests {
 
     @Test("An empty document still gets its cover and one body page")
     func emptyDocument() throws {
-        let options = PDFOptions(cover: cover(solidPNG(width: 500, height: 707)))
-        let pdf = try MarkdownPDFRenderer(options: options).render(markdown: "")
+        let options = MarkdownPDF.Render.Options(cover: cover(solidPNG(width: 500, height: 707)))
+        let pdf = try MarkdownPDF.Render.Engine(options: options).render(markdown: "")
         #expect(PDFInspector(pdf).pageCount == 2)
         try expectPlacement(coverPlacement(pdf), Placement(x: 0, y: 0, width: 595.28, height: 841.89))
     }
@@ -271,13 +271,13 @@ struct CoverPageTests {
 
     @Test("The table of contents prints printed numbers, and its links and the outline use physical pages")
     func tableOfContentsAndLinks() throws {
-        let options = PDFOptions(
+        let options = MarkdownPDF.Render.Options(
             tableOfContents: .init(isEnabled: true, title: "Contents"),
             pageNumbers: .enabled,
             cover: cover(solidPNG(width: 500, height: 707)),
         )
         let markdown = "Intro paragraph.\n\n" + Self.sections
-        let pdf = try MarkdownPDFRenderer(options: options).render(markdown: markdown)
+        let pdf = try MarkdownPDF.Render.Engine(options: options).render(markdown: markdown)
         let geometry = ContentStreamGeometry(pdf: pdf)
         let physical = try physicalPages(pdf, name: "cover-toc")
         try #require(physical.count == 4)
@@ -300,11 +300,11 @@ struct CoverPageTests {
 
     @Test("Without page numbers the table of contents prints physical numbers")
     func tableOfContentsWithoutPageNumbers() throws {
-        let options = PDFOptions(
+        let options = MarkdownPDF.Render.Options(
             tableOfContents: .init(isEnabled: true, title: "Contents"),
             cover: cover(solidPNG(width: 500, height: 707)),
         )
-        let pdf = try MarkdownPDFRenderer(options: options).render(markdown: "Intro.\n\n" + Self.sections)
+        let pdf = try MarkdownPDF.Render.Engine(options: options).render(markdown: "Intro.\n\n" + Self.sections)
         let geometry = ContentStreamGeometry(pdf: pdf)
         let physical = try physicalPages(pdf, name: "cover-toc-plain")
         for section in 1 ... 4 {
@@ -315,12 +315,12 @@ struct CoverPageTests {
 
     @Test("The cover is not a table of contents entry but is the first outline item")
     func coverIsOutlineOnly() throws {
-        let options = PDFOptions(
+        let options = MarkdownPDF.Render.Options(
             tableOfContents: .init(isEnabled: true, title: "Contents"),
             pageNumbers: .enabled,
             cover: cover(solidPNG(width: 500, height: 707)),
         )
-        let pdf = try MarkdownPDFRenderer(options: options).render(markdown: "Intro.\n\n" + Self.sections)
+        let pdf = try MarkdownPDF.Render.Engine(options: options).render(markdown: "Intro.\n\n" + Self.sections)
         let geometry = ContentStreamGeometry(pdf: pdf)
         #expect(!geometry.pages[1].texts.contains { $0.string == "Cover" })
 
@@ -330,7 +330,7 @@ struct CoverPageTests {
         #expect(cover.lowerBound < first.lowerBound)
         // The outline is a flat list of level-one headings: a later level-two heading
         // must not become a child of the cover.
-        let nested = try MarkdownPDFRenderer(options: options).render(markdown: "## Subsection\n\nText.\n\n# Chapter")
+        let nested = try MarkdownPDF.Render.Engine(options: options).render(markdown: "## Subsection\n\nText.\n\n# Chapter")
         let nestedText = PDFInspector(nested).text
         #expect(nestedText.contains("/Title (Cover)"))
         let coverObject = try #require(PDFInspector(nested).indirectObjects.first { $0.content.contains("/Title (Cover)") })
@@ -339,13 +339,13 @@ struct CoverPageTests {
 
     @Test("Index references print printed numbers and link to physical pages")
     func indexReferences() throws {
-        let options = PDFOptions(
+        let options = MarkdownPDF.Render.Options(
             pageNumbers: .enabled,
             index: .enabled,
             cover: cover(solidPNG(width: 500, height: 707)),
         )
         let markdown = Self.sections.replacingOccurrences(of: "Body of section 3.", with: "Body of section 3. {{index: zebra}}")
-        let pdf = try MarkdownPDFRenderer(options: options).render(markdown: markdown)
+        let pdf = try MarkdownPDF.Render.Engine(options: options).render(markdown: markdown)
         let physical = try physicalPages(pdf, name: "cover-index")
         let page = try #require(physical[3])
 
@@ -357,13 +357,13 @@ struct CoverPageTests {
 
     @Test("Merged sources keep the cover first and number from the page after it")
     func mergedSources() throws {
-        let options = PDFOptions(
+        let options = MarkdownPDF.Render.Options(
             tableOfContents: .init(isEnabled: true, title: "Contents"),
-            pageNumbers: PDFOptions.PageNumbers(isEnabled: true, format: .ofTotal),
+            pageNumbers: MarkdownPDF.Render.Options.PageNumbers(isEnabled: true, format: .ofTotal),
             cover: cover(solidPNG(width: 500, height: 707)),
         )
-        let sources = (1 ... 3).map { MarkdownSource(markdown: "# Chapter \($0)\n\nText of chapter \($0).", name: "c\($0).md") }
-        let pdf = try MarkdownPDFRenderer(options: options).render(sources: sources)
+        let sources = (1 ... 3).map { MarkdownPDF.Input.Source(markdown: "# Chapter \($0)\n\nText of chapter \($0).", name: "c\($0).md") }
+        let pdf = try MarkdownPDF.Render.Engine(options: options).render(sources: sources)
         let texts = try pageTexts(pdf, name: "cover-merge")
         // Cover, contents page, then one page per source.
         try #require(texts.count >= 4)
@@ -392,7 +392,7 @@ struct CoverPageTests {
             bitDepth: 8,
             sample: { _, _, channel in [200, 30, 40, 128][channel] },
         ).encode()
-        let pdf = try MarkdownPDFRenderer(options: PDFOptions(cover: cover(rgba))).render(markdown: "Body.")
+        let pdf = try MarkdownPDF.Render.Engine(options: MarkdownPDF.Render.Options(cover: cover(rgba))).render(markdown: "Body.")
         let objects = PDFImageObjects(pdf: pdf)
         let image = try #require(objects.images.first { $0.softMaskObjectNumber != nil })
         #expect(try Array(image.decodedSamples().prefix(3)) == [200, 30, 40])
@@ -406,7 +406,7 @@ struct CoverPageTests {
             0xFF, 0xC0, 0x00, 0x0B, 0x08, 0x00, 0x03, 0x00, 0x02, 0x01, 0x01, 0x11, 0x00,
             0xFF, 0xDA, 0x00, 0x08, 0x01, 0x01, 0x00, 0x00, 0x3F, 0x00, 0x00, 0xFF, 0xD9,
         ])
-        let pdf = try MarkdownPDFRenderer(options: PDFOptions(pageSize: .init(width: 200, height: 300), cover: cover(jpeg)))
+        let pdf = try MarkdownPDF.Render.Engine(options: MarkdownPDF.Render.Options(pageSize: .init(width: 200, height: 300), cover: cover(jpeg)))
             .render(markdown: "Body.")
         #expect(PDFInspector(pdf).text.contains("/Filter /DCTDecode"))
         // 2 wide, 3 high: the page's own 2 : 3.
@@ -417,8 +417,8 @@ struct CoverPageTests {
     func fileCover() throws {
         let directory = try PDFValidation.temporaryDirectory()
         try solidPNG(width: 500, height: 707).write(to: directory.appendingPathComponent("front.png"))
-        let options = PDFOptions(cover: .enabled(image: .file("front.png", relativeTo: directory)))
-        let pdf = try MarkdownPDFRenderer(options: options).render(markdown: "Body.")
+        let options = MarkdownPDF.Render.Options(cover: .enabled(image: .file("front.png", relativeTo: directory)))
+        let pdf = try MarkdownPDF.Render.Engine(options: options).render(markdown: "Body.")
         try expectPlacement(coverPlacement(pdf), Placement(x: 0, y: 0, width: 595.28, height: 841.89))
     }
 
@@ -429,8 +429,8 @@ struct CoverPageTests {
         let body = TestPNGEncoder(width: 4, height: 4, colorType: 6, bitDepth: 8, sample: { _, _, channel in [200, 10, 10, 255][channel] })
         try body.encode().write(to: directory.appendingPathComponent("fig.png"))
         let coverImage = TestPNGEncoder(width: 5, height: 7, colorType: 6, bitDepth: 8, sample: { _, _, channel in [10, 10, 200, 255][channel] })
-        let options = PDFOptions(cover: cover(coverImage.encode()))
-        let pdf = try MarkdownPDFRenderer(options: options).render(markdown: "![fig](fig.png)", assetsBaseURL: directory)
+        let options = MarkdownPDF.Render.Options(cover: cover(coverImage.encode()))
+        let pdf = try MarkdownPDF.Render.Engine(options: options).render(markdown: "![fig](fig.png)", assetsBaseURL: directory)
         let images = PDFImageObjects(pdf: pdf).images
         try #require(images.count == 2)
         let colours = try images.map { try Array($0.decodedSamples().prefix(3)) }
@@ -441,9 +441,9 @@ struct CoverPageTests {
 
     @Test("A missing cover file throws a typed error naming the path")
     func missingFile() throws {
-        let options = PDFOptions(cover: .enabled(image: .file("no-such-cover.png", relativeTo: URL(fileURLWithPath: "/nonexistent-dir"))))
-        #expect(throws: MarkdownPDFError.coverImageUnreadable("no-such-cover.png")) {
-            try MarkdownPDFRenderer(options: options).render(markdown: "Body.")
+        let options = MarkdownPDF.Render.Options(cover: .enabled(image: .file("no-such-cover.png", relativeTo: URL(fileURLWithPath: "/nonexistent-dir"))))
+        #expect(throws: MarkdownPDF.Render.Failure.coverImageUnreadable("no-such-cover.png")) {
+            try MarkdownPDF.Render.Engine(options: options).render(markdown: "Body.")
         }
     }
 
@@ -453,19 +453,19 @@ struct CoverPageTests {
         Data([0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A, 0x00, 0x00]),
     ])
     func undecodable(data: Data) throws {
-        let options = PDFOptions(cover: cover(data))
-        #expect(throws: MarkdownPDFError.coverImageUnsupported("cover image data")) {
-            try MarkdownPDFRenderer(options: options).render(markdown: "Body.")
+        let options = MarkdownPDF.Render.Options(cover: cover(data))
+        #expect(throws: MarkdownPDF.Render.Failure.coverImageUnsupported("cover image data")) {
+            try MarkdownPDF.Render.Engine(options: options).render(markdown: "Body.")
         }
-        let toc = PDFOptions(tableOfContents: .enabled, index: .enabled, cover: cover(data))
-        #expect(throws: MarkdownPDFError.coverImageUnsupported("cover image data")) {
-            try MarkdownPDFRenderer(options: toc).render(markdown: "# A\n\nB")
+        let toc = MarkdownPDF.Render.Options(tableOfContents: .enabled, index: .enabled, cover: cover(data))
+        #expect(throws: MarkdownPDF.Render.Failure.coverImageUnsupported("cover image data")) {
+            try MarkdownPDF.Render.Engine(options: toc).render(markdown: "# A\n\nB")
         }
     }
 
     @Test("The cover errors describe the failure and a recovery")
     func errorText() {
-        let errors: [MarkdownPDFError] = [.coverImageUnreadable("c.png"), .coverImageUnsupported("c.png")]
+        let errors: [MarkdownPDF.Render.Failure] = [.coverImageUnreadable("c.png"), .coverImageUnsupported("c.png")]
         for error in errors {
             #expect(error.errorDescription?.contains("c.png") == true)
             #expect(error.recoverySuggestion?.isEmpty == false)
@@ -476,13 +476,13 @@ struct CoverPageTests {
 
     @Test("The author reaches the Info dictionary and the XMP packet, escaped")
     func authorMetadata() throws {
-        let options = PDFOptions(title: "T (1)", author: "Mihaela <M> & (Co)", cover: cover(solidPNG(width: 500, height: 707)))
-        let pdf = try MarkdownPDFRenderer(options: options).render(markdown: "Body.")
+        let options = MarkdownPDF.Render.Options(title: "T (1)", author: "Mihaela <M> & (Co)", cover: cover(solidPNG(width: 500, height: 707)))
+        let pdf = try MarkdownPDF.Render.Engine(options: options).render(markdown: "Body.")
         let text = PDFInspector(pdf).text
         #expect(text.contains("/Author (Mihaela <M> & \\(Co\\))"))
         #expect(text.contains("<dc:creator><rdf:Seq><rdf:li>Mihaela &lt;M&gt; &amp; (Co)</rdf:li></rdf:Seq></dc:creator>"))
 
-        let document = try PDFDocumentReader(data: pdf)
+        let document = try MarkdownPDF.Inspect.Reader(data: pdf)
         #expect(document.author == "Mihaela <M> & (Co)")
         #expect(document.title == "T (1)")
         #expect(document.pageCount == 2)
@@ -490,26 +490,26 @@ struct CoverPageTests {
 
     @Test("The author is metadata on its own, with or without a cover or a title")
     func authorWithoutCover() throws {
-        let pdf = try MarkdownPDFRenderer(options: PDFOptions(author: "A. Writer")).render(markdown: "Body.")
-        let document = try PDFDocumentReader(data: pdf)
+        let pdf = try MarkdownPDF.Render.Engine(options: MarkdownPDF.Render.Options(author: "A. Writer")).render(markdown: "Body.")
+        let document = try MarkdownPDF.Inspect.Reader(data: pdf)
         #expect(document.author == "A. Writer")
         #expect(document.title == nil)
 
         for blank in ["", "   ", "\n"] {
-            let none = try MarkdownPDFRenderer(options: PDFOptions(author: blank)).render(markdown: "Body.")
+            let none = try MarkdownPDF.Render.Engine(options: MarkdownPDF.Render.Options(author: blank)).render(markdown: "Body.")
             #expect(!PDFInspector(none).text.contains("/Author"))
         }
     }
 
     @Test("Tagged output wraps the cover in a Figure whose alt text names the title and author")
     func taggedCover() throws {
-        let options = PDFOptions(
+        let options = MarkdownPDF.Render.Options(
             title: "The Book",
             taggedPDF: .init(isEnabled: true),
             author: "A. Writer",
             cover: cover(solidPNG(width: 500, height: 707)),
         )
-        let pdf = try MarkdownPDFRenderer(options: options).render(markdown: "# Heading\n\nBody.")
+        let pdf = try MarkdownPDF.Render.Engine(options: options).render(markdown: "# Heading\n\nBody.")
         let text = PDFInspector(pdf).text
         #expect(text.contains("/S /Figure"))
         #expect(text.contains("/Alt (Cover of The Book by A. Writer)"))
@@ -520,13 +520,13 @@ struct CoverPageTests {
     @Test("Alt text falls back when the title or author is missing")
     func coverAltFallbacks() throws {
         func alt(title: String?, author: String?) throws -> String {
-            let options = PDFOptions(
+            let options = MarkdownPDF.Render.Options(
                 title: title,
                 taggedPDF: .init(isEnabled: true),
                 author: author,
                 cover: cover(solidPNG(width: 500, height: 707)),
             )
-            let text = try PDFInspector(MarkdownPDFRenderer(options: options).render(markdown: "Body.")).text
+            let text = try PDFInspector(MarkdownPDF.Render.Engine(options: options).render(markdown: "Body.")).text
             return try #require(text.firstMatch(of: /\/Alt \(([^)]*)\)/)).output.1.description
         }
         #expect(try alt(title: "The Book", author: nil) == "Cover of The Book")
@@ -537,7 +537,7 @@ struct CoverPageTests {
     private func conformanceCoverPDF() throws -> Data {
         // No table of contents: its links already fail PDF/UA-1 without a cover, which
         // is separate from this feature.
-        let options = PDFOptions(
+        let options = MarkdownPDF.Render.Options(
             embeddedFonts: .dejaVu,
             title: "The Book",
             conformance: .pdfUA1AndPDFA2A,
@@ -545,7 +545,7 @@ struct CoverPageTests {
             author: "A. Writer",
             cover: cover(solidPNG(width: 500, height: 707)),
         )
-        return try MarkdownPDFRenderer(options: options).render(markdown: Self.sections)
+        return try MarkdownPDF.Render.Engine(options: options).render(markdown: Self.sections)
     }
 
     @Test("PDF/UA-1 and PDF/A-2a output with a cover, page numbers and an author keeps what the profiles require of the file")
@@ -554,7 +554,7 @@ struct CoverPageTests {
         PDFValidation.expectSoundStructure(pdf, name: "cover-conformance")
         try PDFValidation.expectConformancePrerequisites(pdf, profiles: [.pdfUA1, .pdfA2A])
         // The cover is a figure with a description, as PDF/UA asks of every figure.
-        let elements = try PDFDocumentReader(data: pdf).structure.flatMap(\.flattened)
+        let elements = try MarkdownPDF.Inspect.Reader(data: pdf).structure.flatMap(\.flattened)
         #expect(elements.first { $0.type == "Figure" }?.alternateText == "Cover of The Book by A. Writer")
     }
 
@@ -571,8 +571,8 @@ struct CoverPageTests {
 
     @Test("Documents that do not enable the cover are unchanged")
     func disabledIsUnchanged() throws {
-        let plain = try MarkdownPDFRenderer().render(markdown: Self.sections)
-        let explicit = try MarkdownPDFRenderer(options: PDFOptions(author: nil, cover: .disabled)).render(markdown: Self.sections)
+        let plain = try MarkdownPDF.Render.Engine().render(markdown: Self.sections)
+        let explicit = try MarkdownPDF.Render.Engine(options: MarkdownPDF.Render.Options(author: nil, cover: .disabled)).render(markdown: Self.sections)
         #expect(plain == explicit)
         #expect(!PDFInspector(plain).text.contains("mdpdf-cover"))
         #expect(!PDFInspector(plain).text.contains("/Author"))
@@ -580,7 +580,7 @@ struct CoverPageTests {
 
     @Test("Compression, tagging and a table of contents compose with the cover")
     func composes() throws {
-        let options = PDFOptions(
+        let options = MarkdownPDF.Render.Options(
             tableOfContents: .enabled,
             streamCompression: .init(isEnabled: true),
             taggedPDF: .init(isEnabled: true),
@@ -588,9 +588,9 @@ struct CoverPageTests {
             index: .enabled,
             cover: cover(solidPNG(width: 500, height: 707)),
         )
-        let pdf = try MarkdownPDFRenderer(options: options).render(markdown: Self.sections)
+        let pdf = try MarkdownPDF.Render.Engine(options: options).render(markdown: Self.sections)
         PDFValidation.expectSoundStructure(pdf, name: "cover-composed")
-        let document = try PDFDocumentReader(data: pdf)
+        let document = try MarkdownPDF.Inspect.Reader(data: pdf)
         // The contents follow the first heading, so: cover plus four sections.
         #expect(document.pageCount == 5)
         #expect(document.isTagged)
@@ -641,8 +641,8 @@ struct CoverPageTests {
     @Test("An exact-aspect cover paints every point of the page with the image colour")
     func exactCoverPaintsWholePage() throws {
         let color: [UInt8] = [20, 40, 160]
-        let options = PDFOptions(pageSize: .init(width: 100, height: 200), cover: cover(solidPNG(width: 50, height: 100, color: color.map(Int.init))))
-        let pdf = try MarkdownPDFRenderer(options: options).render(markdown: "Body.")
+        let options = MarkdownPDF.Render.Options(pageSize: .init(width: 100, height: 200), cover: cover(solidPNG(width: 50, height: 100, color: color.map(Int.init))))
+        let pdf = try MarkdownPDF.Render.Engine(options: options).render(markdown: "Body.")
 
         // The image box is the page, edge to edge, and every sample of the image is the colour.
         try expectPlacement(coverPlacement(pdf), Placement(x: 0, y: 0, width: 100, height: 200))
@@ -656,8 +656,8 @@ struct CoverPageTests {
     func letterboxLeavesWhiteBars() throws {
         let color: [UInt8] = [20, 40, 160]
         // 200 x 200 page, 2 : 1 image: 200 x 100 drawn, 50 point bars above and below.
-        let options = PDFOptions(pageSize: .init(width: 200, height: 200), cover: cover(solidPNG(width: 40, height: 20, color: color.map(Int.init))))
-        let pdf = try MarkdownPDFRenderer(options: options).render(markdown: "Body.")
+        let options = MarkdownPDF.Render.Options(pageSize: .init(width: 200, height: 200), cover: cover(solidPNG(width: 40, height: 20, color: color.map(Int.init))))
+        let pdf = try MarkdownPDF.Render.Engine(options: options).render(markdown: "Body.")
 
         try expectPlacement(coverPlacement(pdf), Placement(x: 0, y: 50, width: 200, height: 100))
         let rows = try coverSampleRows(pdf, channels: 3)
@@ -677,8 +677,8 @@ struct CoverPageTests {
             bitDepth: 8,
             sample: { _, _, channel in [200, 30, 40, Int(alpha)][channel] },
         ).encode()
-        let options = PDFOptions(pageSize: .init(width: 80, height: 80), cover: cover(rgba))
-        let pdf = try MarkdownPDFRenderer(options: options).render(markdown: "Body.")
+        let options = MarkdownPDF.Render.Options(pageSize: .init(width: 80, height: 80), cover: cover(rgba))
+        let pdf = try MarkdownPDF.Render.Engine(options: options).render(markdown: "Body.")
 
         // What a viewer composites: the colour samples, the alpha samples, the image
         // over the whole page, and white under it.
@@ -703,15 +703,15 @@ struct CoverPageTests {
 
     @Test("Every page of a cover document shows something: the cover from its top left corner, then text")
     func everyPageShowsContent() throws {
-        let options = PDFOptions(
+        let options = MarkdownPDF.Render.Options(
             tableOfContents: .enabled,
-            pageNumbers: PDFOptions.PageNumbers(isEnabled: true, format: .ofTotal),
+            pageNumbers: MarkdownPDF.Render.Options.PageNumbers(isEnabled: true, format: .ofTotal),
             index: .enabled,
             cover: cover(solidPNG(width: 500, height: 707)),
         )
         let markdown = "Intro.\n\n" + Self.sections.replacingOccurrences(of: "Body of section 2.", with: "Body of section 2. {{index: term}}")
-        let pdf = try MarkdownPDFRenderer(options: options).render(markdown: markdown)
-        let document = try PDFDocumentReader(data: pdf)
+        let pdf = try MarkdownPDF.Render.Engine(options: options).render(markdown: markdown)
+        let document = try MarkdownPDF.Inspect.Reader(data: pdf)
         #expect(document.pageCount == PDFInspector(pdf).pageCount)
 
         // The cover reaches the top left corner of page 1 and holds no text.

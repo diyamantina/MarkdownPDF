@@ -13,11 +13,11 @@ struct LineHeightScaleTests {
     private static let paragraph = String(repeating: "lorem ipsum dolor sit amet ", count: 60)
 
     private func render(_ markdown: String, scale: Double? = nil) throws -> Data {
-        var options = PDFOptions()
+        var options = MarkdownPDF.Render.Options()
         if let scale {
             options.lineHeightScale = scale
         }
-        return try MarkdownPDFRenderer(options: options).render(markdown: markdown)
+        return try MarkdownPDF.Render.Engine(options: options).render(markdown: markdown)
     }
 
     /// Baseline gaps between consecutive text lines, top to bottom. A line is the set
@@ -34,7 +34,7 @@ struct LineHeightScaleTests {
         let gaps = try pitches(Self.paragraph)
         let first = try #require(gaps.last)
         #expect(abs(first - 11.0 * 1.24) < Self.tolerance, "pitch was \(first)")
-        #expect(PDFOptions().lineHeightScale == 1)
+        #expect(MarkdownPDF.Render.Options().lineHeightScale == 1)
     }
 
     @Test("A scale of 1 renders byte for byte the same as no scale")

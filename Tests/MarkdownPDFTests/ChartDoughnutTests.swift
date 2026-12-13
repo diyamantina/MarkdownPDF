@@ -88,7 +88,7 @@ struct ChartDoughnutTests {
 
     /// Every path point of the page's content streams: the points of `m` and `l` operators and the end point of each `c`.
     private func pathPoints(_ markdown: String) throws -> [(x: Double, y: Double)] {
-        let data = try MarkdownPDFRenderer().render(markdown: markdown)
+        let data = try MarkdownPDF.Render.Engine().render(markdown: markdown)
         var points: [(x: Double, y: Double)] = []
         for stream in PDFInspector(data).streams {
             // One appended group of operators is one line, so the operands are read token by token.
@@ -173,7 +173,7 @@ struct ChartDoughnutTests {
 
     @Test("the doughnut is drawn as a chart with its legend, not as source text, and a pie of the same data is a different drawing")
     func drawsWithLegend() throws {
-        let data = try MarkdownPDFRenderer().render(markdown: Self.fence)
+        let data = try MarkdownPDF.Render.Engine().render(markdown: Self.fence)
         let inspector = PDFInspector(data)
         #expect(!inspector.text.contains("Unsupported chart"))
         #expect(!inspector.text.contains("type: doughnut"))
@@ -181,7 +181,7 @@ struct ChartDoughnutTests {
             #expect(inspector.text.contains(label), "missing `\(label)`")
         }
         #expect(inspector.hasValidXrefOffsets())
-        let pie = try MarkdownPDFRenderer().render(markdown: Self.fence.replacingOccurrences(of: "doughnut", with: "pie"))
+        let pie = try MarkdownPDF.Render.Engine().render(markdown: Self.fence.replacingOccurrences(of: "doughnut", with: "pie"))
         #expect(pie != data)
     }
 

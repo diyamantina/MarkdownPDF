@@ -21,18 +21,18 @@ struct LineWrapTrailingSpaceTests {
     }
 
     /// Options whose text measure is exactly `measure` points wide.
-    private static func options(measure: Double) -> PDFOptions {
-        var options = PDFOptions()
+    private static func options(measure: Double) -> MarkdownPDF.Render.Options {
+        var options = MarkdownPDF.Render.Options()
         options.baseFontSize = size
-        options.margins = PDFOptions.Margins(top: margin, right: margin, bottom: margin, left: margin)
-        options.pageSize = PDFOptions.PageSize(width: measure + margin * 2, height: 800)
+        options.margins = MarkdownPDF.Render.Options.Margins(top: margin, right: margin, bottom: margin, left: margin)
+        options.pageSize = MarkdownPDF.Render.Options.PageSize(width: measure + margin * 2, height: 800)
         return options
     }
 
     /// The drawn lines of the first page, top to bottom, each the fragments that
     /// share a baseline, left to right.
-    private static func lines(_ markdown: String, options: PDFOptions) throws -> [[ContentStreamGeometry.Text]] {
-        let pdf = try MarkdownPDFRenderer(options: options).render(markdown: markdown)
+    private static func lines(_ markdown: String, options: MarkdownPDF.Render.Options) throws -> [[ContentStreamGeometry.Text]] {
+        let pdf = try MarkdownPDF.Render.Engine(options: options).render(markdown: markdown)
         let page = try #require(ContentStreamGeometry(pdf: pdf).pages.first)
         let baselines = Set(page.texts.map(\.y)).sorted(by: >)
         return baselines.map { baseline in

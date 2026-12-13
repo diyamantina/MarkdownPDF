@@ -16,12 +16,12 @@ struct PDFFontFile3Stream {
 
     var fontProgram: Data
     var subtype: Subtype
-    var streamCompression: PDFOptions.StreamCompression
+    var streamCompression: MarkdownPDF.Render.Options.StreamCompression
 
     init(
         fontProgram: Data,
         subtype: Subtype,
-        streamCompression: PDFOptions.StreamCompression = .disabled,
+        streamCompression: MarkdownPDF.Render.Options.StreamCompression = .disabled,
     ) {
         precondition(!fontProgram.isEmpty, "FontFile3 streams require a font program")
         self.fontProgram = fontProgram

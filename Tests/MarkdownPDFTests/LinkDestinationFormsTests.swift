@@ -8,9 +8,9 @@ import Testing
 /// characters must be the one it always was.
 @Suite("Link destinations with parentheses, escapes and angle brackets reach the annotation")
 struct LinkDestinationFormsTests {
-    private func addresses(_ markdown: String, tagged: Bool = false) throws -> Set<PDFDocumentReader.LinkTarget> {
-        let options = tagged ? PDFOptions(title: "Links", taggedPDF: .enabled) : PDFOptions(title: "Links")
-        let reader = try PDFDocumentReader(data: MarkdownPDFRenderer(options: options).render(markdown: markdown))
+    private func addresses(_ markdown: String, tagged: Bool = false) throws -> Set<MarkdownPDF.Inspect.Reader.LinkTarget> {
+        let options = tagged ? MarkdownPDF.Render.Options(title: "Links", taggedPDF: .enabled) : MarkdownPDF.Render.Options(title: "Links")
+        let reader = try MarkdownPDF.Inspect.Reader(data: MarkdownPDF.Render.Engine(options: options).render(markdown: markdown))
         return Set(reader.links.map(\.target))
     }
 
@@ -37,8 +37,8 @@ struct LinkDestinationFormsTests {
 
     @Test("text after a link with a balanced pair stays text")
     func textAfter() throws {
-        let reader = try PDFDocumentReader(
-            data: MarkdownPDFRenderer(options: PDFOptions(title: "Links"))
+        let reader = try MarkdownPDF.Inspect.Reader(
+            data: MarkdownPDF.Render.Engine(options: MarkdownPDF.Render.Options(title: "Links"))
                 .render(markdown: "See [the page](https://example.com/x_(y)) now."),
         )
         #expect(reader.pages.flatMap(\.lines) == ["See the page now."])

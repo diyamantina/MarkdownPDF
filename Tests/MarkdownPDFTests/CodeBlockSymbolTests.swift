@@ -11,19 +11,19 @@ struct CodeBlockSymbolTests {
     private static let fence = "```\n\u{2B07}\u{FE0F} Downloading\n\u{2713} Extracted\n\u{1F4E6} Cupertino Setup\n```\n"
 
     /// The bundled text faces for the regular, bold and oblique roles and NO face for code: the code run is written with the base-14 monospaced font.
-    private static var codeNotEmbedded: PDFOptions.EmbeddedFonts {
-        var fonts = PDFOptions.EmbeddedFonts.dejaVu
+    private static var codeNotEmbedded: MarkdownPDF.Render.Options.EmbeddedFonts {
+        var fonts = MarkdownPDF.Render.Options.EmbeddedFonts.dejaVu
         fonts.monospaced = nil
         return fonts
     }
 
-    private static let configurations: [(name: String, fonts: PDFOptions.EmbeddedFonts)] = [
+    private static let configurations: [(name: String, fonts: MarkdownPDF.Render.Options.EmbeddedFonts)] = [
         ("every role embedded", .dejaVu),
         ("the code face not embedded", codeNotEmbedded),
     ]
 
-    private func render(_ fonts: PDFOptions.EmbeddedFonts, _ markdown: String = fence) throws -> Data {
-        try MarkdownPDFRenderer(options: PDFOptions(embeddedFonts: fonts)).render(markdown: markdown)
+    private func render(_ fonts: MarkdownPDF.Render.Options.EmbeddedFonts, _ markdown: String = fence) throws -> Data {
+        try MarkdownPDF.Render.Engine(options: MarkdownPDF.Render.Options(embeddedFonts: fonts)).render(markdown: markdown)
     }
 
     /// The strings of the base-14 `Tj` operators of the page content (`BT /F4 9.9 Tf 60 772 Td (let ) Tj ET`, one per word), joined: where a stand-in
@@ -38,7 +38,7 @@ struct CodeBlockSymbolTests {
     }
 
     @Test("the arrow, the check mark and the package are not written as the letters v and ?", arguments: configurations)
-    func noStandIn(configuration: (name: String, fonts: PDFOptions.EmbeddedFonts)) throws {
+    func noStandIn(configuration: (name: String, fonts: MarkdownPDF.Render.Options.EmbeddedFonts)) throws {
         let data = try render(configuration.fonts)
         let string = standardText(in: data)
         #expect(!string.contains("v Extracted"), Comment(rawValue: "\(configuration.name): the check mark is written as v: \(string)"))
@@ -47,9 +47,9 @@ struct CodeBlockSymbolTests {
     }
 
     @Test("the text layer keeps the original characters, read back by the own reader", arguments: configurations)
-    func textLayerKept(configuration: (name: String, fonts: PDFOptions.EmbeddedFonts)) throws {
+    func textLayerKept(configuration: (name: String, fonts: MarkdownPDF.Render.Options.EmbeddedFonts)) throws {
         let data = try render(configuration.fonts)
-        let text = try PDFDocumentReader(data: data).pages.flatMap(\.words).map(\.text).joined(separator: " ")
+        let text = try MarkdownPDF.Inspect.Reader(data: data).pages.flatMap(\.words).map(\.text).joined(separator: " ")
         // Scalar by scalar: the arrow comes with its emoji variation selector, one character that holds the arrow scalar.
         let scalars = Set(text.unicodeScalars)
         for expected in [UnicodeScalar(0x2B07), UnicodeScalar(0x2713), UnicodeScalar(0x1F4E6)].compactMap(\.self) {
@@ -61,7 +61,7 @@ struct CodeBlockSymbolTests {
     }
 
     @Test("the emoji are drawn as colour layers and the check mark as a glyph, in the code block too", arguments: configurations)
-    func drawn(configuration: (name: String, fonts: PDFOptions.EmbeddedFonts)) throws {
+    func drawn(configuration: (name: String, fonts: MarkdownPDF.Render.Options.EmbeddedFonts)) throws {
         let data = try render(configuration.fonts)
         let content = PDFInspector(data).text
         // Each emoji is one `/ActualText` span holding its layers as filled paths: two spans for the two emoji of the block.
@@ -79,7 +79,7 @@ struct CodeBlockSymbolTests {
     @Test("a run that mixes plain and symbol text keeps the order and the width: the next word starts after the symbol")
     func widthAgrees() throws {
         let data = try render(Self.codeNotEmbedded, "```\na \u{2713} b\n```\n")
-        let words = try PDFDocumentReader(data: data).pages.flatMap(\.words)
+        let words = try MarkdownPDF.Inspect.Reader(data: data).pages.flatMap(\.words)
         let a = words.first { $0.text == "a" }
         let check = words.first { $0.text == "\u{2713}" }
         let b = words.first { $0.text == "b" }

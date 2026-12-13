@@ -60,8 +60,8 @@ struct PDFContentStream {
         case endText
         /// `Tr`: how the glyphs of the text are painted (0 fill, 3 invisible).
         case setTextRenderingMode(Int)
-        case setFillColor(PDFColor)
-        case setStrokeColor(PDFColor)
+        case setFillColor(MarkdownPDF.Style.Color)
+        case setStrokeColor(MarkdownPDF.Style.Color)
         case setLineWidth(Double)
         case setDash(lengths: [Double], phase: Double)
         case moveTo(x: Double, y: Double)

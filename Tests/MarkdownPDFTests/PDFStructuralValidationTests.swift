@@ -30,10 +30,10 @@ struct PDFStructuralValidationTests {
 
         \(body)
         """
-        let data = try MarkdownPDFRenderer(
-            options: PDFOptions(
-                pageSize: PDFOptions.PageSize(width: 260, height: 220),
-                margins: PDFOptions.Margins(top: 20, right: 20, bottom: 20, left: 20),
+        let data = try MarkdownPDF.Render.Engine(
+            options: MarkdownPDF.Render.Options(
+                pageSize: MarkdownPDF.Render.Options.PageSize(width: 260, height: 220),
+                margins: MarkdownPDF.Render.Options.Margins(top: 20, right: 20, bottom: 20, left: 20),
                 baseFontSize: 10,
             ),
         ).render(markdown: markdown, assetsBaseURL: directory)
@@ -50,7 +50,7 @@ struct PDFStructuralValidationTests {
 
     @Test("Rejects broken xref offsets")
     func rejectsBrokenXrefOffsets() throws {
-        let data = try MarkdownPDFRenderer().render(markdown: "Hello from MarkdownPDF.")
+        let data = try MarkdownPDF.Render.Engine().render(markdown: "Hello from MarkdownPDF.")
         let damaged = replaceFirst("1 0 obj\n", with: "9 0 obj\n", in: data)
         let issues = PDFInspector(damaged).canonicalStructureIssues()
 
@@ -59,7 +59,7 @@ struct PDFStructuralValidationTests {
 
     @Test("Rejects wrong stream length")
     func rejectsWrongStreamLength() throws {
-        let data = try MarkdownPDFRenderer().render(markdown: "Hello from MarkdownPDF.")
+        let data = try MarkdownPDF.Render.Engine().render(markdown: "Hello from MarkdownPDF.")
         let length = try #require(PDFInspector(data).streams.first?.declaredLength)
         let damaged = replaceFirst("/Length \(length)", with: "/Length \(length + 1)", in: data)
         let issues = PDFInspector(damaged).canonicalStructureIssues()
@@ -69,8 +69,8 @@ struct PDFStructuralValidationTests {
 
     @Test("Rejects missing page keys")
     func rejectsMissingPageKeys() throws {
-        let data = try MarkdownPDFRenderer(
-            options: PDFOptions(pageSize: PDFOptions.PageSize(width: 300, height: 300)),
+        let data = try MarkdownPDF.Render.Engine(
+            options: MarkdownPDF.Render.Options(pageSize: MarkdownPDF.Render.Options.PageSize(width: 300, height: 300)),
         ).render(markdown: "Hello from MarkdownPDF.")
         let damaged = replaceFirst("/MediaBox [0 0 300 300]\n", with: "", in: data)
         let issues = PDFInspector(damaged).canonicalStructureIssues()
@@ -80,7 +80,7 @@ struct PDFStructuralValidationTests {
 
     @Test("Rejects wrong page type token")
     func rejectsWrongPageTypeToken() throws {
-        let data = try MarkdownPDFRenderer().render(markdown: "Hello from MarkdownPDF.")
+        let data = try MarkdownPDF.Render.Engine().render(markdown: "Hello from MarkdownPDF.")
         let damaged = replaceFirst("<< /Type /Page\n", with: "<< /Type /Pages\n", in: data)
         let issues = PDFInspector(damaged).canonicalStructureIssues()
 
@@ -89,7 +89,7 @@ struct PDFStructuralValidationTests {
 
     @Test("Rejects xref without free object zero")
     func rejectsXrefWithoutFreeObjectZero() throws {
-        let data = try MarkdownPDFRenderer().render(markdown: "Hello from MarkdownPDF.")
+        let data = try MarkdownPDF.Render.Engine().render(markdown: "Hello from MarkdownPDF.")
         let damaged = replaceFirst(
             "xref\n0 6\n0000000000 65535 f \n",
             with: "xref\n1 5\n",
@@ -102,7 +102,7 @@ struct PDFStructuralValidationTests {
 
     @Test("Rejects undeclared resource usage")
     func rejectsUndeclaredResourceUsage() throws {
-        let data = try MarkdownPDFRenderer().render(markdown: "Hello from MarkdownPDF.")
+        let data = try MarkdownPDF.Render.Engine().render(markdown: "Hello from MarkdownPDF.")
         let damaged = replaceFirst("/F1 3 0 R", with: "", in: data)
         let issues = PDFInspector(damaged).canonicalStructureIssues()
 
@@ -120,7 +120,7 @@ struct PDFStructuralValidationTests {
 
     @Test("Rejects missing page resources")
     func rejectsMissingPageResources() throws {
-        let data = try MarkdownPDFRenderer().render(markdown: "Hello from MarkdownPDF.")
+        let data = try MarkdownPDF.Render.Engine().render(markdown: "Hello from MarkdownPDF.")
         let damaged = replaceFirst("/Resources << /Font << /F1 3 0 R >> >>\n", with: "", in: data)
         let issues = PDFInspector(damaged).canonicalStructureIssues()
 
@@ -129,7 +129,7 @@ struct PDFStructuralValidationTests {
 
     @Test("Rejects declared resource references that are missing")
     func rejectsDeclaredResourceReferencesThatAreMissing() throws {
-        let data = try MarkdownPDFRenderer().render(markdown: "Hello from MarkdownPDF.")
+        let data = try MarkdownPDF.Render.Engine().render(markdown: "Hello from MarkdownPDF.")
         let damaged = replaceFirst("/F1 3 0 R", with: "/F1 99 0 R", in: data)
         let issues = PDFInspector(damaged).canonicalStructureIssues()
 
@@ -147,7 +147,7 @@ struct PDFStructuralValidationTests {
 
     @Test("Rejects missing object references")
     func rejectsMissingObjectReferences() throws {
-        let data = try MarkdownPDFRenderer().render(markdown: "Hello from MarkdownPDF.")
+        let data = try MarkdownPDF.Render.Engine().render(markdown: "Hello from MarkdownPDF.")
         let damaged = replaceFirst(matching: #"/Contents \d+ 0 R"#, with: "/Contents 99 0 R", in: data)
         let issues = PDFInspector(damaged).canonicalStructureIssues()
 
@@ -156,7 +156,7 @@ struct PDFStructuralValidationTests {
 
     @Test("Rejects link annotations that point at unknown named destinations")
     func rejectsLinkAnnotationsThatPointAtUnknownNamedDestinations() throws {
-        let data = try MarkdownPDFRenderer().render(markdown: """
+        let data = try MarkdownPDF.Render.Engine().render(markdown: """
         # Target
 
         [Jump](#target)
@@ -169,7 +169,7 @@ struct PDFStructuralValidationTests {
 
     @Test("Rejects link annotations when catalog names are missing")
     func rejectsLinkAnnotationsWhenCatalogNamesAreMissing() throws {
-        let data = try MarkdownPDFRenderer().render(markdown: """
+        let data = try MarkdownPDF.Render.Engine().render(markdown: """
         # Target
 
         [Jump](#target)
@@ -222,7 +222,7 @@ struct PDFStructuralValidationTests {
         ).serialized)
         let pageRef = registry.add(Data(PDFPageDictionary(
             parent: pagesRef,
-            mediaBox: PDFOptions.PageSize(width: 300, height: 300),
+            mediaBox: MarkdownPDF.Render.Options.PageSize(width: 300, height: 300),
             resources: PDFPageResources(
                 imageXObjects: [
                     PDFXObjectResource(name: "Im1", objectRef: imageRef, kind: .image),

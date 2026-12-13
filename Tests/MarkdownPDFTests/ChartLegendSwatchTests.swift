@@ -21,8 +21,8 @@ struct ChartLegendSwatchTests {
 
     @Test("the second swatch starts after the end of the first name, with a gap")
     func swatchClearOfPreviousName() throws {
-        let pdf = try MarkdownPDFRenderer().render(markdown: Self.chart)
-        let words = try PDFDocumentReader(data: pdf).pages.flatMap(\.words)
+        let pdf = try MarkdownPDF.Render.Engine().render(markdown: Self.chart)
+        let words = try MarkdownPDF.Inspect.Reader(data: pdf).pages.flatMap(\.words)
         let last = try #require(words.first { $0.text == "hand" }, "the legend's first name is not in the text")
         let nameEnd = last.x + last.width
         let text = String(decoding: pdf, as: UTF8.self)

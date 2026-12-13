@@ -1,6 +1,6 @@
 import Foundation
 
-public extension PDFOptions.EmbeddedFonts {
+public extension MarkdownPDF.Render.Options.EmbeddedFonts {
     /// The DejaVu Sans faces bundled with MarkdownPDF.
     ///
     /// The regular, bold, oblique, and monospaced roles are loaded once from the
@@ -10,12 +10,12 @@ public extension PDFOptions.EmbeddedFonts {
 }
 
 enum BundledFonts {
-    static let dejaVu: PDFOptions.EmbeddedFonts = {
+    static let dejaVu: MarkdownPDF.Render.Options.EmbeddedFonts = {
         guard let bundle = resourceBundle else {
             return .disabled
         }
         do {
-            return try PDFOptions.EmbeddedFonts(
+            return try MarkdownPDF.Render.Options.EmbeddedFonts(
                 regular: source(named: "DejaVuSans", in: bundle),
                 bold: source(named: "DejaVuSans-Bold", in: bundle),
                 italic: source(named: "DejaVuSans-Oblique", in: bundle),
@@ -28,7 +28,7 @@ enum BundledFonts {
 
     /// The Latin Modern Math face bundled with MarkdownPDF, the same math font the TileDown site draws its formulas with
     /// (GUST Font License). It is used for typeset formulas only, and nil if an installation omits the resource.
-    static let latinModernMath: PDFOptions.EmbeddedFontSource? = {
+    static let latinModernMath: MarkdownPDF.Render.Options.EmbeddedFontSource? = {
         guard let bundle = resourceBundle else {
             return nil
         }
@@ -37,7 +37,7 @@ enum BundledFonts {
 
     /// The Twemoji colour face bundled with MarkdownPDF (a COLR/CPAL version 0 build of the Twemoji 17.0.3 art, Emoji 17.0; the art is CC BY 4.0, see
     /// `LICENSE-Twemoji.txt`). It draws emoji only, and is nil if an installation omits the resource.
-    static let twemoji: PDFOptions.EmbeddedFontSource? = {
+    static let twemoji: MarkdownPDF.Render.Options.EmbeddedFontSource? = {
         guard let bundle = resourceBundle else {
             return nil
         }
@@ -130,11 +130,11 @@ enum BundledFonts {
         named name: String,
         extension fileExtension: String = "ttf",
         in bundle: Location,
-    ) throws -> PDFOptions.EmbeddedFontSource {
+    ) throws -> MarkdownPDF.Render.Options.EmbeddedFontSource {
         guard let url = bundle.url(forResource: name, withExtension: fileExtension) else {
             throw BundledFontError.missingResource
         }
-        return try PDFOptions.EmbeddedFontSource(
+        return try MarkdownPDF.Render.Options.EmbeddedFontSource(
             data: Data(contentsOf: url),
             baseName: name,
         )

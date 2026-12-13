@@ -29,8 +29,8 @@ struct TableWordBreakTests {
     ]
 
     private func words(_ markdown: String) throws -> [String] {
-        let renderer = MarkdownPDFRenderer(options: PDFOptions(embeddedFonts: .dejaVu))
-        return try PDFDocumentReader(data: renderer.render(markdown: markdown)).pages.flatMap(\.words).map(\.text)
+        let renderer = MarkdownPDF.Render.Engine(options: MarkdownPDF.Render.Options(embeddedFonts: .dejaVu))
+        return try MarkdownPDF.Inspect.Reader(data: renderer.render(markdown: markdown)).pages.flatMap(\.words).map(\.text)
     }
 
     /// The offsets in `identifier` after which a cut reads well: after a separator, or between a lower-case letter or digit and a capital.

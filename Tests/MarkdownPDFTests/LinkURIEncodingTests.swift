@@ -8,8 +8,8 @@ import Testing
 @Suite("Link URI actions are 7-bit ASCII")
 struct LinkURIEncodingTests {
     private func uris(of markdown: String) throws -> [String] {
-        let data = try MarkdownPDFRenderer(options: PDFOptions(title: "Links")).render(markdown: markdown)
-        return try PDFDocumentReader(data: data).links.compactMap { link in
+        let data = try MarkdownPDF.Render.Engine(options: MarkdownPDF.Render.Options(title: "Links")).render(markdown: markdown)
+        return try MarkdownPDF.Inspect.Reader(data: data).links.compactMap { link in
             guard case let .uri(address) = link.target else {
                 return nil
             }
@@ -64,8 +64,8 @@ struct LinkURIEncodingTests {
 
     @Test("The text shown on the page stays as written")
     func visibleTextUnchanged() throws {
-        let data = try MarkdownPDFRenderer(options: PDFOptions(title: "Links")).render(markdown: "[caf\u{00E9}](https://example.com/caf\u{00E9})")
-        let text = try PDFDocumentReader(data: data).pages.map(\.text).joined()
+        let data = try MarkdownPDF.Render.Engine(options: MarkdownPDF.Render.Options(title: "Links")).render(markdown: "[caf\u{00E9}](https://example.com/caf\u{00E9})")
+        let text = try MarkdownPDF.Inspect.Reader(data: data).pages.map(\.text).joined()
         #expect(text.contains("caf\u{00E9}"))
     }
 }

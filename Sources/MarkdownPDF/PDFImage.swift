@@ -32,14 +32,14 @@ struct PDFImage {
         do {
             data = try Data(contentsOf: url)
         } catch {
-            throw MarkdownPDFError.unreadableImage(source)
+            throw MarkdownPDF.Render.Failure.unreadableImage(source)
         }
 
         if let image = decode(data: data, name: name) {
             return image
         }
 
-        throw MarkdownPDFError.unsupportedImage(source)
+        throw MarkdownPDF.Render.Failure.unsupportedImage(source)
     }
 
     /// The image a JPEG or PNG file's bytes describe, or nil when they are neither or

@@ -16,8 +16,8 @@ struct CodeBlockSpacingTests {
     /// from the default theme (`6/11` spacing, `1.24` line height, 11 pt body).
     private static let standardGap = 6.0 + 11.0 * 1.24 - 11.0 * 0.25
 
-    private func geometry(_ markdown: String, options: PDFOptions = PDFOptions()) throws -> ContentStreamGeometry {
-        try ContentStreamGeometry(pdf: MarkdownPDFRenderer(options: options).render(markdown: markdown))
+    private func geometry(_ markdown: String, options: MarkdownPDF.Render.Options = MarkdownPDF.Render.Options()) throws -> ContentStreamGeometry {
+        try ContentStreamGeometry(pdf: MarkdownPDF.Render.Engine(options: options).render(markdown: markdown))
     }
 
     private func codeBoxes(_ page: ContentStreamGeometry.Page) -> [ContentStreamGeometry.Rect] {
@@ -85,7 +85,7 @@ struct CodeBlockSpacingTests {
     @Test("A code block split across pages keeps its box inside the margins with no sliver or overlap")
     func splitAcrossPages() throws {
         let code = (1 ... 120).map { "line \($0)" }.joined(separator: "\n")
-        let options = PDFOptions()
+        let options = MarkdownPDF.Render.Options()
         let geometry = try geometry("Intro.\n\n```\n\(code)\n```\n\nAfter the long box.\n", options: options)
         let pages = geometry.pages
         try #require(pages.count >= 2)
@@ -132,13 +132,13 @@ struct CodeBlockSpacingTests {
     /// top of the page here.
     @Test("The reader finds the next paragraph below the code box")
     func readerWitnessesClearance() throws {
-        let data = try MarkdownPDFRenderer().render(markdown: "Intro.\n\n```\nbox\n```\n\nNext.\n")
+        let data = try MarkdownPDF.Render.Engine().render(markdown: "Intro.\n\n```\nbox\n```\n\nNext.\n")
         let page = try #require(ContentStreamGeometry(pdf: data).pages.first)
         let box = try #require(codeBoxes(page).first)
         let layout = try ReaderTextLayout(data: data)
         let word = try #require(layout.words.first { $0.text == "Next." })
 
-        let pageHeight = PDFOptions().pageSize.height
+        let pageHeight = MarkdownPDF.Render.Options().pageSize.height
         let boxBottomFromTop = pageHeight - box.bottom
         #expect(word.top > boxBottomFromTop, "the word top \(word.top) is not below the box bottom \(boxBottomFromTop)")
     }

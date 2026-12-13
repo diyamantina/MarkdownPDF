@@ -5,7 +5,7 @@ import Foundation
 enum PDFPageLabel {
     /// The bare label for `number`. `.ofTotal` prints plain decimal here, because
     /// its `Page 1 of N` wording belongs to the footer only.
-    static func text(_ number: Int, format: PDFOptions.PageNumbers.Format) -> String {
+    static func text(_ number: Int, format: MarkdownPDF.Render.Options.PageNumbers.Format) -> String {
         switch format {
         case .plain, .ofTotal:
             String(number)
@@ -15,7 +15,7 @@ enum PDFPageLabel {
     }
 
     /// The footer text for `number`, given the printed number of the last page.
-    static func footerText(_ number: Int, last: Int, format: PDFOptions.PageNumbers.Format) -> String {
+    static func footerText(_ number: Int, last: Int, format: MarkdownPDF.Render.Options.PageNumbers.Format) -> String {
         switch format {
         case .plain, .romanLowercase:
             text(number, format: format)

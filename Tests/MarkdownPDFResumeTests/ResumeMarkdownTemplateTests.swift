@@ -8,7 +8,7 @@ struct ResumeMarkdownTemplateTests {
     @Test("Renders structured resume Markdown")
     func rendersStructuredResumeMarkdown() throws {
         let resume = try demoResume()
-        let markdown = ResumeMarkdownTemplate().markdown(for: resume)
+        let markdown = MarkdownPDF.Resume.Template().markdown(for: resume)
 
         #expect(markdown.contains("# Alex Rivera"))
         #expect(markdown.contains("## EXPERIENCE"))
@@ -22,8 +22,8 @@ struct ResumeMarkdownTemplateTests {
     @Test("Generated resume Markdown renders through generic PDF renderer")
     func generatedResumeMarkdownRendersThroughGenericRenderer() throws {
         let resume = try demoResume()
-        let markdown = ResumeMarkdownTemplate().markdown(for: resume)
-        let data = try MarkdownPDFRenderer().render(markdown: markdown)
+        let markdown = MarkdownPDF.Resume.Template().markdown(for: resume)
+        let data = try MarkdownPDF.Render.Engine().render(markdown: markdown)
         let text = String(decoding: data, as: UTF8.self)
 
         #expect(text.hasPrefix("%PDF-1.4"))
@@ -33,14 +33,14 @@ struct ResumeMarkdownTemplateTests {
 
     @Test("Escapes structured resume fields before emitting Markdown")
     func escapesStructuredResumeFieldsBeforeEmittingMarkdown() throws {
-        let resume = ResumeDocument(
-            basics: ResumeDocument.Basics(
+        let resume = MarkdownPDF.Resume.Document(
+            basics: MarkdownPDF.Resume.Document.Basics(
                 name: "# Alex [Rivera]",
                 headline: "1. Lead *Architect*",
                 location: "Example | City",
                 email: "alex@example.com",
                 links: [
-                    ResumeDocument.Link(label: "Git[Hub]", url: "https://example.com/profile(1)"),
+                    MarkdownPDF.Resume.Document.Link(label: "Git[Hub]", url: "https://example.com/profile(1)"),
                 ],
             ),
             summary: [
@@ -48,7 +48,7 @@ struct ResumeMarkdownTemplateTests {
                 "# not a heading",
             ],
             experience: [
-                ResumeDocument.Experience(
+                MarkdownPDF.Resume.Document.Experience(
                     organization: "Northbridge [Systems]",
                     url: "https://example.com/company(a)",
                     location: "> Remote",
@@ -66,16 +66,16 @@ struct ResumeMarkdownTemplateTests {
                 ),
             ],
             skills: [
-                ResumeDocument.SkillGroup(
+                MarkdownPDF.Resume.Document.SkillGroup(
                     name: "Core|Skills",
                     items: ["A*B", "Tables | Markdown"],
                 ),
             ],
             sections: [
-                ResumeDocument.Section(
+                MarkdownPDF.Resume.Document.Section(
                     title: "Research",
                     entries: [
-                        ResumeDocument.Entry(
+                        MarkdownPDF.Resume.Document.Entry(
                             title: "Open [Source]",
                             subtitle: "*Maintainer*",
                             details: ["[literal]"],
@@ -86,8 +86,8 @@ struct ResumeMarkdownTemplateTests {
             ],
         )
 
-        let markdown = ResumeMarkdownTemplate().markdown(for: resume)
-        let data = try MarkdownPDFRenderer().render(markdown: markdown)
+        let markdown = MarkdownPDF.Resume.Template().markdown(for: resume)
+        let data = try MarkdownPDF.Render.Engine().render(markdown: markdown)
         let text = String(decoding: data, as: UTF8.self)
 
         #expect(markdown.contains("# \\# Alex \\[Rivera\\]"))
@@ -105,43 +105,43 @@ struct ResumeMarkdownTemplateTests {
 
     @Test("The contact line shows the email address, linked to mailto")
     func contactLineShowsTheEmailAddress() throws {
-        let plain = ResumeDocument(basics: ResumeDocument.Basics(name: "Ana", email: "ana_marija@example.com"))
-        let prefixed = ResumeDocument(basics: ResumeDocument.Basics(name: "Ana", email: "mailto:ana@example.com"))
+        let plain = MarkdownPDF.Resume.Document(basics: MarkdownPDF.Resume.Document.Basics(name: "Ana", email: "ana_marija@example.com"))
+        let prefixed = MarkdownPDF.Resume.Document(basics: MarkdownPDF.Resume.Document.Basics(name: "Ana", email: "mailto:ana@example.com"))
 
-        let markdown = ResumeMarkdownTemplate().markdown(for: plain)
+        let markdown = MarkdownPDF.Resume.Template().markdown(for: plain)
         #expect(markdown.contains("[ana\\_marija@example.com](mailto:ana_marija@example.com)"))
         #expect(!markdown.contains("[Email]"))
-        #expect(ResumeMarkdownTemplate().markdown(for: prefixed).contains("[ana@example.com](mailto:ana@example.com)"))
+        #expect(MarkdownPDF.Resume.Template().markdown(for: prefixed).contains("[ana@example.com](mailto:ana@example.com)"))
 
         // The address is on the page and the link still opens the mail program.
-        let data = try MarkdownPDFRenderer().render(markdown: markdown)
+        let data = try MarkdownPDF.Render.Engine().render(markdown: markdown)
         let text = String(decoding: data, as: UTF8.self)
         #expect(text.contains("ana_marija@example.com) Tj"))
         #expect(text.contains("/URI (mailto:ana_marija@example.com)"))
 
         // The address is literal even when fields are read as Markdown.
-        let inline = ResumeMarkdownTemplate(options: ResumeMarkdownTemplate.Options(fieldSyntax: .markdown)).markdown(for: plain)
+        let inline = MarkdownPDF.Resume.Template(options: MarkdownPDF.Resume.Template.Options(fieldSyntax: .markdown)).markdown(for: plain)
         #expect(inline.contains("[ana\\_marija@example.com](mailto:ana_marija@example.com)"))
     }
 
     @Test("Fields are plain text unless the template is told they are Markdown")
     func fieldsArePlainTextByDefault() {
-        #expect(ResumeMarkdownTemplate.Options().fieldSyntax == .plainText)
-        let resume = ResumeDocument(
-            basics: ResumeDocument.Basics(name: "Ana"),
+        #expect(MarkdownPDF.Resume.Template.Options().fieldSyntax == .plainText)
+        let resume = MarkdownPDF.Resume.Document(
+            basics: MarkdownPDF.Resume.Document.Basics(name: "Ana"),
             summary: ["Wrote **the** [post](https://example.com/post)."],
         )
-        let markdown = ResumeMarkdownTemplate().markdown(for: resume)
+        let markdown = MarkdownPDF.Resume.Template().markdown(for: resume)
         #expect(markdown.contains("Wrote \\*\\*the\\*\\* \\[post\\]\\(https://example.com/post\\)."))
     }
 
     @Test("Markdown fields keep links, bold, italics and code")
     func markdownFieldsKeepInlineSyntax() throws {
-        let resume = ResumeDocument(
-            basics: ResumeDocument.Basics(name: "Ana *Marija*", headline: "Architect, `Swift`", location: "Zagreb"),
+        let resume = MarkdownPDF.Resume.Document(
+            basics: MarkdownPDF.Resume.Document.Basics(name: "Ana *Marija*", headline: "Architect, `Swift`", location: "Zagreb"),
             summary: ["Wrote **the** [post](https://example.com/post)."],
             experience: [
-                ResumeDocument.Experience(
+                MarkdownPDF.Resume.Document.Experience(
                     organization: "Northbridge",
                     title: "Lead",
                     start: "2024",
@@ -151,9 +151,9 @@ struct ResumeMarkdownTemplateTests {
                     technologies: ["`SwiftUI`"],
                 ),
             ],
-            skills: [ResumeDocument.SkillGroup(name: "Tools", items: ["[Xcode](https://example.com/xcode)"])],
+            skills: [MarkdownPDF.Resume.Document.SkillGroup(name: "Tools", items: ["[Xcode](https://example.com/xcode)"])],
         )
-        let template = ResumeMarkdownTemplate(options: ResumeMarkdownTemplate.Options(fieldSyntax: .markdown))
+        let template = MarkdownPDF.Resume.Template(options: MarkdownPDF.Resume.Template.Options(fieldSyntax: .markdown))
         let markdown = template.markdown(for: resume)
 
         #expect(markdown.contains("# Ana *Marija*"))
@@ -165,7 +165,7 @@ struct ResumeMarkdownTemplateTests {
         #expect(markdown.contains("**Tools:** [Xcode](https://example.com/xcode)"))
 
         // The links are real annotations, and the syntax is not on the page.
-        let data = try MarkdownPDFRenderer().render(markdown: markdown)
+        let data = try MarkdownPDF.Render.Engine().render(markdown: markdown)
         let text = String(decoding: data, as: UTF8.self)
         #expect(text.contains("/URI (https://example.com/post)"))
         #expect(text.contains("/URI (https://example.com/cupertino)"))
@@ -195,8 +195,8 @@ struct ResumeMarkdownTemplateTests {
         ("1.5 years", "1.5 years"),
     ])
     func markdownFieldsCannotStartABlock(field: String, expected: String) {
-        let resume = ResumeDocument(basics: ResumeDocument.Basics(name: "Ana"), summary: [field])
-        let template = ResumeMarkdownTemplate(options: ResumeMarkdownTemplate.Options(fieldSyntax: .markdown))
+        let resume = MarkdownPDF.Resume.Document(basics: MarkdownPDF.Resume.Document.Basics(name: "Ana"), summary: [field])
+        let template = MarkdownPDF.Resume.Template(options: MarkdownPDF.Resume.Template.Options(fieldSyntax: .markdown))
         let lines = template.markdown(for: resume).split(separator: "\n", omittingEmptySubsequences: true).map(String.init)
 
         #expect(lines == ["# Ana", expected])
@@ -204,14 +204,14 @@ struct ResumeMarkdownTemplateTests {
 
     @Test("A Markdown title that already holds a link is not wrapped in a second link")
     func markdownTitleWithItsOwnLinkIsNotLinkedAgain() {
-        let resume = ResumeDocument(
-            basics: ResumeDocument.Basics(name: "Ana"),
+        let resume = MarkdownPDF.Resume.Document(
+            basics: MarkdownPDF.Resume.Document.Basics(name: "Ana"),
             projects: [
-                ResumeDocument.Project(name: "[XRay](https://example.com/xray) Viewer", url: "https://example.com/other"),
-                ResumeDocument.Project(name: "**OneGraph**", url: "https://example.com/onegraph"),
+                MarkdownPDF.Resume.Document.Project(name: "[XRay](https://example.com/xray) Viewer", url: "https://example.com/other"),
+                MarkdownPDF.Resume.Document.Project(name: "**OneGraph**", url: "https://example.com/onegraph"),
             ],
         )
-        let template = ResumeMarkdownTemplate(options: ResumeMarkdownTemplate.Options(fieldSyntax: .markdown))
+        let template = MarkdownPDF.Resume.Template(options: MarkdownPDF.Resume.Template.Options(fieldSyntax: .markdown))
         let markdown = template.markdown(for: resume)
 
         #expect(markdown.contains("### [XRay](https://example.com/xray) Viewer\n"))
@@ -220,12 +220,12 @@ struct ResumeMarkdownTemplateTests {
 
     @Test("Croatian letters pass through the template untouched")
     func diacriticsPassThrough() {
-        let resume = ResumeDocument(
-            basics: ResumeDocument.Basics(name: "Mihaela Mihaljević", location: "Čakovec, Šibenik, Žminj, Đakovo"),
+        let resume = MarkdownPDF.Resume.Document(
+            basics: MarkdownPDF.Resume.Document.Basics(name: "Mihaela Mihaljević", location: "Čakovec, Šibenik, Žminj, Đakovo"),
             summary: ["ć č š ž đ Ć Č Š Ž Đ"],
         )
-        for syntax in [ResumeMarkdownTemplate.Options.FieldSyntax.plainText, .markdown] {
-            let markdown = ResumeMarkdownTemplate(options: ResumeMarkdownTemplate.Options(fieldSyntax: syntax)).markdown(for: resume)
+        for syntax in [MarkdownPDF.Resume.Template.Options.FieldSyntax.plainText, .markdown] {
+            let markdown = MarkdownPDF.Resume.Template(options: MarkdownPDF.Resume.Template.Options(fieldSyntax: syntax)).markdown(for: resume)
             #expect(markdown.contains("# Mihaela Mihaljević"))
             #expect(markdown.contains("Čakovec, Šibenik, Žminj, Đakovo"))
             #expect(markdown.contains("ć č š ž đ Ć Č Š Ž Đ"))
@@ -247,23 +247,23 @@ struct ResumeMarkdownTemplateTests {
         }
         """
         let resume = try JSONDecoder().decode(
-            ResumeDocument.self,
+            MarkdownPDF.Resume.Document.self,
             from: Data(json.utf8),
         )
 
         #expect(resume.summary.isEmpty)
         #expect(resume.experience.isEmpty)
         #expect(resume.basics.links.isEmpty)
-        #expect(resume.skills == [ResumeDocument.SkillGroup(name: "Languages", items: [])])
-        #expect(ResumeMarkdownTemplate().markdown(for: resume).contains("## SKILLS") == false)
+        #expect(resume.skills == [MarkdownPDF.Resume.Document.SkillGroup(name: "Languages", items: [])])
+        #expect(MarkdownPDF.Resume.Template().markdown(for: resume).contains("## SKILLS") == false)
     }
 
-    private func demoResume() throws -> ResumeDocument {
+    private func demoResume() throws -> MarkdownPDF.Resume.Document {
         let testFile = URL(fileURLWithPath: #filePath)
         let fixtureURL = testFile
             .deletingLastPathComponent()
             .appendingPathComponent("Fixtures/democv.json")
         let data = try Data(contentsOf: fixtureURL)
-        return try JSONDecoder().decode(ResumeDocument.self, from: data)
+        return try JSONDecoder().decode(MarkdownPDF.Resume.Document.self, from: data)
     }
 }

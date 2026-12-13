@@ -34,8 +34,8 @@ struct SymbolOracleTests {
     }
 
     /// A document that embeds the text faces and the code face, and one that embeds the text faces only (the code is then written with the base-14 font).
-    static let configurations: [(name: String, fonts: PDFOptions.EmbeddedFonts)] = {
-        var codeNotEmbedded = PDFOptions.EmbeddedFonts.dejaVu
+    static let configurations: [(name: String, fonts: MarkdownPDF.Render.Options.EmbeddedFonts)] = {
+        var codeNotEmbedded = MarkdownPDF.Render.Options.EmbeddedFonts.dejaVu
         codeNotEmbedded.monospaced = nil
         // The third is what a caller that gives no face gets (a site generator that passes only the math option): the renderer takes the bundled faces
         // when the document holds text outside WinAnsi, and the page is judged against those.
@@ -110,7 +110,7 @@ struct SymbolOracleTests {
     }
 
     private func textLayer(of data: Data) throws -> String {
-        try PDFDocumentReader(data: data).pages.flatMap(\.words).map(\.text).joined(separator: " ")
+        try MarkdownPDF.Inspect.Reader(data: data).pages.flatMap(\.words).map(\.text).joined(separator: " ")
     }
 
     struct Verdict {
@@ -126,11 +126,11 @@ struct SymbolOracleTests {
     private func judge(
         _ entry: (name: String, text: String),
         place: (name: String, template: @Sendable (String) -> String),
-        configuration: (name: String, fonts: PDFOptions.EmbeddedFonts),
+        configuration: (name: String, fonts: MarkdownPDF.Render.Options.EmbeddedFonts),
     ) throws -> Verdict {
         var verdict = Verdict(configuration: configuration.name, place: place.name, entry: entry.name)
         let catalog = try PDFEmbeddedFontCatalog(fonts: configuration.fonts.hasNoTextFaces ? .dejaVu : configuration.fonts)
-        let output = try MarkdownPDFRenderer(options: PDFOptions(embeddedFonts: configuration.fonts, mathTypesetting: .enabled))
+        let output = try MarkdownPDF.Render.Engine(options: MarkdownPDF.Render.Options(embeddedFonts: configuration.fonts, mathTypesetting: .enabled))
             .renderWithReport(markdown: place.template(entry.text))
         let data = output.data
         // The renderer's own report must agree with the answer key (the cmaps): a character a face has is not in it, one no face has is.

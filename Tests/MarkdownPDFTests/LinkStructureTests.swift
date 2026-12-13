@@ -8,16 +8,16 @@ import Testing
 /// PDF/UA is made here; only what those clauses say.
 @Suite("Links in a tagged document are Link structure elements")
 struct LinkStructureTests {
-    private func render(_ markdown: String, tagged: Bool = true) throws -> PDFDocumentReader {
-        let options = tagged ? PDFOptions(title: "Links", taggedPDF: .enabled) : PDFOptions(title: "Links")
-        return try PDFDocumentReader(data: MarkdownPDFRenderer(options: options).render(markdown: markdown))
+    private func render(_ markdown: String, tagged: Bool = true) throws -> MarkdownPDF.Inspect.Reader {
+        let options = tagged ? MarkdownPDF.Render.Options(title: "Links", taggedPDF: .enabled) : MarkdownPDF.Render.Options(title: "Links")
+        return try MarkdownPDF.Inspect.Reader(data: MarkdownPDF.Render.Engine(options: options).render(markdown: markdown))
     }
 
     private func pdf(_ markdown: String) throws -> Data {
-        try MarkdownPDFRenderer(options: PDFOptions(title: "Links", taggedPDF: .enabled)).render(markdown: markdown)
+        try MarkdownPDF.Render.Engine(options: MarkdownPDF.Render.Options(title: "Links", taggedPDF: .enabled)).render(markdown: markdown)
     }
 
-    private func linkElements(_ reader: PDFDocumentReader) -> [PDFDocumentReader.StructureElement] {
+    private func linkElements(_ reader: MarkdownPDF.Inspect.Reader) -> [MarkdownPDF.Inspect.Reader.StructureElement] {
         reader.structure.flatMap(\.flattened).filter { $0.type == "Link" }
     }
 
@@ -79,7 +79,7 @@ struct LinkStructureTests {
         #expect(links.first?.annotations.first?.quadPoints.count == 8 * lines)
         #expect(reader.links.count == 1)
         #expect(reader.links.first?.quadPoints.count == 8 * lines)
-        #expect(try PDFDocumentReader.structureIssues(in: pdf(markdown)).isEmpty)
+        #expect(try MarkdownPDF.Inspect.Reader.structureIssues(in: pdf(markdown)).isEmpty)
     }
 
     @Test("The rectangle of a wrapped link bounds its quadrilaterals, each given counterclockwise from the lower left")
@@ -115,7 +115,7 @@ struct LinkStructureTests {
         #expect(linkElements(reader).count == 1)
         #expect(linkElements(reader).first?.annotations.count == 1)
         #expect(try reader.pages.map(\.text) == render(markdown, tagged: false).pages.map(\.text))
-        #expect(try PDFDocumentReader.structureIssues(in: pdf(markdown)).isEmpty)
+        #expect(try MarkdownPDF.Inspect.Reader.structureIssues(in: pdf(markdown)).isEmpty)
     }
 
     @Test("Two different links that wrap are two elements, and a link in a list item wraps into one")
@@ -126,7 +126,7 @@ struct LinkStructureTests {
         let addresses = linkElements(reader).flatMap(\.annotations).compactMap(\.target)
         #expect(addresses == [.uri("https://example.com/one"), .uri("https://example.com/two"), .uri("https://example.com/three")])
         #expect(linkElements(reader).allSatisfy { $0.annotations.count == 1 })
-        #expect(try PDFDocumentReader.structureIssues(in: pdf(markdown)).isEmpty)
+        #expect(try MarkdownPDF.Inspect.Reader.structureIssues(in: pdf(markdown)).isEmpty)
     }
 
     /// One annotation cannot be on two pages, so a link that crosses a page break is one element for each page: the standard's answer for
@@ -140,7 +140,7 @@ struct LinkStructureTests {
         let links = linkElements(reader)
         #expect(links.count == reader.pages.count)
         #expect(links.allSatisfy { $0.annotations.count == 1 })
-        #expect(try PDFDocumentReader.structureIssues(in: pdf(markdown)).isEmpty)
+        #expect(try MarkdownPDF.Inspect.Reader.structureIssues(in: pdf(markdown)).isEmpty)
     }
 
     @Test("A link that wraps inside a table cell is one Link element with one annotation, and the text keeps its order", arguments: [
@@ -156,7 +156,7 @@ struct LinkStructureTests {
         #expect(links.first?.annotations.count == 1)
         #expect((links.first?.annotations.first?.quadPoints.count ?? 0) >= 16)
         #expect(try reader.pages.map(\.text) == render(markdown, tagged: false).pages.map(\.text))
-        #expect(try PDFDocumentReader.structureIssues(in: pdf(markdown)).isEmpty)
+        #expect(try MarkdownPDF.Inspect.Reader.structureIssues(in: pdf(markdown)).isEmpty)
     }
 
     @Test("A link that wraps inside a heading is one Link element with one annotation, and the text keeps its order")
@@ -169,7 +169,7 @@ struct LinkStructureTests {
         #expect(links.first?.annotations.count == 1)
         #expect((links.first?.annotations.first?.quadPoints.count ?? 0) >= 16)
         #expect(try reader.pages.map(\.text) == render(markdown, tagged: false).pages.map(\.text))
-        #expect(try PDFDocumentReader.structureIssues(in: pdf(markdown)).isEmpty)
+        #expect(try MarkdownPDF.Inspect.Reader.structureIssues(in: pdf(markdown)).isEmpty)
     }
 
     @Test("An untagged document has no structure and no StructParent")
@@ -195,8 +195,8 @@ struct LinkStructureTests {
 
     @Test("The file passes the engine's own structure check")
     func structureIsSound() throws {
-        let data = try MarkdownPDFRenderer(options: PDFOptions(title: "Links", taggedPDF: .enabled))
+        let data = try MarkdownPDF.Render.Engine(options: MarkdownPDF.Render.Options(title: "Links", taggedPDF: .enabled))
             .render(markdown: "A [link](https://example.com/x) in a paragraph.\n\n- item [two](https://example.com/y)")
-        #expect(PDFDocumentReader.structureIssues(in: data).isEmpty)
+        #expect(MarkdownPDF.Inspect.Reader.structureIssues(in: data).isEmpty)
     }
 }

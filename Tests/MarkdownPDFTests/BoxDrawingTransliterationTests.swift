@@ -127,7 +127,7 @@ struct BoxDrawingTransliterationTests {
     @Test("A code-block tree selects bundled glyphs, not question marks")
     func rendersTree() throws {
         let tree = "```\nCV\n\u{251C}\u{2500}\u{2500} ContactInfo\n\u{251C}\u{2500}\u{2500} WorkExperience\n\u{2502}   \u{2514}\u{2500}\u{2500} Company\n\u{2514}\u{2500}\u{2500} Period\n```"
-        let pdf = try MarkdownPDFRenderer(options: PDFOptions()).render(markdown: tree)
+        let pdf = try MarkdownPDF.Render.Engine(options: MarkdownPDF.Render.Options()).render(markdown: tree)
         let text = try PDFValidation.text(pdf)
         #expect(text.contains("├── ContactInfo"))
         #expect(text.contains("│"))

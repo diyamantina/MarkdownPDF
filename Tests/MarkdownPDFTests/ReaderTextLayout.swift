@@ -38,15 +38,15 @@ struct ReaderTextLayout {
     }
 
     /// The size of each page, in points.
-    var pages: [PDFOptions.PageSize]
+    var pages: [MarkdownPDF.Render.Options.PageSize]
     var words: [Box]
 
-    init(pages: [PDFOptions.PageSize], words: [Box]) {
+    init(pages: [MarkdownPDF.Render.Options.PageSize], words: [Box]) {
         self.pages = pages
         self.words = words
     }
 
-    init(_ document: PDFDocumentReader) {
+    init(_ document: MarkdownPDF.Inspect.Reader) {
         pages = document.pages.map(\.size)
         words = document.pages.enumerated().flatMap { pageIndex, page in
             page.words.enumerated().map { wordIndex, word in
@@ -64,7 +64,7 @@ struct ReaderTextLayout {
     }
 
     init(data: some DataProtocol) throws {
-        try self.init(PDFDocumentReader(data: Data(data)))
+        try self.init(MarkdownPDF.Inspect.Reader(data: Data(data)))
     }
 
     /// How many characters that are not white space the words hold.

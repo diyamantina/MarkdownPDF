@@ -7,11 +7,11 @@ import Testing
 @Suite("Tile blocks: the PDF")
 struct TileBlockRenderTests {
     private func pdf(_ markdown: String) throws -> Data {
-        try MarkdownPDFRenderer().render(markdown: markdown)
+        try MarkdownPDF.Render.Engine().render(markdown: markdown)
     }
 
     private func printed(_ markdown: String) throws -> [String] {
-        try PDFDocumentReader(data: pdf(markdown)).pages.flatMap { $0.words.map(\.text) }
+        try MarkdownPDF.Inspect.Reader(data: pdf(markdown)).pages.flatMap { $0.words.map(\.text) }
     }
 
     private static func fence(_ type: String, _ body: String) -> String {
@@ -31,7 +31,7 @@ struct TileBlockRenderTests {
 
     @Test("the label of a pill and its state are apart: the state starts after the label ends, with room for a space")
     func pillGap() throws {
-        let reader = try PDFDocumentReader(data: pdf(Self.fence("pill", "status: running\nlabel: Release 0.14.1")))
+        let reader = try MarkdownPDF.Inspect.Reader(data: pdf(Self.fence("pill", "status: running\nlabel: Release 0.14.1")))
         let words = reader.pages.flatMap(\.words)
         let label = try #require(words.first { $0.text == "0.14.1" })
         let state = try #require(words.first { $0.text == "running" })
@@ -48,7 +48,7 @@ struct TileBlockRenderTests {
     func barGeometry() throws {
         let data = try pdf(Self.fence("progress", "value: 1\nmax: 3"))
         let stream = try #require(String(data: data, encoding: .isoLatin1))
-        let contentWidth = 595.28 - 2 * MarkdownPDFRenderer().options.margins.left
+        let contentWidth = 595.28 - 2 * MarkdownPDF.Render.Engine().options.margins.left
         let expected = contentWidth * 3333 / 10000
         // the stream writes rectangles as `x y w h re`; the fill is the second one drawn
         let widths = stream.components(separatedBy: " re").dropLast().compactMap { part -> Double? in
@@ -81,7 +81,7 @@ struct TileBlockRenderTests {
     func inContext() throws {
         let markdown = "Before.\n\n" + Self.fence("pill", "status: done\nlabel: Docs") + "\n"
             + Self.fence("progress", "value: 10\nmax: 11") + "\nAfter.\n"
-        let reader = try PDFDocumentReader(data: pdf(markdown))
+        let reader = try MarkdownPDF.Inspect.Reader(data: pdf(markdown))
         let all = reader.pages.flatMap(\.words)
         #expect(all.map(\.text) == ["Before.", "Docs", "done", "10", "of", "11", "(90%)", "After."], Comment(rawValue: "\(all.map(\.text))"))
         #expect(all.allSatisfy { $0.width > 0 && $0.x >= 0 && $0.x + $0.width <= 595.28 })
@@ -92,7 +92,7 @@ struct TileBlockRenderTests {
     @Test("twelve cards wrap into rows and never leave the page")
     func manyCards() throws {
         let body = (1 ... 12).map { "kpi: K\($0)\nvalue: \($0)" }.joined(separator: "\n")
-        let reader = try PDFDocumentReader(data: pdf(Self.fence("kpi", body)))
+        let reader = try MarkdownPDF.Inspect.Reader(data: pdf(Self.fence("kpi", body)))
         let all = reader.pages.flatMap(\.words)
         #expect(all.map(\.text).filter { $0.hasPrefix("K") }.count == 12)
         #expect(all.allSatisfy { $0.x >= 0 && $0.x + $0.width <= 595.28 })

@@ -13,10 +13,10 @@ struct PNGImageRenderTests {
         [30, 60, 220, 64], [250, 240, 20, 0],
     ]
 
-    private func render(_ png: Data, alt: String = "figure", options: PDFOptions = PDFOptions()) throws -> Data {
+    private func render(_ png: Data, alt: String = "figure", options: MarkdownPDF.Render.Options = MarkdownPDF.Render.Options()) throws -> Data {
         let directory = try PDFValidation.temporaryDirectory()
         try png.write(to: directory.appendingPathComponent("figure.png"))
-        return try MarkdownPDFRenderer(options: options).render(
+        return try MarkdownPDF.Render.Engine(options: options).render(
             markdown: "![\(alt)](figure.png)",
             assetsBaseURL: directory,
         )
@@ -178,7 +178,7 @@ struct PNGImageRenderTests {
     @Test("Existing 8 bit RGB PNGs keep their pass-through encoding byte for byte")
     func rgbPassThroughIsUnchanged() throws {
         let directory = try TestImageAssets.directoryWithChartPNG()
-        let pdf = try MarkdownPDFRenderer().render(
+        let pdf = try MarkdownPDF.Render.Engine().render(
             markdown: "![chart](local-chart.png)",
             assetsBaseURL: directory,
         )
@@ -191,14 +191,14 @@ struct PNGImageRenderTests {
     @Test("An RGBA image is drawn as a square at the top left corner, capped at the image height fraction, over a bare page")
     func rgbaImageIsPlacedAtTheTopLeft() throws {
         let size = 200
-        var options = PDFOptions()
-        options.margins = PDFOptions.Margins(top: 0, right: 0, bottom: 0, left: 0)
-        options.pageSize = PDFOptions.PageSize(width: 200, height: 200)
+        var options = MarkdownPDF.Render.Options()
+        options.margins = MarkdownPDF.Render.Options.Margins(top: 0, right: 0, bottom: 0, left: 0)
+        options.pageSize = MarkdownPDF.Render.Options.PageSize(width: 200, height: 200)
         let pdf = try render(quadrantPNG(size: size), options: options)
 
         // The renderer caps a standalone image at 45% of the page height: a square
         // of that side, with its top left corner at the top left corner of the page.
-        let drawn = Double(size) * PDFOptions.defaultImageMaxHeightFraction
+        let drawn = Double(size) * MarkdownPDF.Render.Options.defaultImageMaxHeightFraction
         let number = #"(-?[0-9]+(?:\.[0-9]+)?)"#
         let pattern = try Regex("\(number) 0 0 \(number) \(number) \(number) cm\\s+/Im[0-9]+ Do")
         let streams = PDFInspector(pdf).streams.map(\.body)

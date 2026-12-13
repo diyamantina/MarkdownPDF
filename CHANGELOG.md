@@ -7,6 +7,25 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed (breaking)
+
+Every public type is now nested as `MarkdownPDF.<Area>.<Name>`. There are no aliases for the old names.
+
+| Old | New |
+|---|---|
+| `MarkdownPDFRenderer` | `MarkdownPDF.Render.Engine` |
+| `MarkdownPDFError` | `MarkdownPDF.Render.Failure` |
+| `PDFOptions` | `MarkdownPDF.Render.Options` |
+| `PDFOptions.TaggedPDF` | `MarkdownPDF.Render.Options.Tagged` |
+| `PDFColor` | `MarkdownPDF.Style.Color` |
+| `PDFDocumentReader` | `MarkdownPDF.Inspect.Reader` |
+| `MarkdownSource` | `MarkdownPDF.Input.Source` |
+| `MarkdownParser`, `MarkdownBlock`, `MarkdownInline`, `MarkdownDocument`, `MarkdownMath` | `MarkdownPDF.Input.Parser`, `.Block`, `.Inline`, `.Document`, `.Math` |
+| `MarkdownPDFMacRenderer` | `MarkdownPDF.Mac.Renderer` |
+| `MarkdownPDFLinuxRenderer` | `MarkdownPDF.Linux.Renderer` |
+| `ResumeDocument` | `MarkdownPDF.Resume.Document` |
+| `ResumeMarkdownTemplate` | `MarkdownPDF.Resume.Template` |
+
 ### Added
 
 - With math typesetting on, `\boxed` draws a frame and `\textcolor` draws in the named colour, on a line of their own and

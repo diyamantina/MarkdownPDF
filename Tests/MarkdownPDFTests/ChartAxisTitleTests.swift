@@ -17,8 +17,8 @@ struct ChartAxisTitleTests {
     ```
     """
 
-    private func words(_ markdown: String) throws -> [PDFDocumentReader.Word] {
-        try PDFDocumentReader(data: MarkdownPDFRenderer().render(markdown: markdown)).pages.flatMap(\.words)
+    private func words(_ markdown: String) throws -> [MarkdownPDF.Inspect.Reader.Word] {
+        try MarkdownPDF.Inspect.Reader(data: MarkdownPDF.Render.Engine().render(markdown: markdown)).pages.flatMap(\.words)
     }
 
     @Test("the title lies above the top tick's baseline and below the legend, and starts at the axis")

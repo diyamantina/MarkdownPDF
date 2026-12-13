@@ -13,8 +13,8 @@ enum ColophonDefaultText {
         + "Mihaela Mihaljevic. MarkdownPDF parses the Markdown, lays out the pages and writes the PDF bytes itself, "
         + "with no browser, no word processor and no LaTeX."
 
-    static func blocks(title: String?, author: String?) -> [MarkdownBlock] {
-        var blocks: [MarkdownBlock] = [.heading(level: 1, content: [.text("Colophon")])]
+    static func blocks(title: String?, author: String?) -> [MarkdownPDF.Input.Block] {
+        var blocks: [MarkdownPDF.Input.Block] = [.heading(level: 1, content: [.text("Colophon")])]
         let title = title?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
         let author = author?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
         switch (title.isEmpty, author.isEmpty) {

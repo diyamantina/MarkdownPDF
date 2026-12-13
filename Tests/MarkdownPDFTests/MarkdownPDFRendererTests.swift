@@ -12,9 +12,9 @@ import Testing
 struct MarkdownPDFRendererTests {
     @Test("Unordered lists draw a bullet the bound font can actually paint")
     func unorderedListsDrawMarkers() throws {
-        func embedded(_ profile: SyntheticTrueTypeFont.GlyphProfile) -> PDFOptions.EmbeddedFonts {
+        func embedded(_ profile: SyntheticTrueTypeFont.GlyphProfile) -> MarkdownPDF.Render.Options.EmbeddedFonts {
             let data = SyntheticTrueTypeFont.data(glyphProfile: profile, includeGlyphOutlines: true)
-            return .allRoles(PDFOptions.EmbeddedFontSource(data: data, baseName: "Marker Witness"))
+            return .allRoles(MarkdownPDF.Render.Options.EmbeddedFontSource(data: data, baseName: "Marker Witness"))
         }
         // Embedded text is emitted as CID hex (`<0010> Tj`), never as a literal
         // string, so counting text-showing operators is the only way to tell a
@@ -24,33 +24,33 @@ struct MarkdownPDFRendererTests {
         }
 
         // Base-14: WinAnsiEncoding maps U+2022 to 0x95, so each item paints a bullet.
-        let base14 = try MarkdownPDFRenderer().render(markdown: "- alpha\n- beta\n")
+        let base14 = try MarkdownPDF.Render.Engine().render(markdown: "- alpha\n- beta\n")
         #expect(PDFInspector(base14).text.components(separatedBy: "(\\225) Tj").count - 1 == 2)
 
         // Ordered lists keep a numeric marker per item.
-        let ordered = try PDFInspector(MarkdownPDFRenderer().render(markdown: "1. alpha\n2. beta\n")).text
+        let ordered = try PDFInspector(MarkdownPDF.Render.Engine().render(markdown: "1. alpha\n2. beta\n")).text
         #expect(ordered.contains("(1.) Tj"))
         #expect(ordered.contains("(2.) Tj"))
 
         // Task items take the checkbox branch and must not also grow a bullet.
-        let task = try MarkdownPDFRenderer().render(markdown: "- [x] done\n")
+        let task = try MarkdownPDF.Render.Engine().render(markdown: "- [x] done\n")
         #expect(!PDFInspector(task).text.contains("(\\225) Tj"))
 
         // Embedded font covering U+2022: marker plus body are two text objects.
-        let withBullet = try MarkdownPDFRenderer(options: PDFOptions(embeddedFonts: embedded(.bulletWitness)))
+        let withBullet = try MarkdownPDF.Render.Engine(options: MarkdownPDF.Render.Options(embeddedFonts: embedded(.bulletWitness)))
             .render(markdown: "- ALPHA\n")
         #expect(showOperators(withBullet) == 2)
 
         // Embedded font covering `-` but not U+2022: the hyphen fallback draws,
         // so there are still two text objects, and the hyphen is a base-14-free
         // CID glyph rather than a literal.
-        let withHyphen = try MarkdownPDFRenderer(options: PDFOptions(embeddedFonts: embedded(.hyphenWitness)))
+        let withHyphen = try MarkdownPDF.Render.Engine(options: MarkdownPDF.Render.Options(embeddedFonts: embedded(.hyphenWitness)))
             .render(markdown: "- ALPHA\n")
         #expect(showOperators(withHyphen) == 2)
 
         // Embedded font covering neither: the marker is omitted rather than
         // throwing missingGlyph, so exactly one text object remains, the body.
-        let rtl = try MarkdownPDFRenderer(options: PDFOptions(embeddedFonts: embedded(.rtlWitness)))
+        let rtl = try MarkdownPDF.Render.Engine(options: MarkdownPDF.Render.Options(embeddedFonts: embedded(.rtlWitness)))
             .render(markdown: "- ALPHA\n")
         #expect(showOperators(rtl) == 1)
         #expect(PDFInspector(rtl).hasValidXrefOffsets())
@@ -67,7 +67,7 @@ struct MarkdownPDFRendererTests {
         let filler = String(repeating: "Filler paragraph.\n\n", count: 30)
         let markdown = filler + "- ![figure](2019_613_page-086.png)\n"
 
-        let data = try MarkdownPDFRenderer().render(markdown: markdown, assetsBaseURL: directory)
+        let data = try MarkdownPDF.Render.Engine().render(markdown: markdown, assetsBaseURL: directory)
         let inspector = PDFInspector(data)
         // The filler must actually push the figure onto a second page, otherwise
         // this test proves nothing.
@@ -84,13 +84,13 @@ struct MarkdownPDFRendererTests {
         let arial = SyntheticTrueTypeFont.data(glyphProfile: .bulletWitness, includeGlyphOutlines: true)
         // Only the regular role is embedded. A theme that draws the marker in bold
         // would reach for base-14 Helvetica-Bold, which PDF/UA-1 and PDF/A-2a forbid.
-        let fonts = PDFOptions.EmbeddedFonts(regular: PDFOptions.EmbeddedFontSource(data: arial, baseName: "Witness"))
-        var theme = PDFOptions.Theme.default
+        let fonts = MarkdownPDF.Render.Options.EmbeddedFonts(regular: MarkdownPDF.Render.Options.EmbeddedFontSource(data: arial, baseName: "Witness"))
+        var theme = MarkdownPDF.Render.Options.Theme.default
         var marker = theme.style(for: .listMarker)
         marker.fontRole = .bold
         theme.elements[.listMarker] = marker
 
-        let conforming = PDFOptions(
+        let conforming = MarkdownPDF.Render.Options(
             embeddedFonts: fonts,
             title: "Conformance",
             theme: theme,
@@ -99,19 +99,19 @@ struct MarkdownPDFRendererTests {
         )
         // Renders at all: before the marker existed this document was valid, and a
         // decorative glyph must not be able to invalidate it.
-        let data = try MarkdownPDFRenderer(options: conforming).render(markdown: "ALPHA\n\n- BETA\n")
+        let data = try MarkdownPDF.Render.Engine(options: conforming).render(markdown: "ALPHA\n\n- BETA\n")
         #expect(!PDFInspector(data).text.contains("(\\225) Tj"))
 
         // Without a conformance profile the same setup happily draws the base-14 bullet.
-        let relaxed = PDFOptions(embeddedFonts: fonts, theme: theme)
-        let plain = try MarkdownPDFRenderer(options: relaxed).render(markdown: "ALPHA\n\n- BETA\n")
+        let relaxed = MarkdownPDF.Render.Options(embeddedFonts: fonts, theme: theme)
+        let plain = try MarkdownPDF.Render.Engine(options: relaxed).render(markdown: "ALPHA\n\n- BETA\n")
         #expect(PDFInspector(plain).text.contains("(\\225) Tj"))
     }
 
     @Test("An HTML-comment page break starts a new page and never draws itself")
     func explicitPageBreaks() throws {
         func pageCount(_ markdown: String) throws -> Int {
-            try PDFInspector(MarkdownPDFRenderer().render(markdown: markdown)).pageCount
+            try PDFInspector(MarkdownPDF.Render.Engine().render(markdown: markdown)).pageCount
         }
 
         #expect(try pageCount("A\n\nB\n") == 1)
@@ -129,11 +129,11 @@ struct MarkdownPDFRendererTests {
         #expect(try pageCount("A\n\n<!-- pagebreak -->\n\n<!-- pagebreak -->\n\nB\n") == 2)
 
         // The directive itself is consumed, never painted.
-        let data = try MarkdownPDFRenderer().render(markdown: "A\n\n<!-- pagebreak -->\n\nB\n")
+        let data = try MarkdownPDF.Render.Engine().render(markdown: "A\n\n<!-- pagebreak -->\n\nB\n")
         #expect(!PDFInspector(data).text.contains("pagebreak"))
 
         // Any other HTML comment keeps its existing visible-text rendering.
-        let other = try MarkdownPDFRenderer().render(markdown: "A\n\n<!-- note -->\n\nB\n")
+        let other = try MarkdownPDF.Render.Engine().render(markdown: "A\n\n<!-- note -->\n\nB\n")
         #expect(PDFInspector(other).text.contains("note"))
         #expect(try pageCount("A\n\n<!-- note -->\n\nB\n") == 1)
     }
@@ -142,14 +142,14 @@ struct MarkdownPDFRendererTests {
     func blockQuoteHonorsTheme() throws {
         let markdown = "Before.\n\n> quoted prose\n\nAfter.\n"
 
-        var theme = PDFOptions.Theme.default
+        var theme = MarkdownPDF.Render.Options.Theme.default
         var quote = theme.style(for: .blockQuote)
         quote.fontRole = .italic
-        quote.color = PDFColor(red: 0.01, green: 0, blue: 0.27)
-        quote.borderColor = PDFColor(red: 0, green: 0.82, blue: 0.59)
+        quote.color = MarkdownPDF.Style.Color(red: 0.01, green: 0, blue: 0.27)
+        quote.borderColor = MarkdownPDF.Style.Color(red: 0, green: 0.82, blue: 0.59)
         theme.elements[.blockQuote] = quote
 
-        let text = try PDFInspector(MarkdownPDFRenderer(options: PDFOptions(theme: theme))
+        let text = try PDFInspector(MarkdownPDF.Render.Engine(options: MarkdownPDF.Render.Options(theme: theme))
             .render(markdown: markdown)).text
 
         // Body face and color come from the quote's own role.
@@ -166,13 +166,13 @@ struct MarkdownPDFRendererTests {
 
     @Test("A quoted list marker takes the quote's color but keeps its own face")
     func quotedListMarkerTakesQuoteColor() throws {
-        var theme = PDFOptions.Theme.default
+        var theme = MarkdownPDF.Render.Options.Theme.default
         var quote = theme.style(for: .blockQuote)
         quote.fontRole = .italic
-        quote.color = PDFColor(red: 0.01, green: 0, blue: 0.27)
+        quote.color = MarkdownPDF.Style.Color(red: 0.01, green: 0, blue: 0.27)
         theme.elements[.blockQuote] = quote
 
-        let text = try PDFInspector(MarkdownPDFRenderer(options: PDFOptions(theme: theme))
+        let text = try PDFInspector(MarkdownPDF.Render.Engine(options: MarkdownPDF.Render.Options(theme: theme))
             .render(markdown: "> - item\n\n- outside\n")).text
 
         // The quoted bullet: quote color, regular face. Italicising a quote must not
@@ -184,13 +184,13 @@ struct MarkdownPDFRendererTests {
         #expect(text.contains("0 0 0 rg\nBT /F1 11 Tf 54 "))
 
         // Ordered numbers are markers too.
-        let ordered = try PDFInspector(MarkdownPDFRenderer(options: PDFOptions(theme: theme))
+        let ordered = try PDFInspector(MarkdownPDF.Render.Engine(options: MarkdownPDF.Render.Options(theme: theme))
             .render(markdown: "> 1. item\n")).text
         #expect(ordered.contains("0.010 0 0.270 rg\nBT /F1 11 Tf 68 "))
 
         // So is a task checkbox, whose box and check are stroked from the same
         // `.listMarker` color.
-        let task = try PDFInspector(MarkdownPDFRenderer(options: PDFOptions(theme: theme))
+        let task = try PDFInspector(MarkdownPDF.Render.Engine(options: MarkdownPDF.Render.Options(theme: theme))
             .render(markdown: "> - [x] done\n")).text
         #expect(task.contains("0.010 0 0.270 RG"))
         #expect(!task.contains("0 0 0 RG"))
@@ -198,15 +198,15 @@ struct MarkdownPDFRendererTests {
 
     @Test("A block quote paints its background under its own text")
     func blockQuoteBackground() throws {
-        var theme = PDFOptions.Theme.default
+        var theme = MarkdownPDF.Render.Options.Theme.default
         var quote = theme.style(for: .blockQuote)
-        quote.backgroundColor = PDFColor(red: 0.9, green: 0.9, blue: 1)
+        quote.backgroundColor = MarkdownPDF.Style.Color(red: 0.9, green: 0.9, blue: 1)
         theme.elements[.blockQuote] = quote
-        let options = PDFOptions(theme: theme)
+        let options = MarkdownPDF.Render.Options(theme: theme)
 
         // The fill is inserted, not appended: it must precede the quote's own text
         // in the content stream, or it would cover it.
-        let text = try PDFInspector(MarkdownPDFRenderer(options: options)
+        let text = try PDFInspector(MarkdownPDF.Render.Engine(options: options)
             .render(markdown: "Above.\n\n> quoted prose\n\nAfter.\n")).text
         let fill = try #require(text.range(of: " re f Q"))
         let quoted = try #require(text.range(of: "(quoted "))
@@ -222,7 +222,7 @@ struct MarkdownPDFRendererTests {
 
         // Nested quotes stack: the outer fill is inserted last, so it is painted
         // first and the inner fill lands on top of it.
-        let nested = try PDFInspector(MarkdownPDFRenderer(options: options)
+        let nested = try PDFInspector(MarkdownPDF.Render.Engine(options: options)
             .render(markdown: "> outer\n>\n> > inner\n")).text
         let fills = nested.split(separator: "\n").filter { $0.contains(" re f Q") }
         try #require(fills.count == 2)
@@ -232,12 +232,12 @@ struct MarkdownPDFRendererTests {
 
         // One fill per page the quote spans.
         let long = "> " + (1 ... 60).map { "line \($0)" }.joined(separator: "\n>\n> ") + "\n"
-        let spanning = try PDFInspector(MarkdownPDFRenderer(options: options).render(markdown: long))
+        let spanning = try PDFInspector(MarkdownPDF.Render.Engine(options: options).render(markdown: long))
         #expect(spanning.pageCount >= 2)
         #expect(spanning.text.components(separatedBy: " re f Q").count - 1 == spanning.pageCount)
 
         // Tagged output marks the fill as an artifact, or PDF/UA-1 rejects it.
-        let tagged = try PDFInspector(MarkdownPDFRenderer(options: PDFOptions(
+        let tagged = try PDFInspector(MarkdownPDF.Render.Engine(options: MarkdownPDF.Render.Options(
             title: "Quote",
             theme: theme,
             taggedPDF: .enabled,
@@ -245,16 +245,16 @@ struct MarkdownPDFRendererTests {
         #expect(tagged.contains("q /Artifact BMC"))
 
         // A theme without a background emits no fill at all.
-        let plain = try PDFInspector(MarkdownPDFRenderer().render(markdown: "> quoted\n")).text
+        let plain = try PDFInspector(MarkdownPDF.Render.Engine().render(markdown: "> quoted\n")).text
         #expect(!plain.contains(" re f Q"))
 
         // The quote fill goes above the page background, not under it. The dark
         // theme paints one, so its rectangle must be emitted first.
-        var dark = PDFOptions.Theme.dark
+        var dark = MarkdownPDF.Render.Options.Theme.dark
         var darkQuote = dark.style(for: .blockQuote)
-        darkQuote.backgroundColor = PDFColor(red: 0.9, green: 0.9, blue: 1)
+        darkQuote.backgroundColor = MarkdownPDF.Style.Color(red: 0.9, green: 0.9, blue: 1)
         dark.elements[.blockQuote] = darkQuote
-        let layered = try PDFInspector(MarkdownPDFRenderer(options: PDFOptions(theme: dark))
+        let layered = try PDFInspector(MarkdownPDF.Render.Engine(options: MarkdownPDF.Render.Options(theme: dark))
             .render(markdown: "> quoted\n")).text
         let pageBackground = try #require(layered.range(of: "re f\n"))
         let quoteFill = try #require(layered.range(of: " re f Q"))
@@ -266,7 +266,7 @@ struct MarkdownPDFRendererTests {
         // The built-in themes set no `borderColor`, so default output must not
         // gain a stroke. This is the byte-stability guarantee for existing users.
         let markdown = "Before.\n\n> quoted prose\n\nAfter.\n"
-        let text = try PDFInspector(MarkdownPDFRenderer().render(markdown: markdown)).text
+        let text = try PDFInspector(MarkdownPDF.Render.Engine().render(markdown: markdown)).text
 
         #expect(!text.contains(" RG"))
         #expect(!text.contains(" l S"))
@@ -276,11 +276,11 @@ struct MarkdownPDFRendererTests {
 
     @Test("The quote rule brackets its text, stays inside the margin, and never orphans")
     func blockQuoteRuleGeometry() throws {
-        var theme = PDFOptions.Theme.default
+        var theme = MarkdownPDF.Render.Options.Theme.default
         var quote = theme.style(for: .blockQuote)
-        quote.borderColor = PDFColor(red: 1, green: 0, blue: 0)
+        quote.borderColor = MarkdownPDF.Style.Color(red: 1, green: 0, blue: 0)
         theme.elements[.blockQuote] = quote
-        let options = PDFOptions(theme: theme)
+        let options = MarkdownPDF.Render.Options(theme: theme)
 
         func ruleSegments(_ body: String) -> [(top: Double, bottom: Double)] {
             body.split(separator: "\n").compactMap { line in
@@ -296,7 +296,7 @@ struct MarkdownPDFRendererTests {
 
         // The rule starts at the top of the first line's box, not at its baseline.
         // Starting at the baseline hangs the whole ascender above the rule.
-        let single = try PDFInspector(MarkdownPDFRenderer(options: options).render(markdown: "> quoted prose\n"))
+        let single = try PDFInspector(MarkdownPDF.Render.Engine(options: options).render(markdown: "> quoted prose\n"))
         let baseline = 782.94
         let segment = try #require(ruleSegments(single.text).first)
         #expect(segment.top > baseline)
@@ -305,9 +305,9 @@ struct MarkdownPDFRendererTests {
         // bottom margin without forcing a page break. The rule must not follow it.
         let deep = String(repeating: "Filler.\n\n", count: 28)
             + "```\n" + String(repeating: "code\n", count: 9) + "```\n\n> one\n>\n> two\n"
-        let clamped = try PDFInspector(MarkdownPDFRenderer(options: options).render(markdown: deep))
+        let clamped = try PDFInspector(MarkdownPDF.Render.Engine(options: options).render(markdown: deep))
         for segment in ruleSegments(clamped.text) {
-            #expect(segment.bottom >= PDFOptions.Margins.standard.bottom)
+            #expect(segment.bottom >= MarkdownPDF.Render.Options.Margins.standard.bottom)
         }
 
         // A quote whose first block reserves more than one line (a heading, a code
@@ -316,7 +316,7 @@ struct MarkdownPDFRendererTests {
         for opening in ["# Quoted Heading", "```\n> code\n> code\n> ```"] {
             let markdown = String(repeating: "Filler.\n\n", count: 36)
                 + "> \(opening)\n>\n> quoted body\n"
-            let inspector = try PDFInspector(MarkdownPDFRenderer(options: options).render(markdown: markdown))
+            let inspector = try PDFInspector(MarkdownPDF.Render.Engine(options: options).render(markdown: markdown))
             let pages = inspector.streams.filter { $0.body.contains(" Tj") || $0.body.contains(" l S") }
             for page in pages {
                 let hasRule = page.body.contains(" l S")
@@ -335,16 +335,16 @@ struct MarkdownPDFRendererTests {
         "$$\\frac{a}{b}$$",
     ])
     func quoteRuleTracksItsContent(_ opening: String) throws {
-        var theme = PDFOptions.Theme.default
+        var theme = MarkdownPDF.Render.Options.Theme.default
         var quote = theme.style(for: .blockQuote)
-        quote.borderColor = PDFColor(red: 1, green: 0, blue: 0)
+        quote.borderColor = MarkdownPDF.Style.Color(red: 1, green: 0, blue: 0)
         theme.elements[.blockQuote] = quote
-        let options = PDFOptions(mathTypesetting: .enabled, theme: theme)
+        let options = MarkdownPDF.Render.Options(mathTypesetting: .enabled, theme: theme)
 
         // Body text outside a quote sits at the left margin, 54. A quote indents by
         // 14, so anything drawn at or past 68 is the quote's own content. Figures use
         // `Do`, and a quoted rule or math bar is a path starting at 68.
-        let gutter = PDFOptions.Margins.standard.left + 14
+        let gutter = MarkdownPDF.Render.Options.Margins.standard.left + 14
 
         // One filler count is not enough: whether the first block breaks the page
         // depends on exactly how full the page is, so the interesting window is a
@@ -352,7 +352,7 @@ struct MarkdownPDFRendererTests {
         for fillerCount in 30 ... 40 {
             let markdown = String(repeating: "Filler.\n\n", count: fillerCount)
                 + "> \(opening)\n>\n> quoted body\n"
-            let inspector = try PDFInspector(MarkdownPDFRenderer(options: options).render(markdown: markdown))
+            let inspector = try PDFInspector(MarkdownPDF.Render.Engine(options: options).render(markdown: markdown))
 
             for page in inspector.streams where page.body.contains(" Tj") || page.body.contains(" S") {
                 let hasRule = page.body.contains("2 w \(Int(gutter - 11)) ")
@@ -378,21 +378,21 @@ struct MarkdownPDFRendererTests {
 
     @Test("Nested quotes stack their rules, and the rule is a tagged artifact")
     func blockQuoteRuleNestsAndIsAnArtifact() throws {
-        var theme = PDFOptions.Theme.default
+        var theme = MarkdownPDF.Render.Options.Theme.default
         var quote = theme.style(for: .blockQuote)
-        quote.borderColor = PDFColor(red: 0, green: 0.82, blue: 0.59)
+        quote.borderColor = MarkdownPDF.Style.Color(red: 0, green: 0.82, blue: 0.59)
         theme.elements[.blockQuote] = quote
 
         // Each quote opens a fresh 14pt gutter, so the inner rule sits 14pt right
         // of the outer one: 54+3 and 68+3.
-        let nested = try PDFInspector(MarkdownPDFRenderer(options: PDFOptions(theme: theme))
+        let nested = try PDFInspector(MarkdownPDF.Render.Engine(options: MarkdownPDF.Render.Options(theme: theme))
             .render(markdown: "> outer\n>\n> > inner\n")).text
         #expect(nested.contains("2 w 57 "))
         #expect(nested.contains("2 w 71 "))
 
         // The rule is decoration. Under a tagged PDF it must be an artifact, or it
         // becomes untagged page content and fails PDF/UA-1.
-        let tagged = try PDFInspector(MarkdownPDFRenderer(options: PDFOptions(
+        let tagged = try PDFInspector(MarkdownPDF.Render.Engine(options: MarkdownPDF.Render.Options(
             title: "Quote",
             theme: theme,
             taggedPDF: .enabled,
@@ -402,14 +402,14 @@ struct MarkdownPDFRendererTests {
 
     @Test("A block quote rule follows the quote across a page break")
     func blockQuoteRuleSpansPages() throws {
-        var theme = PDFOptions.Theme.default
+        var theme = MarkdownPDF.Render.Options.Theme.default
         var quote = theme.style(for: .blockQuote)
-        quote.borderColor = PDFColor(red: 1, green: 0, blue: 0)
+        quote.borderColor = MarkdownPDF.Style.Color(red: 1, green: 0, blue: 0)
         theme.elements[.blockQuote] = quote
 
         let body = (1 ... 60).map { "quoted line \($0)" }.joined(separator: "\n\n> ")
         let markdown = "> \(body)\n"
-        let data = try MarkdownPDFRenderer(options: PDFOptions(theme: theme)).render(markdown: markdown)
+        let data = try MarkdownPDF.Render.Engine(options: MarkdownPDF.Render.Options(theme: theme)).render(markdown: markdown)
         let inspector = PDFInspector(data)
         try #require(inspector.pageCount >= 2, "the quote must span pages for this test to mean anything")
 
@@ -431,7 +431,7 @@ struct MarkdownPDFRendererTests {
             let markdown = (0 ..< depth)
                 .map { String(repeating: "  ", count: $0) + "- item \($0)" }
                 .joined(separator: "\n")
-            return try PDFInspector(MarkdownPDFRenderer().render(markdown: markdown)).pageCount
+            return try PDFInspector(MarkdownPDF.Render.Engine().render(markdown: markdown)).pageCount
         }
 
         // On main this was ~81 pages; clamped it is a handful.
@@ -445,8 +445,8 @@ struct MarkdownPDFRendererTests {
         // quotes interleaved with lists, otherwise pushed the content column off the
         // page and every glyph landed outside the MediaBox, invisible.
         func offPageTextOps(_ markdown: String) throws -> Int {
-            let text = try PDFInspector(MarkdownPDFRenderer().render(markdown: markdown)).text
-            let rightEdge = PDFOptions.PageSize.a4.width - PDFOptions.Margins.standard.right
+            let text = try PDFInspector(MarkdownPDF.Render.Engine().render(markdown: markdown)).text
+            let rightEdge = MarkdownPDF.Render.Options.PageSize.a4.width - MarkdownPDF.Render.Options.Margins.standard.right
             return text.split(separator: "\n").count(where: { line in
                 let parts = line.split(separator: " ")
                 guard parts.count > 6, parts[6] == "Td", line.contains("Tj"),
@@ -481,16 +481,16 @@ struct MarkdownPDFRendererTests {
         // Embedded font: previously threw. Now renders. Inputs use only glyphs the
         // synthetic witness font provides (uppercase Latin).
         let witness = SyntheticTrueTypeFont.data(glyphProfile: .latinWitness, includeGlyphOutlines: true)
-        let embedded = PDFOptions(embeddedFonts: .allRoles(
-            PDFOptions.EmbeddedFontSource(data: witness, baseName: "Witness"),
+        let embedded = MarkdownPDF.Render.Options(embeddedFonts: .allRoles(
+            MarkdownPDF.Render.Options.EmbeddedFontSource(data: witness, baseName: "Witness"),
         ))
         for input in ["AB\u{FEFF}CD", "\u{FEFF}HELLO", "\u{FEFF}", "A\u{FEFF}\u{FEFF}B"] {
-            let data = try MarkdownPDFRenderer(options: embedded).render(markdown: input)
+            let data = try MarkdownPDF.Render.Engine(options: embedded).render(markdown: input)
             #expect(!data.isEmpty)
         }
 
         // Base-14: the BOM is not painted as `?`, and the surrounding text survives.
-        let text = try PDFInspector(MarkdownPDFRenderer().render(markdown: "AB\u{FEFF}CD")).text
+        let text = try PDFInspector(MarkdownPDF.Render.Engine().render(markdown: "AB\u{FEFF}CD")).text
         #expect(!text.contains("(?) Tj"))
         #expect(text.contains("(ABCD)") || text.contains("(AB)"))
     }
@@ -523,14 +523,14 @@ struct MarkdownPDFRendererTests {
         // Embedded font: previously aborted. Now renders. The witness font provides
         // only uppercase Latin, so ABCD is the whole visible payload.
         let witness = SyntheticTrueTypeFont.data(glyphProfile: .latinWitness, includeGlyphOutlines: true)
-        let embedded = PDFOptions(embeddedFonts: .allRoles(
-            PDFOptions.EmbeddedFontSource(data: witness, baseName: "Witness"),
+        let embedded = MarkdownPDF.Render.Options(embeddedFonts: .allRoles(
+            MarkdownPDF.Render.Options.EmbeddedFontSource(data: witness, baseName: "Witness"),
         ))
-        let data = try MarkdownPDFRenderer(options: embedded).render(markdown: input)
+        let data = try MarkdownPDF.Render.Engine(options: embedded).render(markdown: input)
         #expect(!data.isEmpty)
 
         // Base-14: the control is not painted as `?`, and the surrounding text survives.
-        let text = try PDFInspector(MarkdownPDFRenderer().render(markdown: input)).text
+        let text = try PDFInspector(MarkdownPDF.Render.Engine().render(markdown: input)).text
         #expect(!text.contains("(?) Tj"), "control painted as ? for \(input.debugDescription)")
     }
 
@@ -585,10 +585,10 @@ struct MarkdownPDFRendererTests {
         // whole document. The render path now maps that one scalar to the font's
         // `.notdef` glyph so the rest of the page survives.
         let witness = SyntheticTrueTypeFont.data(glyphProfile: .latinWitness, includeGlyphOutlines: true)
-        let source = PDFOptions.EmbeddedFontSource(data: witness, baseName: "Witness")
-        let embedded = PDFOptions(embeddedFonts: .allRoles(source))
+        let source = MarkdownPDF.Render.Options.EmbeddedFontSource(data: witness, baseName: "Witness")
+        let embedded = MarkdownPDF.Render.Options(embeddedFonts: .allRoles(source))
 
-        let data = try MarkdownPDFRenderer(options: embedded).render(markdown: "AB\(missing)CD")
+        let data = try MarkdownPDF.Render.Engine(options: embedded).render(markdown: "AB\(missing)CD")
         #expect(!data.isEmpty)
 
         // The surrounding text and the ToUnicode span survive, so the page is a real
@@ -608,10 +608,10 @@ struct MarkdownPDFRendererTests {
         // contribute no ToUnicode mapping. The witness font is uppercase-only, so
         // the lowercase letters and the emoji and the CJK glyph are all missing.
         let witness = SyntheticTrueTypeFont.data(glyphProfile: .latinWitness, includeGlyphOutlines: true)
-        let embedded = PDFOptions(embeddedFonts: .allRoles(
-            PDFOptions.EmbeddedFontSource(data: witness, baseName: "Witness"),
+        let embedded = MarkdownPDF.Render.Options(embeddedFonts: .allRoles(
+            MarkdownPDF.Render.Options.EmbeddedFontSource(data: witness, baseName: "Witness"),
         ))
-        let data = try MarkdownPDFRenderer(options: embedded).render(markdown: "AB\u{1F600}CD emoji then \u{4E2D} cjk tail")
+        let data = try MarkdownPDF.Render.Engine(options: embedded).render(markdown: "AB\u{1F600}CD emoji then \u{4E2D} cjk tail")
         #expect(!data.isEmpty)
 
         // The uppercase letters the font does draw still recover through ToUnicode.
@@ -629,10 +629,10 @@ struct MarkdownPDFRendererTests {
         // uncatchable crash, worse than the pre-fix thrown error). The witness font
         // is uppercase-only, so "xyz" is entirely notdef.
         let witness = SyntheticTrueTypeFont.data(glyphProfile: .latinWitness, includeGlyphOutlines: true)
-        let embedded = PDFOptions(embeddedFonts: .allRoles(
-            PDFOptions.EmbeddedFontSource(data: witness, baseName: "Witness"),
+        let embedded = MarkdownPDF.Render.Options(embeddedFonts: .allRoles(
+            MarkdownPDF.Render.Options.EmbeddedFontSource(data: witness, baseName: "Witness"),
         ))
-        let data = try MarkdownPDFRenderer(options: embedded).render(markdown: "xyz")
+        let data = try MarkdownPDF.Render.Engine(options: embedded).render(markdown: "xyz")
         #expect(!data.isEmpty)
 
         // The all-notdef font carries no `/ToUnicode`, which is legal in a plain PDF.
@@ -643,27 +643,27 @@ struct MarkdownPDFRendererTests {
     }
 
     @Test("A conformance profile refuses a missing glyph rather than drawing notdef", arguments: [
-        PDFOptions.Conformance.pdfUA1,
-        PDFOptions.Conformance.pdfA2A,
+        MarkdownPDF.Render.Options.Conformance.pdfUA1,
+        MarkdownPDF.Render.Options.Conformance.pdfA2A,
     ])
-    func conformanceRefusesMissingGlyphInsteadOfNotdef(_ conformance: PDFOptions.Conformance) throws {
+    func conformanceRefusesMissingGlyphInsteadOfNotdef(_ conformance: MarkdownPDF.Render.Options.Conformance) throws {
         // PDF/UA-1 and PDF/A-2a forbid referencing the .notdef glyph in content and
         // require a Unicode mapping for every code, so drawing notdef would ship
         // spec-violating output under a conformance claim. The render must refuse.
         let witness = SyntheticTrueTypeFont.data(glyphProfile: .latinWitness, includeGlyphOutlines: true)
-        let options = PDFOptions(
-            embeddedFonts: .allRoles(PDFOptions.EmbeddedFontSource(data: witness, baseName: "Witness")),
+        let options = MarkdownPDF.Render.Options(
+            embeddedFonts: .allRoles(MarkdownPDF.Render.Options.EmbeddedFontSource(data: witness, baseName: "Witness")),
             title: "Conformance",
             taggedPDF: .enabled,
             conformance: conformance,
         )
         #expect(throws: (any Error).self) {
-            _ = try MarkdownPDFRenderer(options: options).render(markdown: "AB\u{1F600}CD")
+            _ = try MarkdownPDF.Render.Engine(options: options).render(markdown: "AB\u{1F600}CD")
         }
 
         // The same document with no missing glyph still renders under conformance,
         // so it is the missing glyph, not the conformance setup, that refuses.
-        let clean = try MarkdownPDFRenderer(options: options).render(markdown: "ABCD")
+        let clean = try MarkdownPDF.Render.Engine(options: options).render(markdown: "ABCD")
         #expect(!clean.isEmpty)
     }
 
@@ -672,8 +672,8 @@ struct MarkdownPDFRendererTests {
         // covers() drives math-symbol transliteration and must keep reporting a
         // missing glyph as uncovered even though the render path now tolerates it.
         let witness = SyntheticTrueTypeFont.data(glyphProfile: .latinWitness, includeGlyphOutlines: true)
-        let source = PDFOptions.EmbeddedFontSource(data: witness, baseName: "Witness")
-        let catalog = try PDFEmbeddedFontCatalog(fonts: PDFOptions.EmbeddedFonts(regular: source))
+        let source = MarkdownPDF.Render.Options.EmbeddedFontSource(data: witness, baseName: "Witness")
+        let catalog = try PDFEmbeddedFontCatalog(fonts: MarkdownPDF.Render.Options.EmbeddedFonts(regular: source))
 
         #expect(catalog.covers("A", font: .helvetica))
         #expect(!catalog.covers("\u{1F600}", font: .helvetica))
@@ -726,8 +726,8 @@ struct MarkdownPDFRendererTests {
         // LiteralStrings that bypass the run path, so before the byte-boundary fix a
         // decomposed diacritic in a heading or title still degraded to `?` in the
         // bookmark while the page body rendered `é`. See #37.
-        let options = PDFOptions(title: "Caf\u{0065}\u{0301} Title", tableOfContents: .enabled)
-        let data = try MarkdownPDFRenderer(options: options).render(markdown: "# Caf\u{0065}\u{0301} Heading\n\nBody text.")
+        let options = MarkdownPDF.Render.Options(title: "Caf\u{0065}\u{0301} Title", tableOfContents: .enabled)
+        let data = try MarkdownPDF.Render.Engine(options: options).render(markdown: "# Caf\u{0065}\u{0301} Heading\n\nBody text.")
         // Read the raw PDF as Latin-1 so high bytes survive and the ASCII `Cafe?`
         // fallback, if present anywhere (title, outline, body), is detectable.
         let raw = String(String.UnicodeScalarView(data.map { UnicodeScalar($0) }))
@@ -745,10 +745,10 @@ struct MarkdownPDFRendererTests {
             SyntheticTrueTypeFont.data(glyphProfile: .latinWitness, includeGlyphOutlines: true),
             SyntheticTrueTypeFont.data(glyphProfile: .latinWitness, includeGlyphOutlines: true),
         ])
-        let embedded = PDFOptions(embeddedFonts: .allRoles(
-            PDFOptions.EmbeddedFontSource(data: collection, baseName: "Collection", faceIndex: 1),
+        let embedded = MarkdownPDF.Render.Options(embeddedFonts: .allRoles(
+            MarkdownPDF.Render.Options.EmbeddedFontSource(data: collection, baseName: "Collection", faceIndex: 1),
         ))
-        let data = try MarkdownPDFRenderer(options: embedded).render(markdown: "ABCD")
+        let data = try MarkdownPDF.Render.Engine(options: embedded).render(markdown: "ABCD")
         #expect(!data.isEmpty)
         let inspector = PDFInspector(data)
         #expect(inspector.text.contains("/FontFile2")) // the selected face was embedded
@@ -756,15 +756,15 @@ struct MarkdownPDFRendererTests {
 
     @Test("Named page sizes set the page MediaBox")
     func namedPageSizesSetTheMediaBox() throws {
-        #expect(PDFOptions.PageSize.a0 == PDFOptions.PageSize(width: 2383.94, height: 3370.39))
-        #expect(PDFOptions.PageSize.a1 == PDFOptions.PageSize(width: 1683.78, height: 2383.94))
-        #expect(PDFOptions.PageSize.a3 == PDFOptions.PageSize(width: 841.89, height: 1190.55))
-        #expect(PDFOptions.PageSize.a5 == PDFOptions.PageSize(width: 419.53, height: 595.28))
-        #expect(PDFOptions.PageSize.a6 == PDFOptions.PageSize(width: 297.64, height: 419.53))
-        #expect(PDFOptions.PageSize.legal == PDFOptions.PageSize(width: 612, height: 1008))
-        #expect(PDFOptions.PageSize.tabloid == PDFOptions.PageSize(width: 792, height: 1224))
+        #expect(MarkdownPDF.Render.Options.PageSize.a0 == MarkdownPDF.Render.Options.PageSize(width: 2383.94, height: 3370.39))
+        #expect(MarkdownPDF.Render.Options.PageSize.a1 == MarkdownPDF.Render.Options.PageSize(width: 1683.78, height: 2383.94))
+        #expect(MarkdownPDF.Render.Options.PageSize.a3 == MarkdownPDF.Render.Options.PageSize(width: 841.89, height: 1190.55))
+        #expect(MarkdownPDF.Render.Options.PageSize.a5 == MarkdownPDF.Render.Options.PageSize(width: 419.53, height: 595.28))
+        #expect(MarkdownPDF.Render.Options.PageSize.a6 == MarkdownPDF.Render.Options.PageSize(width: 297.64, height: 419.53))
+        #expect(MarkdownPDF.Render.Options.PageSize.legal == MarkdownPDF.Render.Options.PageSize(width: 612, height: 1008))
+        #expect(MarkdownPDF.Render.Options.PageSize.tabloid == MarkdownPDF.Render.Options.PageSize(width: 792, height: 1224))
 
-        let data = try MarkdownPDFRenderer(options: PDFOptions(pageSize: .a3)).render(markdown: "# A3 page")
+        let data = try MarkdownPDF.Render.Engine(options: MarkdownPDF.Render.Options(pageSize: .a3)).render(markdown: "# A3 page")
         let inspector = PDFInspector(data)
         #expect(inspector.text.contains("841.89"))
         #expect(inspector.text.contains("1190.55"))
@@ -789,7 +789,7 @@ struct MarkdownPDFRendererTests {
         - PDF
         """
 
-        let data = try MarkdownPDFRenderer().render(markdown: markdown)
+        let data = try MarkdownPDF.Render.Engine().render(markdown: markdown)
         let text = String(decoding: data, as: UTF8.self)
 
         #expect(text.hasPrefix("%PDF-1.4"))
@@ -801,7 +801,7 @@ struct MarkdownPDFRendererTests {
 
     @Test("Writes xref entries that point at PDF objects")
     func writesValidXrefOffsets() throws {
-        let data = try MarkdownPDFRenderer().render(markdown: "# Title\n\nBody text.")
+        let data = try MarkdownPDF.Render.Engine().render(markdown: "# Title\n\nBody text.")
         let inspector = PDFInspector(data)
 
         #expect(inspector.hasValidXrefOffsets())
@@ -810,10 +810,10 @@ struct MarkdownPDFRendererTests {
     @Test("Renders on a non-main dispatch queue")
     func rendersOnNonMainDispatchQueue() throws {
         let result = try DispatchQueue.global(qos: .userInitiated).sync {
-            let data = try MarkdownPDFRenderer(
-                options: PDFOptions(
+            let data = try MarkdownPDF.Render.Engine(
+                options: MarkdownPDF.Render.Options(
                     pageSize: .a4,
-                    margins: PDFOptions.Margins(top: 56, right: 54, bottom: 56, left: 54),
+                    margins: MarkdownPDF.Render.Options.Margins(top: 56, right: 54, bottom: 56, left: 54),
                     baseFontSize: 10,
                     title: "Detached Render",
                     tableOfContents: .enabled,
@@ -846,7 +846,7 @@ struct MarkdownPDFRendererTests {
 
     @Test("Linux product renders with portable renderer")
     func linuxProductRendersPDF() throws {
-        let data = try MarkdownPDFLinuxRenderer().render(markdown: "# Linux\n\nPortable output.")
+        let data = try MarkdownPDF.Linux.Renderer().render(markdown: "# Linux\n\nPortable output.")
         let inspector = PDFInspector(data)
 
         #expect(inspector.text.hasPrefix("%PDF-1.4"))
@@ -856,7 +856,7 @@ struct MarkdownPDFRendererTests {
     #if canImport(MarkdownPDFMac)
         @Test("Mac product renders through macOS entry point")
         func macProductRendersPDF() throws {
-            let data = try MarkdownPDFMacRenderer().render(markdown: "# Mac\n\nPlatform output.")
+            let data = try MarkdownPDF.Mac.Renderer().render(markdown: "# Mac\n\nPlatform output.")
             let inspector = PDFInspector(data)
 
             #expect(inspector.text.hasPrefix("%PDF-1.4"))
@@ -867,7 +867,7 @@ struct MarkdownPDFRendererTests {
 
     @Test("Writes stream lengths that match emitted bytes")
     func writesMatchingStreamLengths() throws {
-        let data = try MarkdownPDFRenderer().render(markdown: """
+        let data = try MarkdownPDF.Render.Engine().render(markdown: """
         # Title
 
         Body text with [a link](https://example.com/docs).
@@ -879,7 +879,7 @@ struct MarkdownPDFRendererTests {
 
     @Test("Renders GFM footnotes and task-list checkboxes")
     func rendersGFMFootnotesAndTaskListCheckboxes() throws {
-        let data = try MarkdownPDFRenderer().render(markdown: """
+        let data = try MarkdownPDF.Render.Engine().render(markdown: """
         Alpha footnote[^beta] repeats[^beta] and dangling [^missing].
 
         [^unused]: Hidden note.
@@ -919,8 +919,8 @@ struct MarkdownPDFRendererTests {
 
     @Test("Renders opt-in TeX math subset with extraction and rule witnesses")
     func rendersOptInTeXMathSubset() throws {
-        let data = try MarkdownPDFRenderer(
-            options: PDFOptions(mathTypesetting: .enabled),
+        let data = try MarkdownPDF.Render.Engine(
+            options: MarkdownPDF.Render.Options(mathTypesetting: .enabled),
         ).render(markdown: """
         Inline $x^2 + \\alpha_i$ remains in the paragraph.
 
@@ -970,7 +970,7 @@ struct MarkdownPDFRendererTests {
 
         Body text after the image.
         """
-        let data = try MarkdownPDFRenderer().render(markdown: markdown)
+        let data = try MarkdownPDF.Render.Engine().render(markdown: markdown)
         let inspector = PDFInspector(data)
         let structureIssues = PDFValidation.structureIssues(data, name: "unresolvable-image")
         let textResult = try PDFValidation.text(data, artifact: "unresolvable-image-text")
@@ -988,8 +988,8 @@ struct MarkdownPDFRendererTests {
 
     @Test("Math spacing commands typeset in display and inline math without falling back")
     func mathSpacingCommandsTypeset() throws {
-        let data = try MarkdownPDFRenderer(
-            options: PDFOptions(mathTypesetting: .enabled),
+        let data = try MarkdownPDF.Render.Engine(
+            options: MarkdownPDF.Render.Options(mathTypesetting: .enabled),
         ).render(markdown: """
         Inline $a \\quad b \\, c$ stays in the paragraph.
 
@@ -1020,7 +1020,7 @@ struct MarkdownPDFRendererTests {
     @Test("A larger math space pushes following content further right")
     func mathSpacingWidensOutput() throws {
         func rightmostGlyphX(_ markdown: String, name: String) throws -> Double {
-            let data = try MarkdownPDFRenderer(options: PDFOptions(mathTypesetting: .enabled))
+            let data = try MarkdownPDF.Render.Engine(options: MarkdownPDF.Render.Options(mathTypesetting: .enabled))
                 .render(markdown: markdown)
             // The right end of what the formula draws: the reader stretches the box of
             // a formula to the end of the last glyph shown inside its /ActualText span.
@@ -1037,8 +1037,8 @@ struct MarkdownPDFRendererTests {
 
     @Test("Inline fractions and radicals typeset as 2D boxes in the text flow")
     func inlineFractionsTypesetAsBoxes() throws {
-        let data = try MarkdownPDFRenderer(
-            options: PDFOptions(mathTypesetting: .enabled),
+        let data = try MarkdownPDF.Render.Engine(
+            options: MarkdownPDF.Render.Options(mathTypesetting: .enabled),
         ).render(markdown: "Pressure is $\\frac{a}{b}$, the bound is $\\sqrt{x}$, and a power $x^{\\frac{1}{2}}$ inline.")
         let inspector = PDFInspector(data)
         let streamText = inspector.streams.map(\.body).joined(separator: "\n")
@@ -1065,7 +1065,7 @@ struct MarkdownPDFRendererTests {
     @Test("A boxed and coloured formula draws its frame and its colour")
     func boxedAndColouredMathIsDrawn() throws {
         func streams(_ markdown: String) throws -> String {
-            let data = try MarkdownPDFRenderer(options: PDFOptions(mathTypesetting: .enabled)).render(markdown: markdown)
+            let data = try MarkdownPDF.Render.Engine(options: MarkdownPDF.Render.Options(mathTypesetting: .enabled)).render(markdown: markdown)
             return PDFInspector(data).streams.map(\.body).joined(separator: "\n")
         }
 
@@ -1086,8 +1086,8 @@ struct MarkdownPDFRendererTests {
 
     @Test("Unsupported math renders visible source fallback")
     func unsupportedMathRendersVisibleSourceFallback() throws {
-        let data = try MarkdownPDFRenderer(
-            options: PDFOptions(mathTypesetting: .enabled),
+        let data = try MarkdownPDF.Render.Engine(
+            options: MarkdownPDF.Render.Options(mathTypesetting: .enabled),
         ).render(markdown: #"Unsupported $\unknown{x}$ stays visible."#)
         let structureIssues = PDFValidation.structureIssues(data, name: "unsupported-math-fallback")
         let textResult = try PDFValidation.text(data, artifact: "unsupported-math-fallback-text")
@@ -1100,8 +1100,8 @@ struct MarkdownPDFRendererTests {
 
     @Test("Renders fixed left right math delimiters")
     func rendersFixedLeftRightMathDelimiters() throws {
-        let data = try MarkdownPDFRenderer(
-            options: PDFOptions(mathTypesetting: .enabled),
+        let data = try MarkdownPDF.Render.Engine(
+            options: MarkdownPDF.Render.Options(mathTypesetting: .enabled),
         ).render(markdown: """
         $$
         \\left(\\frac{x}{y}\\right)
@@ -1137,8 +1137,8 @@ struct MarkdownPDFRendererTests {
 
     @Test("Malformed left delimiter renders visible source fallback")
     func malformedLeftDelimiterRendersVisibleSourceFallback() throws {
-        let data = try MarkdownPDFRenderer(
-            options: PDFOptions(mathTypesetting: .enabled),
+        let data = try MarkdownPDF.Render.Engine(
+            options: MarkdownPDF.Render.Options(mathTypesetting: .enabled),
         ).render(markdown: #"Malformed $\left(x$ stays visible."#)
         let structureIssues = PDFValidation.structureIssues(data, name: "math-malformed-left-fallback")
         let textResult = try PDFValidation.text(data, artifact: "math-malformed-left-fallback-text")
@@ -1151,7 +1151,7 @@ struct MarkdownPDFRendererTests {
 
     @Test("Block quotes indent without vertical border strokes")
     func blockQuotesDoNotEmitVerticalBorderStrokes() throws {
-        let data = try MarkdownPDFRenderer().render(markdown: """
+        let data = try MarkdownPDF.Render.Engine().render(markdown: """
         Intro paragraph.
 
         ```swift
@@ -1187,7 +1187,7 @@ struct MarkdownPDFRendererTests {
 
     @Test("Code blocks expand tabs into spaces")
     func codeBlocksExpandTabsIntoSpaces() throws {
-        let data = try MarkdownPDFRenderer().render(markdown: """
+        let data = try MarkdownPDF.Render.Engine().render(markdown: """
         ```swift
         \tlet value = 1
         ```
@@ -1209,9 +1209,9 @@ struct MarkdownPDFRendererTests {
         let value = "record" + 42
         ```
         """
-        let plainData = try MarkdownPDFRenderer().render(markdown: markdown)
-        let coloredData = try MarkdownPDFRenderer(
-            options: PDFOptions(codeSyntaxHighlighting: .enabled),
+        let plainData = try MarkdownPDF.Render.Engine().render(markdown: markdown)
+        let coloredData = try MarkdownPDF.Render.Engine(
+            options: MarkdownPDF.Render.Options(codeSyntaxHighlighting: .enabled),
         ).render(markdown: markdown)
         let plainText = try PDFValidation.text(plainData, artifact: "plain-code-extraction")
         let coloredText = try PDFValidation.text(coloredData, artifact: "colored-code-extraction")
@@ -1256,11 +1256,11 @@ struct MarkdownPDFRendererTests {
         Footnote ref[^n].
         """
 
-        let implicitDefault = try MarkdownPDFRenderer(
-            options: PDFOptions(codeSyntaxHighlighting: .enabled),
+        let implicitDefault = try MarkdownPDF.Render.Engine(
+            options: MarkdownPDF.Render.Options(codeSyntaxHighlighting: .enabled),
         ).render(markdown: markdown)
-        let explicitDefault = try MarkdownPDFRenderer(
-            options: PDFOptions(codeSyntaxHighlighting: .enabled, theme: .default),
+        let explicitDefault = try MarkdownPDF.Render.Engine(
+            options: MarkdownPDF.Render.Options(codeSyntaxHighlighting: .enabled, theme: .default),
         ).render(markdown: markdown)
 
         #expect(implicitDefault == explicitDefault)
@@ -1287,15 +1287,15 @@ struct MarkdownPDFRendererTests {
         let value = "record" + 42
         ```
         """
-        let defaultData = try MarkdownPDFRenderer(
-            options: PDFOptions(codeSyntaxHighlighting: .enabled),
+        let defaultData = try MarkdownPDF.Render.Engine(
+            options: MarkdownPDF.Render.Options(codeSyntaxHighlighting: .enabled),
         ).render(markdown: markdown)
         let defaultText = try PDFValidation.text(defaultData, artifact: "theme-default-text")
         try #require(defaultText.contains("theme comment"), "no code was extracted from the default theme:\n\(defaultText)")
 
-        for (name, theme) in [("dark", PDFOptions.Theme.dark), ("print", PDFOptions.Theme.print)] {
-            let data = try MarkdownPDFRenderer(
-                options: PDFOptions(codeSyntaxHighlighting: .enabled, theme: theme),
+        for (name, theme) in [("dark", MarkdownPDF.Render.Options.Theme.dark), ("print", MarkdownPDF.Render.Options.Theme.print)] {
+            let data = try MarkdownPDF.Render.Engine(
+                options: MarkdownPDF.Render.Options(codeSyntaxHighlighting: .enabled, theme: theme),
             ).render(markdown: markdown)
             let inspector = PDFInspector(data)
             let structureIssues = PDFValidation.structureIssues(data, name: "theme-\(name)")
@@ -1314,8 +1314,8 @@ struct MarkdownPDFRendererTests {
 
     @Test("Built-in themes keep text contrast above WCAG minimum")
     func builtInThemesKeepTextContrastAboveWCAGMinimum() {
-        for theme in PDFOptions.Theme.builtInThemes {
-            for role in PDFOptions.ElementRole.allCases {
+        for theme in MarkdownPDF.Render.Options.Theme.builtInThemes {
+            for role in MarkdownPDF.Render.Options.ElementRole.allCases {
                 let style = theme.style(for: role)
                 let background = style.backgroundColor ?? theme.pageBackground ?? theme.palette.background
                 #expect(
@@ -1333,11 +1333,11 @@ struct MarkdownPDFRendererTests {
 
     @Test("Custom code syntax theme controls token colors")
     func customCodeSyntaxThemeControlsTokenColors() throws {
-        var theme = PDFOptions.Theme.default
-        theme.codeSyntax.keyword = PDFColor(red: 0.7, green: 0.1, blue: 0.2)
+        var theme = MarkdownPDF.Render.Options.Theme.default
+        theme.codeSyntax.keyword = MarkdownPDF.Style.Color(red: 0.7, green: 0.1, blue: 0.2)
 
-        let data = try MarkdownPDFRenderer(
-            options: PDFOptions(codeSyntaxHighlighting: .enabled, theme: theme),
+        let data = try MarkdownPDF.Render.Engine(
+            options: MarkdownPDF.Render.Options(codeSyntaxHighlighting: .enabled, theme: theme),
         ).render(markdown: """
         ```swift
         let value = 1
@@ -1351,8 +1351,8 @@ struct MarkdownPDFRendererTests {
 
     @Test("Unsupported code syntax coloring hints render plain")
     func unsupportedCodeSyntaxColoringHintsRenderPlain() throws {
-        let data = try MarkdownPDFRenderer(
-            options: PDFOptions(codeSyntaxHighlighting: .enabled),
+        let data = try MarkdownPDF.Render.Engine(
+            options: MarkdownPDF.Render.Options(codeSyntaxHighlighting: .enabled),
         ).render(markdown: """
         ```unknown-language
         plainBlock = "this block must remain uncolored"
@@ -1373,8 +1373,8 @@ struct MarkdownPDFRendererTests {
 
     @Test("Additional syntax coloring hints render colored tokens")
     func additionalSyntaxColoringHintsRenderColoredTokens() throws {
-        let data = try MarkdownPDFRenderer(
-            options: PDFOptions(codeSyntaxHighlighting: .enabled),
+        let data = try MarkdownPDF.Render.Engine(
+            options: MarkdownPDF.Render.Options(codeSyntaxHighlighting: .enabled),
         ).render(markdown: """
         ```bash
         if [ "$name" = "Ada" ]; then # shell
@@ -1418,8 +1418,8 @@ struct MarkdownPDFRendererTests {
 
     @Test("Mermaid keeps diagram path when syntax coloring is enabled")
     func mermaidKeepsDiagramPathWhenSyntaxColoringIsEnabled() throws {
-        let data = try MarkdownPDFRenderer(
-            options: PDFOptions(codeSyntaxHighlighting: .enabled),
+        let data = try MarkdownPDF.Render.Engine(
+            options: MarkdownPDF.Render.Options(codeSyntaxHighlighting: .enabled),
         ).render(markdown: """
         ```mermaid
         graph LR
@@ -1436,7 +1436,7 @@ struct MarkdownPDFRendererTests {
 
     @Test("Writes minimal canonical PDF for one text page")
     func writesMinimalCanonicalPDFForOneTextPage() throws {
-        let data = try MarkdownPDFRenderer().render(markdown: "Hello from MarkdownPDF.")
+        let data = try MarkdownPDF.Render.Engine().render(markdown: "Hello from MarkdownPDF.")
         let inspector = PDFInspector(data)
 
         #expect(inspector.text.hasPrefix("%PDF-1.4"))
@@ -1467,7 +1467,7 @@ struct MarkdownPDFRendererTests {
         let imageURL = directory.appendingPathComponent("image.jpg")
         try minimalJPEG().write(to: imageURL)
 
-        let data = try MarkdownPDFRenderer().render(
+        let data = try MarkdownPDF.Render.Engine().render(
             markdown: "# Image\n\n![pixel](image.jpg)",
             assetsBaseURL: directory,
         )
@@ -1482,10 +1482,10 @@ struct MarkdownPDFRendererTests {
             repeating: "This paragraph forces the renderer to continue onto another page.",
             count: 24,
         ).joined(separator: "\n\n")
-        let data = try MarkdownPDFRenderer(
-            options: PDFOptions(
-                pageSize: PDFOptions.PageSize(width: 220, height: 180),
-                margins: PDFOptions.Margins(top: 20, right: 20, bottom: 20, left: 20),
+        let data = try MarkdownPDF.Render.Engine(
+            options: MarkdownPDF.Render.Options(
+                pageSize: MarkdownPDF.Render.Options.PageSize(width: 220, height: 180),
+                margins: MarkdownPDF.Render.Options.Margins(top: 20, right: 20, bottom: 20, left: 20),
                 baseFontSize: 10,
             ),
         ).render(markdown: "[Docs](https://example.com/docs)\n\n\(longBody)")
@@ -1497,7 +1497,7 @@ struct MarkdownPDFRendererTests {
 
     @Test("Escapes literal strings in content streams")
     func escapesLiteralStrings() throws {
-        let data = try MarkdownPDFRenderer().render(
+        let data = try MarkdownPDF.Render.Engine().render(
             markdown: #"Text (with parens) and slash \ here."#,
         )
         let streamBodies = PDFInspector(data).streams.map(\.body).joined(separator: "\n")
@@ -1514,8 +1514,8 @@ struct MarkdownPDFRendererTests {
 
         Swift engineer.
         """
-        let data = try MarkdownPDFRenderer(
-            options: PDFOptions(fontSet: .pdfBaseMonospaced),
+        let data = try MarkdownPDF.Render.Engine(
+            options: MarkdownPDF.Render.Options(fontSet: .pdfBaseMonospaced),
         ).render(markdown: markdown)
         let text = String(decoding: data, as: UTF8.self)
 
@@ -1525,15 +1525,15 @@ struct MarkdownPDFRendererTests {
 
     @Test("Uses proportional metrics for PDF base fonts")
     func usesProportionalMetricsForPDFBaseFonts() throws {
-        let options = PDFOptions(
-            pageSize: PDFOptions.PageSize(width: 140, height: 220),
-            margins: PDFOptions.Margins(top: 20, right: 20, bottom: 20, left: 20),
+        let options = MarkdownPDF.Render.Options(
+            pageSize: MarkdownPDF.Render.Options.PageSize(width: 140, height: 220),
+            margins: MarkdownPDF.Render.Options.Margins(top: 20, right: 20, bottom: 20, left: 20),
             baseFontSize: 10,
             fontSet: .pdfBase,
         )
 
-        let narrowData = try MarkdownPDFRenderer(options: options).render(markdown: "iiiiiiiiii iiiiiiiiii iiiiiiiiii")
-        let wideData = try MarkdownPDFRenderer(options: options).render(markdown: "WWWWWWWWWW WWWWWWWWWW WWWWWWWWWW")
+        let narrowData = try MarkdownPDF.Render.Engine(options: options).render(markdown: "iiiiiiiiii iiiiiiiiii iiiiiiiiii")
+        let wideData = try MarkdownPDF.Render.Engine(options: options).render(markdown: "WWWWWWWWWW WWWWWWWWWW WWWWWWWWWW")
 
         let narrowLineCount = textLineYCoordinates(in: String(decoding: narrowData, as: UTF8.self)).count
         let wideLineCount = textLineYCoordinates(in: String(decoding: wideData, as: UTF8.self)).count
@@ -1544,8 +1544,8 @@ struct MarkdownPDFRendererTests {
 
     @Test("Writes proportional widths for Apple system TrueType font dictionaries")
     func writesProportionalWidthsForAppleSystemTrueTypeFontDictionaries() throws {
-        let data = try MarkdownPDFRenderer(
-            options: PDFOptions(fontSet: .appleSystem),
+        let data = try MarkdownPDF.Render.Engine(
+            options: MarkdownPDF.Render.Options(fontSet: .appleSystem),
         ).render(markdown: "# WWW\n\nRegular\n\n**Bold**\n\n`code`")
         let text = String(decoding: data, as: UTF8.self)
 
@@ -1561,13 +1561,13 @@ struct MarkdownPDFRendererTests {
     @Test("Embedded font public API writes CID fonts for supplied roles")
     func embeddedFontPublicAPIWritesCIDFontsForSuppliedRoles() throws {
         let fontData = SyntheticTrueTypeFont.data(glyphProfile: .latinWitness, includeGlyphOutlines: true)
-        let source = PDFOptions.EmbeddedFontSource(data: fontData, baseName: "Public Regular")
-        let data = try MarkdownPDFRenderer(
-            options: PDFOptions(
-                pageSize: PDFOptions.PageSize(width: 280, height: 240),
-                margins: PDFOptions.Margins(top: 24, right: 24, bottom: 24, left: 24),
+        let source = MarkdownPDF.Render.Options.EmbeddedFontSource(data: fontData, baseName: "Public Regular")
+        let data = try MarkdownPDF.Render.Engine(
+            options: MarkdownPDF.Render.Options(
+                pageSize: MarkdownPDF.Render.Options.PageSize(width: 280, height: 240),
+                margins: MarkdownPDF.Render.Options.Margins(top: 24, right: 24, bottom: 24, left: 24),
                 baseFontSize: 12,
-                embeddedFonts: PDFOptions.EmbeddedFonts(regular: source),
+                embeddedFonts: MarkdownPDF.Render.Options.EmbeddedFonts(regular: source),
             ),
         ).render(markdown: "WIDE WILLIAM\n\n**BOLD TEXT**\n\n`CODE TEXT`")
         let inspector = PDFInspector(data)
@@ -1586,8 +1586,8 @@ struct MarkdownPDFRendererTests {
     @Test("Math symbol coverage: a Latin-only embedded font reports no math glyphs")
     func mathSymbolCoverageFallsBackForLatinOnlyFont() throws {
         let fontData = SyntheticTrueTypeFont.data(glyphProfile: .latinWitness, includeGlyphOutlines: true)
-        let source = PDFOptions.EmbeddedFontSource(data: fontData, baseName: "Latin Only")
-        let catalog = try PDFEmbeddedFontCatalog(fonts: PDFOptions.EmbeddedFonts(regular: source))
+        let source = MarkdownPDF.Render.Options.EmbeddedFontSource(data: fontData, baseName: "Latin Only")
+        let catalog = try PDFEmbeddedFontCatalog(fonts: MarkdownPDF.Render.Options.EmbeddedFonts(regular: source))
 
         // A capital letter the witness font draws is covered; the Unicode math
         // block it lacks is not, so those symbols fall back to ASCII.
@@ -1597,7 +1597,7 @@ struct MarkdownPDFRendererTests {
         #expect(!catalog.covers("\u{03C3}", font: .helvetica)) // sigma
 
         // The base-14 portable profile has no embedded entry, so it covers nothing.
-        let portable = try PDFEmbeddedFontCatalog(fonts: PDFOptions.EmbeddedFonts())
+        let portable = try PDFEmbeddedFontCatalog(fonts: MarkdownPDF.Render.Options.EmbeddedFonts())
         #expect(!portable.covers("A", font: .helvetica))
         #expect(!portable.covers("\u{2211}", font: .helvetica))
     }
@@ -1608,16 +1608,16 @@ struct MarkdownPDFRendererTests {
     )
     func mathSymbolsRenderAsUnicodeWhenCovered() throws {
         let fontURL = try #require(OpenTrueTypeFontFixture.url)
-        let source = try PDFOptions.EmbeddedFontSource(data: Data(contentsOf: fontURL), baseName: "Open Math")
+        let source = try MarkdownPDF.Render.Options.EmbeddedFontSource(data: Data(contentsOf: fontURL), baseName: "Open Math")
 
         // DejaVu Sans and Liberation Sans both cover these symbols.
-        let catalog = try PDFEmbeddedFontCatalog(fonts: PDFOptions.EmbeddedFonts(regular: source))
+        let catalog = try PDFEmbeddedFontCatalog(fonts: MarkdownPDF.Render.Options.EmbeddedFonts(regular: source))
         #expect(catalog.covers("\u{2211}", font: .helvetica)) // ∑
         #expect(catalog.covers("\u{00B1}", font: .helvetica)) // ±
 
-        let data = try MarkdownPDFRenderer(
-            options: PDFOptions(
-                embeddedFonts: PDFOptions.EmbeddedFonts(regular: source),
+        let data = try MarkdownPDF.Render.Engine(
+            options: MarkdownPDF.Render.Options(
+                embeddedFonts: MarkdownPDF.Render.Options.EmbeddedFonts(regular: source),
                 mathTypesetting: .enabled,
             ),
         ).render(markdown: "$$\\sum_{i=1}^{n} i \\pm c$$")
@@ -1638,13 +1638,13 @@ struct MarkdownPDFRendererTests {
             glyphProfile: .cjkWitness,
             includeGlyphOutlines: true,
         )
-        let source = PDFOptions.EmbeddedFontSource(data: fontData, baseName: "Public CJK")
-        let data = try MarkdownPDFRenderer(
-            options: PDFOptions(
-                pageSize: PDFOptions.PageSize(width: 90, height: 160),
-                margins: PDFOptions.Margins(top: 20, right: 20, bottom: 20, left: 20),
+        let source = MarkdownPDF.Render.Options.EmbeddedFontSource(data: fontData, baseName: "Public CJK")
+        let data = try MarkdownPDF.Render.Engine(
+            options: MarkdownPDF.Render.Options(
+                pageSize: MarkdownPDF.Render.Options.PageSize(width: 90, height: 160),
+                margins: MarkdownPDF.Render.Options.Margins(top: 20, right: 20, bottom: 20, left: 20),
                 baseFontSize: 10,
-                embeddedFonts: PDFOptions.EmbeddedFonts(regular: source),
+                embeddedFonts: MarkdownPDF.Render.Options.EmbeddedFonts(regular: source),
                 title: "CJK Format 12 Widths",
             ),
         ).render(markdown: "漢字語漢字語")
@@ -1672,13 +1672,13 @@ struct MarkdownPDFRendererTests {
             includeGlyphOutlines: true,
             includeGSUBLigatures: true,
         )
-        let source = PDFOptions.EmbeddedFontSource(data: fontData, baseName: "Public Ligature")
-        let data = try MarkdownPDFRenderer(
-            options: PDFOptions(
-                pageSize: PDFOptions.PageSize(width: 220, height: 160),
-                margins: PDFOptions.Margins(top: 24, right: 24, bottom: 24, left: 24),
+        let source = MarkdownPDF.Render.Options.EmbeddedFontSource(data: fontData, baseName: "Public Ligature")
+        let data = try MarkdownPDF.Render.Engine(
+            options: MarkdownPDF.Render.Options(
+                pageSize: MarkdownPDF.Render.Options.PageSize(width: 220, height: 160),
+                margins: MarkdownPDF.Render.Options.Margins(top: 24, right: 24, bottom: 24, left: 24),
                 baseFontSize: 14,
-                embeddedFonts: PDFOptions.EmbeddedFonts(regular: source),
+                embeddedFonts: MarkdownPDF.Render.Options.EmbeddedFonts(regular: source),
                 title: "Shaped Ligature Renderer",
             ),
         ).render(markdown: "file")
@@ -1704,11 +1704,11 @@ struct MarkdownPDFRendererTests {
     @Test("Embedded font renderer rejects unsupported complex-script shaping")
     func embeddedFontRendererRejectsUnsupportedComplexScriptShaping() throws {
         let fontData = SyntheticTrueTypeFont.data(includeGlyphOutlines: true)
-        let source = PDFOptions.EmbeddedFontSource(data: fontData, baseName: "Unsupported Script")
+        let source = MarkdownPDF.Render.Options.EmbeddedFontSource(data: fontData, baseName: "Unsupported Script")
 
         do {
-            _ = try MarkdownPDFRenderer(
-                options: PDFOptions(embeddedFonts: PDFOptions.EmbeddedFonts(regular: source)),
+            _ = try MarkdownPDF.Render.Engine(
+                options: MarkdownPDF.Render.Options(embeddedFonts: MarkdownPDF.Render.Options.EmbeddedFonts(regular: source)),
             ).render(markdown: "\u{0905}\u{0906}")
             Issue.record("Expected unsupported complex-script shaping error")
         } catch let error as PDFEmbeddedFontError {
@@ -1723,9 +1723,9 @@ struct MarkdownPDFRendererTests {
     @Test("Embedded font allRoles maps markdown style roles")
     func embeddedFontAllRolesMapsMarkdownStyleRoles() throws {
         let fontData = SyntheticTrueTypeFont.data(glyphProfile: .latinWitness, includeGlyphOutlines: true)
-        let source = PDFOptions.EmbeddedFontSource(data: fontData, baseName: "Public All Roles")
-        let data = try MarkdownPDFRenderer(
-            options: PDFOptions(
+        let source = MarkdownPDF.Render.Options.EmbeddedFontSource(data: fontData, baseName: "Public All Roles")
+        let data = try MarkdownPDF.Render.Engine(
+            options: MarkdownPDF.Render.Options(
                 baseFontSize: 12,
                 embeddedFonts: .allRoles(source),
             ),
@@ -1753,8 +1753,8 @@ struct MarkdownPDFRendererTests {
             includeGlyphOutlines: true,
             includeMATHTable: true,
         )
-        let source = PDFOptions.EmbeddedFontSource(data: fontData, baseName: "Public Math")
-        let fonts = PDFOptions.EmbeddedFonts(regular: source)
+        let source = MarkdownPDF.Render.Options.EmbeddedFontSource(data: fontData, baseName: "Public Math")
+        let fonts = MarkdownPDF.Render.Options.EmbeddedFonts(regular: source)
 
         let defaultCatalog = try PDFEmbeddedFontCatalog(fonts: fonts)
         let mathCatalog = try PDFEmbeddedFontCatalog(fonts: fonts, parseMathTables: true)
@@ -1773,8 +1773,8 @@ struct MarkdownPDFRendererTests {
             includeMATHTable: true,
             invalidMATHConstantsOffset: true,
         )
-        let source = PDFOptions.EmbeddedFontSource(data: fontData, baseName: "Malformed Math")
-        let fonts = PDFOptions.EmbeddedFonts(regular: source)
+        let source = MarkdownPDF.Render.Options.EmbeddedFontSource(data: fontData, baseName: "Malformed Math")
+        let fonts = MarkdownPDF.Render.Options.EmbeddedFonts(regular: source)
 
         _ = try PDFEmbeddedFontCatalog(fonts: fonts)
         #expect(throws: TrueTypeFontError.self) {
@@ -1793,9 +1793,9 @@ struct MarkdownPDFRendererTests {
 
     @Test("Font-backed math profile requires an embedded MATH table")
     func fontBackedMathProfileRequiresEmbeddedMathTable() throws {
-        #expect(throws: MarkdownPDFError.missingEmbeddedMathFont(font: "Helvetica")) {
-            _ = try MarkdownPDFRenderer(
-                options: PDFOptions(mathTypesetting: .fontBacked),
+        #expect(throws: MarkdownPDF.Render.Failure.missingEmbeddedMathFont(font: "Helvetica")) {
+            _ = try MarkdownPDF.Render.Engine(
+                options: MarkdownPDF.Render.Options(mathTypesetting: .fontBacked),
             ).render(markdown: "Inline $x^2$ must not silently use base fonts.")
         }
 
@@ -1803,11 +1803,11 @@ struct MarkdownPDFRendererTests {
             glyphProfile: .latinWitness,
             includeGlyphOutlines: true,
         )
-        let source = PDFOptions.EmbeddedFontSource(data: fontData, baseName: "Public Regular")
+        let source = MarkdownPDF.Render.Options.EmbeddedFontSource(data: fontData, baseName: "Public Regular")
 
-        #expect(throws: MarkdownPDFError.missingEmbeddedMathFont(font: "Public-Regular")) {
-            _ = try MarkdownPDFRenderer(
-                options: PDFOptions(
+        #expect(throws: MarkdownPDF.Render.Failure.missingEmbeddedMathFont(font: "Public-Regular")) {
+            _ = try MarkdownPDF.Render.Engine(
+                options: MarkdownPDF.Render.Options(
                     embeddedFonts: .allRoles(source),
                     mathTypesetting: .fontBacked,
                 ),
@@ -1826,11 +1826,11 @@ struct MarkdownPDFRendererTests {
             includeGlyphOutlines: true,
             includeMATHTable: true,
         )
-        let source = PDFOptions.EmbeddedFontSource(data: fontData, baseName: "Public Math")
-        let data = try MarkdownPDFRenderer(
-            options: PDFOptions(
-                pageSize: PDFOptions.PageSize(width: 260, height: 180),
-                margins: PDFOptions.Margins(top: 24, right: 24, bottom: 24, left: 24),
+        let source = MarkdownPDF.Render.Options.EmbeddedFontSource(data: fontData, baseName: "Public Math")
+        let data = try MarkdownPDF.Render.Engine(
+            options: MarkdownPDF.Render.Options(
+                pageSize: MarkdownPDF.Render.Options.PageSize(width: 260, height: 180),
+                margins: MarkdownPDF.Render.Options.Margins(top: 24, right: 24, bottom: 24, left: 24),
                 embeddedFonts: .allRoles(source),
                 mathTypesetting: .fontBacked,
             ),
@@ -1854,11 +1854,11 @@ struct MarkdownPDFRendererTests {
     @Test("Embedded font API rejects fonts that forbid embedding")
     func embeddedFontAPIRejectsFontsThatForbidEmbedding() throws {
         let fontData = SyntheticTrueTypeFont.data(fsType: 0x0002)
-        let source = PDFOptions.EmbeddedFontSource(data: fontData)
+        let source = MarkdownPDF.Render.Options.EmbeddedFontSource(data: fontData)
 
         do {
-            _ = try MarkdownPDFRenderer(
-                options: PDFOptions(embeddedFonts: PDFOptions.EmbeddedFonts(regular: source)),
+            _ = try MarkdownPDF.Render.Engine(
+                options: MarkdownPDF.Render.Options(embeddedFonts: MarkdownPDF.Render.Options.EmbeddedFonts(regular: source)),
             ).render(markdown: "ABBA")
             Issue.record("Expected restricted embedding error")
         } catch let error as TrueTypeFontError {
@@ -1878,9 +1878,9 @@ struct MarkdownPDFRendererTests {
     )
     func embeddedFontPublicAPIRendersOpenFontFixture() throws {
         let fontURL = try #require(OpenTrueTypeFontFixture.url)
-        let source = try PDFOptions.EmbeddedFontSource(data: Data(contentsOf: fontURL))
-        let data = try MarkdownPDFRenderer(
-            options: PDFOptions(
+        let source = try MarkdownPDF.Render.Options.EmbeddedFontSource(data: Data(contentsOf: fontURL))
+        let data = try MarkdownPDF.Render.Engine(
+            options: MarkdownPDF.Render.Options(
                 embeddedFonts: .allRoles(source),
                 title: "Open Font Fixture",
                 tableOfContents: .enabled,
@@ -1914,13 +1914,13 @@ struct MarkdownPDFRendererTests {
     )
     func rendersMultilingualCorpusWithEmbeddedFont() throws {
         let fontURL = try #require(OpenTrueTypeFontFixture.url)
-        let source = try PDFOptions.EmbeddedFontSource(data: Data(contentsOf: fontURL))
+        let source = try MarkdownPDF.Render.Options.EmbeddedFontSource(data: Data(contentsOf: fontURL))
         let fixtureURL = URL(fileURLWithPath: #filePath)
             .deletingLastPathComponent()
             .appendingPathComponent("Fixtures/multilingual-corpus.md")
         let markdown = try String(contentsOf: fixtureURL, encoding: .utf8)
-        let data = try MarkdownPDFRenderer(
-            options: PDFOptions(embeddedFonts: .allRoles(source), title: "Multilingual corpus"),
+        let data = try MarkdownPDF.Render.Engine(
+            options: MarkdownPDF.Render.Options(embeddedFonts: .allRoles(source), title: "Multilingual corpus"),
         ).render(markdown: markdown)
         let inspector = PDFInspector(data)
 
@@ -1970,7 +1970,7 @@ struct MarkdownPDFRendererTests {
         [Example](https://example.com/docs) and <person@example.com>
         """
 
-        let data = try MarkdownPDFRenderer().render(markdown: markdown)
+        let data = try MarkdownPDF.Render.Engine().render(markdown: markdown)
         let text = String(decoding: data, as: UTF8.self)
 
         #expect(text.contains("/Annots ["))
@@ -1995,8 +1995,8 @@ struct MarkdownPDFRendererTests {
 
         Duplicate heading.
         """
-        let data = try MarkdownPDFRenderer(
-            options: PDFOptions(title: "Navigation Article"),
+        let data = try MarkdownPDF.Render.Engine(
+            options: MarkdownPDF.Render.Options(title: "Navigation Article"),
         ).render(markdown: markdown)
         let inspector = PDFInspector(data)
 
@@ -2015,10 +2015,10 @@ struct MarkdownPDFRendererTests {
 
     @Test("Generates table of contents with final page numbers and internal links")
     func generatesTableOfContentsWithFinalPageNumbersAndInternalLinks() throws {
-        let data = try MarkdownPDFRenderer(
-            options: PDFOptions(
-                pageSize: PDFOptions.PageSize(width: 260, height: 320),
-                margins: PDFOptions.Margins(top: 24, right: 22, bottom: 24, left: 22),
+        let data = try MarkdownPDF.Render.Engine(
+            options: MarkdownPDF.Render.Options(
+                pageSize: MarkdownPDF.Render.Options.PageSize(width: 260, height: 320),
+                margins: MarkdownPDF.Render.Options.Margins(top: 24, right: 22, bottom: 24, left: 22),
                 baseFontSize: 10,
                 tableOfContents: .enabled,
             ),
@@ -2030,7 +2030,7 @@ struct MarkdownPDFRendererTests {
         let tocStream = try #require(inspector.streams.first { $0.body.contains("(Table of Contents)") }?.body)
         let textResult = try PDFValidation.text(data, artifact: "generated-toc")
         let structureIssues = PDFValidation.structureIssues(data, name: "generated-toc")
-        let document = try PDFDocumentReader(data: data)
+        let document = try MarkdownPDF.Inspect.Reader(data: data)
 
         #expect(methodsPage > 1)
         #expect(resultsPage >= methodsPage)
@@ -2056,7 +2056,7 @@ struct MarkdownPDFRendererTests {
 
     @Test("Renders supported Mermaid flowcharts through PDF drawing operators")
     func rendersSupportedMermaidFlowchartsThroughPDFDrawingOperators() throws {
-        let data = try MarkdownPDFRenderer().render(markdown: """
+        let data = try MarkdownPDF.Render.Engine().render(markdown: """
         ```mermaid
         flowchart TD
             Input[Markdown source] --> Parse[Block parser]
@@ -2085,7 +2085,7 @@ struct MarkdownPDFRendererTests {
 
     @Test("Falls back visibly for unsupported Mermaid syntax")
     func fallsBackVisiblyForUnsupportedMermaidSyntax() throws {
-        let data = try MarkdownPDFRenderer().render(markdown: """
+        let data = try MarkdownPDF.Render.Engine().render(markdown: """
         ```mermaid
         sequenceDiagram
             Alice->>Bob: Hello
@@ -2100,7 +2100,7 @@ struct MarkdownPDFRendererTests {
 
     @Test("Renders Mermaid pie charts through native PDF path operators")
     func rendersMermaidPieChartsThroughNativePDFPathOperators() throws {
-        let data = try MarkdownPDFRenderer().render(markdown: """
+        let data = try MarkdownPDF.Render.Engine().render(markdown: """
         ```mermaid
         pie title Browser Share
             "Desktop" : 62
@@ -2128,7 +2128,7 @@ struct MarkdownPDFRendererTests {
 
     @Test("Renders native chart blocks and preserves labels")
     func rendersNativeChartBlocksAndPreservesLabels() throws {
-        let data = try MarkdownPDFRenderer().render(markdown: """
+        let data = try MarkdownPDF.Render.Engine().render(markdown: """
         ```chart
         type: bar
         title: Quarterly Revenue
@@ -2179,7 +2179,7 @@ struct MarkdownPDFRendererTests {
 
     @Test("Falls back visibly for invalid native chart blocks")
     func fallsBackVisiblyForInvalidNativeChartBlocks() throws {
-        let data = try MarkdownPDFRenderer().render(markdown: """
+        let data = try MarkdownPDF.Render.Engine().render(markdown: """
         ```chart
         type: heatmap
         title: Unsupported Density
@@ -2196,7 +2196,7 @@ struct MarkdownPDFRendererTests {
 
     @Test("Renders Mermaid edge labels into extractable PDF text")
     func rendersMermaidEdgeLabelsIntoExtractablePDFText() throws {
-        let data = try MarkdownPDFRenderer().render(markdown: """
+        let data = try MarkdownPDF.Render.Engine().render(markdown: """
         ```mermaid
         graph LR
             A["Markdown"] -->|parse| B["PDF"]
@@ -2213,7 +2213,7 @@ struct MarkdownPDFRendererTests {
 
     @Test("Lifts a link into an arc when its edge label is wider than the gap between the nodes")
     func liftsMermaidLinkWhenEdgeLabelIsWiderThanTheGap() throws {
-        let data = try MarkdownPDFRenderer().render(markdown: """
+        let data = try MarkdownPDF.Render.Engine().render(markdown: """
         ```mermaid
         graph LR
             A["Markdown"] -->|this label is intentionally too long to fit in the edge gap| B["PDF"]
@@ -2230,7 +2230,7 @@ struct MarkdownPDFRendererTests {
     @Test("Falls back visibly when a Mermaid edge label cannot fit the page at all")
     func fallsBackVisiblyWhenMermaidEdgeLabelCannotFitThePage() throws {
         let longLabel = String(repeating: "wider than the page ", count: 40)
-        let data = try MarkdownPDFRenderer().render(markdown: """
+        let data = try MarkdownPDF.Render.Engine().render(markdown: """
         ```mermaid
         graph LR
             A["Markdown"] -->|\(longLabel)| B["PDF"]
@@ -2246,7 +2246,7 @@ struct MarkdownPDFRendererTests {
 
     @Test("Bends a Mermaid link around an intermediate node, with its edge label on the arc")
     func bendsMermaidLinkAroundIntermediateNodes() throws {
-        let data = try MarkdownPDFRenderer().render(markdown: """
+        let data = try MarkdownPDF.Render.Engine().render(markdown: """
         ```mermaid
         flowchart TD
             Start["Start"] -->|crosses the middle node| End["End"]
@@ -2264,7 +2264,7 @@ struct MarkdownPDFRendererTests {
 
     @Test("Keeps unknown fragment links as URI annotations")
     func keepsUnknownFragmentLinksAsURIAnnotations() throws {
-        let data = try MarkdownPDFRenderer().render(markdown: "[Missing](#Missing%20Section)")
+        let data = try MarkdownPDF.Render.Engine().render(markdown: "[Missing](#Missing%20Section)")
         let inspector = PDFInspector(data)
 
         #expect(inspector.namedDestinationNames.isEmpty)
@@ -2278,7 +2278,7 @@ struct MarkdownPDFRendererTests {
 
     @Test("Normalizes internal fragment links to heading destination names")
     func normalizesInternalFragmentLinksToHeadingDestinationNames() throws {
-        let data = try MarkdownPDFRenderer().render(markdown: """
+        let data = try MarkdownPDF.Render.Engine().render(markdown: """
         # Report Section
 
         [Jump](#Report%20Section)
@@ -2307,12 +2307,12 @@ struct MarkdownPDFRendererTests {
 
         Summary line
         """
-        let options = PDFOptions(
-            pageSize: PDFOptions.PageSize(width: 300, height: 220),
-            margins: PDFOptions.Margins(top: 20, right: 20, bottom: 20, left: 20),
+        let options = MarkdownPDF.Render.Options(
+            pageSize: MarkdownPDF.Render.Options.PageSize(width: 300, height: 220),
+            margins: MarkdownPDF.Render.Options.Margins(top: 20, right: 20, bottom: 20, left: 20),
             baseFontSize: 10,
         )
-        let data = try MarkdownPDFRenderer(options: options).render(markdown: markdown)
+        let data = try MarkdownPDF.Render.Engine(options: options).render(markdown: markdown)
         let text = String(decoding: data, as: UTF8.self)
         let streams = contentStreams(in: text)
         let projectsStream = streams.first { $0.contains("(Projects)") }
@@ -2331,7 +2331,7 @@ struct MarkdownPDFRendererTests {
         let imageURL = directory.appendingPathComponent("image.jpg")
         try minimalJPEG().write(to: imageURL)
 
-        let data = try MarkdownPDFRenderer().render(
+        let data = try MarkdownPDF.Render.Engine().render(
             markdown: "![pixel](image.jpg)",
             assetsBaseURL: directory,
         )
@@ -2349,7 +2349,7 @@ struct MarkdownPDFRendererTests {
         let imageURL = directory.appendingPathComponent("image.png")
         try minimalPNG().write(to: imageURL)
 
-        let data = try MarkdownPDFRenderer().render(
+        let data = try MarkdownPDF.Render.Engine().render(
             markdown: "![pixel](image.png)",
             assetsBaseURL: directory,
         )
@@ -2364,7 +2364,7 @@ struct MarkdownPDFRendererTests {
 
         // The image is drawn once, with a size, inside the page: the matrix before
         // its Do operator maps the unit square onto the box the image fills.
-        let page = try #require(PDFDocumentReader(data: data).pages.first)
+        let page = try #require(MarkdownPDF.Inspect.Reader(data: data).pages.first)
         let pattern = try Regex(#"([0-9.]+) 0 0 ([0-9.]+) ([0-9.]+) ([0-9.]+) cm\s+/Im[0-9]+ Do"#)
         let matches = PDFInspector(data).streams.flatMap { $0.body.matches(of: pattern) }
         try #require(matches.count == 1, "the image is not drawn exactly once")
@@ -2383,7 +2383,7 @@ struct MarkdownPDFRendererTests {
         let imageURL = directory.appendingPathComponent("image.png")
         try minimalPNG().write(to: imageURL)
 
-        let data = try MarkdownPDFRenderer().render(
+        let data = try MarkdownPDF.Render.Engine().render(
             markdown: """
             ![first](image.png)
 
@@ -2487,7 +2487,7 @@ struct MarkdownPDFRendererTests {
         text.split(whereSeparator: \.isWhitespace).joined(separator: " ")
     }
 
-    private func codeSyntaxColors(_ theme: PDFOptions.CodeSyntaxTheme) -> [PDFColor] {
+    private func codeSyntaxColors(_ theme: MarkdownPDF.Render.Options.CodeSyntaxTheme) -> [MarkdownPDF.Style.Color] {
         [
             theme.text,
             theme.keyword,
@@ -2501,7 +2501,7 @@ struct MarkdownPDFRendererTests {
         ]
     }
 
-    private func contrastRatio(_ first: PDFColor, _ second: PDFColor) -> Double {
+    private func contrastRatio(_ first: MarkdownPDF.Style.Color, _ second: MarkdownPDF.Style.Color) -> Double {
         let firstLuminance = relativeLuminance(first)
         let secondLuminance = relativeLuminance(second)
         let lighter = max(firstLuminance, secondLuminance)
@@ -2509,7 +2509,7 @@ struct MarkdownPDFRendererTests {
         return (lighter + 0.05) / (darker + 0.05)
     }
 
-    private func relativeLuminance(_ color: PDFColor) -> Double {
+    private func relativeLuminance(_ color: MarkdownPDF.Style.Color) -> Double {
         0.2126 * linearizedSRGB(color.red)
             + 0.7152 * linearizedSRGB(color.green)
             + 0.0722 * linearizedSRGB(color.blue)
@@ -2523,18 +2523,18 @@ struct MarkdownPDFRendererTests {
 
     private func displayMathFractionRule(
         includeMATHTable: Bool,
-        mathTypesetting: PDFOptions.MathTypesetting = .enabled,
+        mathTypesetting: MarkdownPDF.Render.Options.MathTypesetting = .enabled,
     ) throws -> (y: Double, height: Double) {
         let fontData = SyntheticTrueTypeFont.data(
             glyphProfile: .latinWitness,
             includeGlyphOutlines: true,
             includeMATHTable: includeMATHTable,
         )
-        let source = PDFOptions.EmbeddedFontSource(data: fontData, baseName: "Public Math")
-        let data = try MarkdownPDFRenderer(
-            options: PDFOptions(
-                pageSize: PDFOptions.PageSize(width: 260, height: 180),
-                margins: PDFOptions.Margins(top: 24, right: 24, bottom: 24, left: 24),
+        let source = MarkdownPDF.Render.Options.EmbeddedFontSource(data: fontData, baseName: "Public Math")
+        let data = try MarkdownPDF.Render.Engine(
+            options: MarkdownPDF.Render.Options(
+                pageSize: MarkdownPDF.Render.Options.PageSize(width: 260, height: 180),
+                margins: MarkdownPDF.Render.Options.Margins(top: 24, right: 24, bottom: 24, left: 24),
                 embeddedFonts: .allRoles(source),
                 mathTypesetting: mathTypesetting,
             ),

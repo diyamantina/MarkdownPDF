@@ -6,7 +6,7 @@ struct PDFTaggedContentObjectGraph {
     var pageReferences: [PDFSyntax.Reference]
     /// The link annotation objects of each page, in the order of the page's annotations.
     var annotationReferences: [[PDFSyntax.Reference]] = []
-    var documentStrings: PDFOptions.DocumentStrings = .winAnsi
+    var documentStrings: MarkdownPDF.Render.Options.DocumentStrings = .winAnsi
 
     var structTreeRootDictionary: PDFSyntax.Dictionary {
         var entries: [PDFSyntax.Dictionary.Entry] = [

@@ -68,7 +68,7 @@ struct MermaidNodeShapeTests {
     @Test("a decision flowchart renders as a diagram, with its labels and no unsupported notice")
     func renders() throws {
         let markdown = "```mermaid\ngraph TD\n  Idea[I want to explain a flow] --> Tool{Does my generator do diagrams?}\n  Tool -->|no| Fix(Fix it)\n  Tool -->|yes| Done([Ship it])\n```\n"
-        let words = try PDFDocumentReader(data: MarkdownPDFRenderer().render(markdown: markdown)).pages.flatMap(\.words).map(\.text)
+        let words = try MarkdownPDF.Inspect.Reader(data: MarkdownPDF.Render.Engine().render(markdown: markdown)).pages.flatMap(\.words).map(\.text)
         #expect(!words.contains("Unsupported"), Comment(rawValue: "\(words)"))
         #expect(words.contains("generator") && words.contains("diagrams?") && words.contains("Ship") && words.contains("Fix"), Comment(rawValue: "\(words)"))
     }

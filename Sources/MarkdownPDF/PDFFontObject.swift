@@ -8,7 +8,7 @@ struct PDFFontObject {
     var descendantFonts: [PDFSyntax.Reference]
     var toUnicodeMap: PDFSyntax.Reference?
 
-    init(font: StandardFont, fontSet: PDFOptions.FontSet) {
+    init(font: StandardFont, fontSet: MarkdownPDF.Render.Options.FontSet) {
         let baseName = font.baseName(in: fontSet)
         let usesBaseType1Font = font.subtype(in: fontSet) == "Type1"
         let subtype = usesBaseType1Font ? "Type1" : "TrueType"

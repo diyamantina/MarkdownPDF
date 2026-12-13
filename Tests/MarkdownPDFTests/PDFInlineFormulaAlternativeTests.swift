@@ -9,10 +9,10 @@ import Testing
 /// its own text.
 @Suite("Inline formula alternative text in tagged PDF")
 struct PDFInlineFormulaAlternativeTests {
-    private func read(_ markdown: String) throws -> PDFDocumentReader {
-        let options = PDFOptions(mathTypesetting: .enabled, taggedPDF: .enabled)
-        let data = try MarkdownPDFRenderer(options: options).render(markdown: markdown)
-        return try PDFDocumentReader(data: data)
+    private func read(_ markdown: String) throws -> MarkdownPDF.Inspect.Reader {
+        let options = MarkdownPDF.Render.Options(mathTypesetting: .enabled, taggedPDF: .enabled)
+        let data = try MarkdownPDF.Render.Engine(options: options).render(markdown: markdown)
+        return try MarkdownPDF.Inspect.Reader(data: data)
     }
 
     private static let sources = [

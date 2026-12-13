@@ -13,17 +13,17 @@ struct UndrawnCharacterReportTests {
     private static let symbols = "```\n\u{2B07}\u{FE0F} Downloading\n\u{2713} Extracted\n\u{1F4E6} Package\n```\n"
     private static let symbolTexts = ["\u{2B07}\u{FE0F}", "\u{2713}", "\u{1F4E6}"]
 
-    private func stripped(_ options: PDFOptions = PDFOptions(mathTypesetting: .enabled)) -> MarkdownPDFRenderer {
-        MarkdownPDFRenderer(options: options, bundledFaces: .disabled)
+    private func stripped(_ options: MarkdownPDF.Render.Options = MarkdownPDF.Render.Options(mathTypesetting: .enabled)) -> MarkdownPDF.Render.Engine {
+        MarkdownPDF.Render.Engine(options: options, bundledFaces: .disabled)
     }
 
-    private func bundled(_ options: PDFOptions = PDFOptions(mathTypesetting: .enabled)) -> MarkdownPDFRenderer {
-        MarkdownPDFRenderer(options: options)
+    private func bundled(_ options: MarkdownPDF.Render.Options = MarkdownPDF.Render.Options(mathTypesetting: .enabled)) -> MarkdownPDF.Render.Engine {
+        MarkdownPDF.Render.Engine(options: options)
     }
 
     @Test("MEASURED in the test environment: the bundled faces are available")
     func bundledFacesAvailable() {
-        #expect(MarkdownPDFRenderer.bundledFacesAreAvailable)
+        #expect(MarkdownPDF.Render.Engine.bundledFacesAreAvailable)
     }
 
     @Test("a stripped deployment: every symbol of the page is reported, with the reason that the bundled faces are unavailable")
@@ -51,13 +51,13 @@ struct UndrawnCharacterReportTests {
 
     @Test("a strict render of a stripped deployment throws, naming what it could not draw")
     func strictThrows() throws {
-        var options = PDFOptions(mathTypesetting: .enabled)
+        var options = MarkdownPDF.Render.Options(mathTypesetting: .enabled)
         options.undrawnCharacters = .fail
-        #expect(throws: MarkdownPDFError.self) { _ = try stripped(options).render(markdown: Self.symbols) }
+        #expect(throws: MarkdownPDF.Render.Failure.self) { _ = try stripped(options).render(markdown: Self.symbols) }
         do {
             _ = try stripped(options).renderWithReport(markdown: Self.symbols)
             Issue.record("no error")
-        } catch let MarkdownPDFError.undrawnCharacters(report) {
+        } catch let MarkdownPDF.Render.Failure.undrawnCharacters(report) {
             #expect(report.undrawn.map(\.text) == Self.symbolTexts)
         } catch {
             Issue.record("another error: \(error)")
@@ -68,7 +68,7 @@ struct UndrawnCharacterReportTests {
     func bundledIsClean() throws {
         let output = try bundled().renderWithReport(markdown: Self.symbols)
         #expect(output.report.undrawn.isEmpty, Comment(rawValue: "\(output.report.undrawn.map(\.text))"))
-        var options = PDFOptions(mathTypesetting: .enabled)
+        var options = MarkdownPDF.Render.Options(mathTypesetting: .enabled)
         options.undrawnCharacters = .fail
         _ = try bundled(options).render(markdown: Self.symbols)
     }

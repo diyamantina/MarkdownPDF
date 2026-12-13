@@ -7,7 +7,7 @@
 /// before it. Anything else starts a new word, so two pieces of text drawn over
 /// each other stay two words whose boxes overlap.
 struct PDFReadWords {
-    private(set) var words: [PDFDocumentReader.Word] = []
+    private(set) var words: [MarkdownPDF.Inspect.Reader.Word] = []
     /// Whether the last word can still grow.
     private var isOpen = false
 
@@ -39,7 +39,7 @@ struct PDFReadWords {
                 return last
             }
         }
-        words.append(PDFDocumentReader.Word(x: x, y: y, width: width, fontSize: fontSize, text: visible))
+        words.append(MarkdownPDF.Inspect.Reader.Word(x: x, y: y, width: width, fontSize: fontSize, text: visible))
         isOpen = text.last?.isWhitespace != true
         return words.count - 1
     }

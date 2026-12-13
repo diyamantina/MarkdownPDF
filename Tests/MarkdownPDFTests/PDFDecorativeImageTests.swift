@@ -16,12 +16,12 @@ struct PDFDecorativeImageTests {
                 Issue.record("the fixture could not be removed: \(error)")
             }
         }
-        let options = PDFOptions(taggedPDF: tagged ? .enabled : .disabled)
-        return try MarkdownPDFRenderer(options: options).render(markdown: markdown, assetsBaseURL: directory)
+        let options = MarkdownPDF.Render.Options(taggedPDF: tagged ? .enabled : .disabled)
+        return try MarkdownPDF.Render.Engine(options: options).render(markdown: markdown, assetsBaseURL: directory)
     }
 
-    private func figures(_ data: Data) throws -> [PDFDocumentReader.StructureElement] {
-        try PDFDocumentReader(data: data).structure.flatMap(\.flattened).filter { $0.type == "Figure" }
+    private func figures(_ data: Data) throws -> [MarkdownPDF.Inspect.Reader.StructureElement] {
+        try MarkdownPDF.Inspect.Reader(data: data).structure.flatMap(\.flattened).filter { $0.type == "Figure" }
     }
 
     @Test("a picture with empty text and the title decorative is an artifact: drawn, with no figure")

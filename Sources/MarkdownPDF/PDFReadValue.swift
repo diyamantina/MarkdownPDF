@@ -43,7 +43,7 @@ indirect enum PDFReadValue: Equatable {
             return nil
         }
         guard let integer = Int(exactly: number.rounded(.towardZero)) else {
-            throw PDFDocumentReader.ReadError.malformed("\(what) is out of range")
+            throw MarkdownPDF.Inspect.Reader.ReadError.malformed("\(what) is out of range")
         }
         return integer
     }

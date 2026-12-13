@@ -5,7 +5,7 @@ import Testing
 /// a 0.1% aspect snap, evaluated here by hand for each case.
 @Suite("Cover fit")
 struct PDFCoverFitTests {
-    private let page = PDFOptions.PageSize(width: 200, height: 400)
+    private let page = MarkdownPDF.Render.Options.PageSize(width: 200, height: 400)
 
     private func fit(_ width: Int, _ height: Int) -> PDFCoverFit.Rectangle {
         PDFCoverFit.rectangle(imageWidth: width, imageHeight: height, page: page)

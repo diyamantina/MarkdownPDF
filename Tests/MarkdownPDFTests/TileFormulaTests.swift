@@ -14,11 +14,11 @@ struct TileFormulaTests {
     ]
 
     private func render(_ markdown: String) throws -> Data {
-        try MarkdownPDFRenderer(options: .init(mathTypesetting: .enabled, taggedPDF: .enabled)).render(markdown: markdown)
+        try MarkdownPDF.Render.Engine(options: .init(mathTypesetting: .enabled, taggedPDF: .enabled)).render(markdown: markdown)
     }
 
     private func structureTypes(_ data: Data) throws -> Set<String> {
-        try Set(PDFDocumentReader(data: data).structure.flatMap(\.flattened).map(\.type))
+        try Set(MarkdownPDF.Inspect.Reader(data: data).structure.flatMap(\.flattened).map(\.type))
     }
 
     @Test("a document whose only formula is in a tile has the math face and, as a paragraph would, a Formula", arguments: tiles.indices)

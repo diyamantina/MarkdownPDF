@@ -21,8 +21,8 @@ struct DisplayMathSpacingTests {
         ("\\int_{-\\infty}^{\\infty} e^{-x^2}\\,dx = \\sqrt{\\pi}", 0),
     ]
 
-    private func pages(_ markdown: String) throws -> [PDFDocumentReader.Page] {
-        try PDFDocumentReader(data: MarkdownPDFRenderer(options: PDFOptions(mathTypesetting: .enabled)).render(markdown: markdown)).pages
+    private func pages(_ markdown: String) throws -> [MarkdownPDF.Inspect.Reader.Page] {
+        try MarkdownPDF.Inspect.Reader(data: MarkdownPDF.Render.Engine(options: MarkdownPDF.Render.Options(mathTypesetting: .enabled)).render(markdown: markdown)).pages
     }
 
     /// The baseline distance, on the page that holds both, from the formula (the words between "Before." and "After") to the paragraph after it,

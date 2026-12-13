@@ -16,21 +16,21 @@ struct CorpusTests {
     static let outputFolder = ProcessInfo.processInfo.environment["CORPUS_OUT"]
 
     /// The five option sets, named; the name is part of the output file name.
-    static var optionSets: [(name: String, options: PDFOptions)] {
-        var plain = PDFOptions()
+    static var optionSets: [(name: String, options: MarkdownPDF.Render.Options)] {
+        var plain = MarkdownPDF.Render.Options()
         plain.title = nil
-        var mathAndCode = PDFOptions()
+        var mathAndCode = MarkdownPDF.Render.Options()
         mathAndCode.mathTypesetting = .enabled
         mathAndCode.codeSyntaxHighlighting = .enabled
-        var contents = PDFOptions()
+        var contents = MarkdownPDF.Render.Options()
         contents.baseFontSize = 12
         contents.tableOfContents = .enabled
-        var tagged = PDFOptions()
+        var tagged = MarkdownPDF.Render.Options()
         tagged.taggedPDF = .enabled
         // Tagged content without a conformance profile: a profile needs a title and embedded fonts, and refuses a document without them
         // (missingConformanceTitle, unembeddedBaseFontsForConformance), which would make the whole set one error text.
         tagged.title = "Corpus document"
-        var loose = PDFOptions()
+        var loose = MarkdownPDF.Render.Options()
         loose.outlineMaxHeadingLevel = 2
         loose.lineHeightScale = 1.2
         loose.omitUndrawableEmoji = true
@@ -94,7 +94,7 @@ struct CorpusTests {
             for (setName, options) in Self.optionSets {
                 let target = out + "/" + name + "." + setName
                 do {
-                    let data = try MarkdownPDFRenderer(options: options).render(markdown: markdown)
+                    let data = try MarkdownPDF.Render.Engine(options: options).render(markdown: markdown)
                     try data.write(to: URL(fileURLWithPath: target + ".pdf"))
                 } catch {
                     try String(describing: error).write(toFile: target + ".error.txt", atomically: true, encoding: .utf8)
@@ -109,7 +109,7 @@ struct CorpusTests {
             for (name, options) in Self.optionSets {
                 let target = out + "/" + flat + "." + name
                 do {
-                    let data = try MarkdownPDFRenderer(options: options).render(markdown: markdown, assetsBaseURL: base)
+                    let data = try MarkdownPDF.Render.Engine(options: options).render(markdown: markdown, assetsBaseURL: base)
                     try data.write(to: URL(fileURLWithPath: target + ".pdf"))
                 } catch {
                     try String(describing: error).write(toFile: target + ".error.txt", atomically: true, encoding: .utf8)

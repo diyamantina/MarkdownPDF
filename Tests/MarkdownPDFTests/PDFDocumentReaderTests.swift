@@ -62,34 +62,34 @@ struct PDFDocumentReaderTests {
 
     @Test("A PDF written by hand reads back as what was typed into it")
     func handWrittenFile() throws {
-        let document = try PDFDocumentReader(data: Self.handWritten())
+        let document = try MarkdownPDF.Inspect.Reader(data: Self.handWritten())
 
         #expect(document.pageCount == 2)
-        #expect(document.pages.map(\.size) == [PDFOptions.PageSize(width: 200, height: 300), PDFOptions.PageSize(width: 100, height: 150)])
+        #expect(document.pages.map(\.size) == [MarkdownPDF.Render.Options.PageSize(width: 200, height: 300), MarkdownPDF.Render.Options.PageSize(width: 100, height: 150)])
         #expect(document.pages[0].lines == ["Hello (world) AB", "caf\u{E9}"])
         #expect(document.pages[1].lines == ["Second"])
         #expect(document.text == "Hello (world) AB\ncaf\u{E9}\u{0C}Second")
         // Helvetica declares no widths in the file; the advance is the standard table's:
         // "Hello (world) " is 722+556+222+222+556+278+333+722+556+333+222+556+333+278 = 5889
         // thousandths of 12 pt in the Adobe metrics.
-        #expect(document.pages[0].runs.first == PDFDocumentReader.TextRun(x: 20, y: 250, width: 5889 * 12 / 1000, fontSize: 12, fontName: "Helvetica", text: "Hello (world) "))
-        #expect(document.links == [PDFDocumentReader.Link(x: 20, y: 245, width: 60, height: 17, target: .uri("https://example.com/a"))])
+        #expect(document.pages[0].runs.first == MarkdownPDF.Inspect.Reader.TextRun(x: 20, y: 250, width: 5889 * 12 / 1000, fontSize: 12, fontName: "Helvetica", text: "Hello (world) "))
+        #expect(document.links == [MarkdownPDF.Inspect.Reader.Link(x: 20, y: 245, width: 60, height: 17, target: .uri("https://example.com/a"))])
         #expect(document.title == "Report")
         #expect(document.author == "Bori\u{107}")
         #expect(document.outline == [
-            PDFDocumentReader.OutlineItem(title: "Top", level: 1, destination: "top", pageIndex: nil),
-            PDFDocumentReader.OutlineItem(title: "\u{10C}as", level: 2, destination: "inner", pageIndex: nil),
+            MarkdownPDF.Inspect.Reader.OutlineItem(title: "Top", level: 1, destination: "top", pageIndex: nil),
+            MarkdownPDF.Inspect.Reader.OutlineItem(title: "\u{10C}as", level: 2, destination: "inner", pageIndex: nil),
         ])
     }
 
     @Test("What is not a PDF this reader reads is refused, never read wrongly")
     func refusals() {
-        func error(_ data: Data) -> PDFDocumentReader.ReadError? {
+        func error(_ data: Data) -> MarkdownPDF.Inspect.Reader.ReadError? {
             do {
-                _ = try PDFDocumentReader(data: data)
+                _ = try MarkdownPDF.Inspect.Reader(data: data)
                 return nil
             } catch {
-                return error as? PDFDocumentReader.ReadError
+                return error as? MarkdownPDF.Inspect.Reader.ReadError
             }
         }
         let good = String(decoding: Self.handWritten(), as: UTF8.self)
@@ -119,13 +119,13 @@ struct PDFDocumentReaderTests {
 
         See [the start](#report).
         """
-        var options = PDFOptions(title: "The Title", author: "A. Writer")
+        var options = MarkdownPDF.Render.Options(title: "The Title", author: "A. Writer")
         options.pageSize = .a5
         options.streamCompression = compressed ? .enabled : .disabled
-        let document = try PDFDocumentReader(data: MarkdownPDFRenderer(options: options).render(markdown: markdown))
+        let document = try MarkdownPDF.Inspect.Reader(data: MarkdownPDF.Render.Engine(options: options).render(markdown: markdown))
 
         #expect(document.pageCount == 1)
-        #expect(document.pages[0].size == PDFOptions.PageSize.a5)
+        #expect(document.pages[0].size == MarkdownPDF.Render.Options.PageSize.a5)
         #expect(document.title == "The Title")
         #expect(document.author == "A. Writer")
         #expect(document.outline.map(\.title) == ["Report", "Second part"])
@@ -155,8 +155,8 @@ struct PDFDocumentReaderTests {
     func longDocumentRoundTrip() throws {
         let words = (1 ... 3000).map { "w\($0)" }
         let markdown = stride(from: 0, to: words.count, by: 100).map { words[$0 ..< $0 + 100].joined(separator: " ") }.joined(separator: "\n\n")
-        let pdf = try MarkdownPDFRenderer().render(markdown: markdown)
-        let document = try PDFDocumentReader(data: pdf)
+        let pdf = try MarkdownPDF.Render.Engine().render(markdown: markdown)
+        let document = try MarkdownPDF.Inspect.Reader(data: pdf)
 
         #expect(document.pageCount == PDFInspector(pdf).pageCount)
         #expect(document.pageCount > 1)
@@ -166,11 +166,11 @@ struct PDFDocumentReaderTests {
 
     @Test("Text in an embedded font is read through its ToUnicode map, plain or compressed", arguments: [false, true])
     func embeddedFontText(compressed: Bool) throws {
-        try #require(PDFOptions.EmbeddedFonts.dejaVu != .disabled)
-        var options = PDFOptions(embeddedFonts: .dejaVu)
+        try #require(MarkdownPDF.Render.Options.EmbeddedFonts.dejaVu != .disabled)
+        var options = MarkdownPDF.Render.Options(embeddedFonts: .dejaVu)
         options.streamCompression = compressed ? .enabled : .disabled
         let text = "Greek \u{3B1}\u{3B2}\u{3B3}, Cyrillic \u{41F}\u{440}\u{438}\u{432}\u{435}\u{442}, ligatures office affine."
-        let document = try PDFDocumentReader(data: MarkdownPDFRenderer(options: options).render(markdown: text))
+        let document = try MarkdownPDF.Inspect.Reader(data: MarkdownPDF.Render.Engine(options: options).render(markdown: text))
 
         #expect(document.pages[0].lines == [text])
         #expect(document.pages[0].runs.allSatisfy { $0.fontName.hasSuffix("DejaVuSans") })
@@ -181,24 +181,24 @@ struct PDFDocumentReaderTests {
     @Test("The fonts and the tagged flag are the ones the options asked for")
     func fontsAndTagging() throws {
         let markdown = "Plain, **bold** and `code`."
-        let plain = try PDFDocumentReader(data: MarkdownPDFRenderer().render(markdown: markdown))
+        let plain = try MarkdownPDF.Inspect.Reader(data: MarkdownPDF.Render.Engine().render(markdown: markdown))
         #expect(plain.fonts == [
-            PDFDocumentReader.Font(name: "Courier", isEmbedded: false),
-            PDFDocumentReader.Font(name: "Helvetica", isEmbedded: false),
-            PDFDocumentReader.Font(name: "Helvetica-Bold", isEmbedded: false),
+            MarkdownPDF.Inspect.Reader.Font(name: "Courier", isEmbedded: false),
+            MarkdownPDF.Inspect.Reader.Font(name: "Helvetica", isEmbedded: false),
+            MarkdownPDF.Inspect.Reader.Font(name: "Helvetica-Bold", isEmbedded: false),
         ])
         #expect(!plain.isTagged)
 
-        let tagged = try PDFDocumentReader(data: MarkdownPDFRenderer(options: PDFOptions(taggedPDF: .enabled)).render(markdown: markdown))
+        let tagged = try MarkdownPDF.Inspect.Reader(data: MarkdownPDF.Render.Engine(options: MarkdownPDF.Render.Options(taggedPDF: .enabled)).render(markdown: markdown))
         #expect(tagged.isTagged)
         #expect(tagged.pages[0].lines == ["Plain, bold and code."])
     }
 
     @Test("A run's width is the advance the layout measured, in a base font and in an embedded one", arguments: [false, true])
     func runWidths(embedded: Bool) throws {
-        try #require(PDFOptions.EmbeddedFonts.dejaVu != .disabled)
-        let options = PDFOptions(embeddedFonts: embedded ? .dejaVu : .disabled)
-        let document = try PDFDocumentReader(data: MarkdownPDFRenderer(options: options).render(markdown: "alpha beta gamma delta"))
+        try #require(MarkdownPDF.Render.Options.EmbeddedFonts.dejaVu != .disabled)
+        let options = MarkdownPDF.Render.Options(embeddedFonts: embedded ? .dejaVu : .disabled)
+        let document = try MarkdownPDF.Inspect.Reader(data: MarkdownPDF.Render.Engine(options: options).render(markdown: "alpha beta gamma delta"))
         let runs = document.pages[0].runs
         try #require(runs.map(\.text) == ["alpha ", "beta ", "gamma ", "delta"])
 
@@ -215,7 +215,7 @@ struct PDFDocumentReaderTests {
 
     @Test("Cells of a table row read as separate words")
     func tableCellsAreSeparated() throws {
-        let document = try PDFDocumentReader(data: MarkdownPDFRenderer().render(markdown: "| City | County |\n|---|---|\n| Split | Dalmatia |\n"))
+        let document = try MarkdownPDF.Inspect.Reader(data: MarkdownPDF.Render.Engine().render(markdown: "| City | County |\n|---|---|\n| Split | Dalmatia |\n"))
         #expect(document.pages[0].lines == ["City County", "Split Dalmatia"])
     }
 
@@ -223,10 +223,10 @@ struct PDFDocumentReaderTests {
     func agreesWithTheInspector(fixture: String) throws {
         let url = URL(fileURLWithPath: #filePath).deletingLastPathComponent().appendingPathComponent("Fixtures/\(fixture).md")
         let markdown = try String(contentsOf: url, encoding: .utf8)
-        let options = PDFOptions(title: "Fixture")
-        let pdf = try MarkdownPDFRenderer(options: options).render(markdown: markdown, assetsBaseURL: url.deletingLastPathComponent())
+        let options = MarkdownPDF.Render.Options(title: "Fixture")
+        let pdf = try MarkdownPDF.Render.Engine(options: options).render(markdown: markdown, assetsBaseURL: url.deletingLastPathComponent())
         let inspector = PDFInspector(pdf)
-        let document = try PDFDocumentReader(data: pdf)
+        let document = try MarkdownPDF.Inspect.Reader(data: pdf)
 
         #expect(document.pageCount == inspector.pageCount)
         #expect(document.links.count == inspector.linkAnnotationCount)

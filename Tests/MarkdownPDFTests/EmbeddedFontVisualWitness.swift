@@ -25,7 +25,7 @@ func assertEmbeddedFontVisualWitness(
 
     // 1. Structural validity.
     try PDFValidation.requireSoundStructure(data, name: name, sourceLocation: sourceLocation)
-    let document = try PDFDocumentReader(data: data)
+    let document = try MarkdownPDF.Inspect.Reader(data: data)
     try #require(document.pageCount >= 1, "\(name): rendered no pages", sourceLocation: sourceLocation)
     #expect(document.pageCount == PDFInspector(data).pageCount, "\(name): the reader and the inspector count different pages", sourceLocation: sourceLocation)
 

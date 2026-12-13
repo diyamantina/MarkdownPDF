@@ -69,11 +69,11 @@ struct HebrewShaperTests {
     @Test("A pointed Hebrew run renders with the niqqud recoverable via ToUnicode", SystemFont.arial.installed)
     func rendersWithToUnicode() throws {
         let arial = try Self.arial()
-        let options = PDFOptions(embeddedFonts: .allRoles(
-            PDFOptions.EmbeddedFontSource(data: arial.data, baseName: "Arial"),
+        let options = MarkdownPDF.Render.Options(embeddedFonts: .allRoles(
+            MarkdownPDF.Render.Options.EmbeddedFontSource(data: arial.data, baseName: "Arial"),
         ))
         let word = "\u{05E9}\u{05B8}\u{05C1}\u{05DC}\u{05D5}\u{05B9}\u{05DD}" // שָׁלוֹם
-        let pdf = try MarkdownPDFRenderer(options: options).render(markdown: word)
+        let pdf = try MarkdownPDF.Render.Engine(options: options).render(markdown: word)
         let inspector = PDFInspector(pdf)
         #expect(inspector.text.contains("/ToUnicode"))
         for scalar in word.unicodeScalars {
@@ -84,13 +84,13 @@ struct HebrewShaperTests {
     @Test("A composed cluster carries an /ActualText override so extraction is base-first", SystemFont.arial.installed)
     func composedClusterWrapsActualText() throws {
         let arial = try Self.arial()
-        let options = PDFOptions(embeddedFonts: .allRoles(
-            PDFOptions.EmbeddedFontSource(data: arial.data, baseName: "Arial"),
+        let options = MarkdownPDF.Render.Options(embeddedFonts: .allRoles(
+            MarkdownPDF.Render.Options.EmbeddedFontSource(data: arial.data, baseName: "Arial"),
         ))
         // A composed base+mark cluster (bet + dagesh) drawn RTL in visual order would
         // extract mark-before-base; the run is wrapped in an /ActualText span so a text
         // extractor recovers the letter before its point.
-        let composed = try MarkdownPDFRenderer(options: options).render(markdown: "\u{05D1}\u{05BC}") // בּ
+        let composed = try MarkdownPDF.Render.Engine(options: options).render(markdown: "\u{05D1}\u{05BC}") // בּ
         let composedText = PDFInspector(composed).text
         #expect(composedText.contains("/ActualText"))
         // The override must carry the scalars in visual (reversed) order: FEFF BOM then
@@ -101,7 +101,7 @@ struct HebrewShaperTests {
         #expect(composedText.uppercased().contains("FEFF05BC05D1"), "ActualText must be visual-order UTF-16BE (dagesh, bet)")
         #expect(!composedText.uppercased().contains("FEFF05D105BC"), "ActualText must not be logical order (bet, dagesh)")
         // Plain Hebrew (no composition) needs no override.
-        let plain = try MarkdownPDFRenderer(options: options).render(markdown: "\u{05E9}\u{05DC}\u{05D5}\u{05DD}") // שלום
+        let plain = try MarkdownPDF.Render.Engine(options: options).render(markdown: "\u{05E9}\u{05DC}\u{05D5}\u{05DD}") // שלום
         #expect(!PDFInspector(plain).text.contains("/ActualText"))
     }
 

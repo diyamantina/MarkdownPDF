@@ -10,10 +10,10 @@ struct ClosingPunctuationTests {
     private static let marks = [".", ",", ";", ":", "!", "?", ")", "]", "}"]
 
     private func words(_ markdown: String, rightMargin: Double) throws -> [String] {
-        var options = PDFOptions(embeddedFonts: .dejaVu)
-        options.margins = PDFOptions.Margins(top: 54, right: rightMargin, bottom: 54, left: 54)
-        let data = try MarkdownPDFRenderer(options: options).render(markdown: markdown)
-        return try PDFDocumentReader(data: data).pages.flatMap(\.words).map(\.text)
+        var options = MarkdownPDF.Render.Options(embeddedFonts: .dejaVu)
+        options.margins = MarkdownPDF.Render.Options.Margins(top: 54, right: rightMargin, bottom: 54, left: 54)
+        let data = try MarkdownPDF.Render.Engine(options: options).render(markdown: markdown)
+        return try MarkdownPDF.Inspect.Reader(data: data).pages.flatMap(\.words).map(\.text)
     }
 
     @Test("the table cell holding a long word and its full stop never leaves the full stop alone, at any width", arguments: marks)

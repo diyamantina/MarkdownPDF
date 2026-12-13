@@ -5,19 +5,6 @@ public extension MarkdownPDF.Render.Report {
     /// left out or flagged: a `classDef` property the engine does not draw, a colour it cannot read, a class or a node that a `class` line names and that
     /// does not exist, a text colour with too little contrast on its fill. The colours of the author are never changed.
     struct DiagramNote: Equatable, Sendable {
-        public enum Kind: Equatable, Sendable {
-            /// A `classDef` property the engine does not draw (`font-weight`, `stroke-dasharray`, ...): `name` is the property.
-            case unknownProperty
-            /// A `classDef` value that is not a colour (`fill`, `stroke`, `color`) or a width (`stroke-width`): `name` is the property.
-            case invalidValue
-            /// A `class` line names a class no `classDef` defines: `name` is the class.
-            case undefinedClass
-            /// A `class` line names a node the diagram does not have: `name` is the node.
-            case undefinedNode
-            /// The text colour of a node on its fill is below the contrast ratio of 4.5: `name` is the node, `detail` the ratio.
-            case lowContrast
-        }
-
         public var kind: Kind
         public var name: String
         /// The position of the diagram among the Mermaid diagrams of the document, from 1.

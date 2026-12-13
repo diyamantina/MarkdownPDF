@@ -63,10 +63,10 @@ struct ArabicMarkPositioningTests {
     @Test("A vocalized run renders through the positioned path with recoverable text")
     func vocalizedRunUsesPositionedPath() throws {
         let font = try Self.notoFont()
-        let options = PDFOptions(embeddedFonts: .allRoles(
-            PDFOptions.EmbeddedFontSource(data: font.data, baseName: "Noto"),
+        let options = MarkdownPDF.Render.Options(embeddedFonts: .allRoles(
+            MarkdownPDF.Render.Options.EmbeddedFontSource(data: font.data, baseName: "Noto"),
         ))
-        let pdf = try MarkdownPDFRenderer(options: options).render(markdown: "\u{0643}\u{064E}\u{062A}\u{064E}\u{0628}\u{064E}") // كَتَبَ
+        let pdf = try MarkdownPDF.Render.Engine(options: options).render(markdown: "\u{0643}\u{064E}\u{062A}\u{064E}\u{0628}\u{064E}") // كَتَبَ
         let inspector = PDFInspector(pdf)
         // The positioned path shows each glyph in its own operator (one `Tj` per glyph,
         // each preceded by a `Td` move), so a vocalized run has several `Tj`, unlike the
@@ -83,10 +83,10 @@ struct ArabicMarkPositioningTests {
     @Test("An unvocalized run keeps the single-show baseline path")
     func unvocalizedRunKeepsSingleShow() throws {
         let font = try Self.notoFont()
-        let options = PDFOptions(embeddedFonts: .allRoles(
-            PDFOptions.EmbeddedFontSource(data: font.data, baseName: "Noto"),
+        let options = MarkdownPDF.Render.Options(embeddedFonts: .allRoles(
+            MarkdownPDF.Render.Options.EmbeddedFontSource(data: font.data, baseName: "Noto"),
         ))
-        let pdf = try MarkdownPDFRenderer(options: options).render(markdown: "\u{0645}\u{0631}\u{062D}\u{0628}\u{0627}") // مرحبا, no marks
+        let pdf = try MarkdownPDF.Render.Engine(options: options).render(markdown: "\u{0645}\u{0631}\u{062D}\u{0628}\u{0627}") // مرحبا, no marks
         // No mark offsets, so the run is emitted in one showCIDText: exactly one Tj in
         // the page content, the byte-identical pre-positioning path.
         let inspector = PDFInspector(pdf)

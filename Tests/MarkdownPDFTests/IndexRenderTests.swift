@@ -16,8 +16,8 @@ struct IndexRenderTests {
         "{{index: delta > sub item}} Page six text.",
     ].joined(separator: "\n\n<!-- pagebreak -->\n\n")
 
-    private func render(_ markdown: String, _ options: PDFOptions) throws -> Data {
-        try MarkdownPDFRenderer(options: options).render(markdown: markdown)
+    private func render(_ markdown: String, _ options: MarkdownPDF.Render.Options) throws -> Data {
+        try MarkdownPDF.Render.Engine(options: options).render(markdown: markdown)
     }
 
     /// The rows of a page: fragments sharing a baseline, joined left to right.
@@ -38,7 +38,7 @@ struct IndexRenderTests {
 
     @Test("Markers and term-list matches land on the right pages, sorted and grouped")
     func entriesPagesAndLayout() throws {
-        let options = PDFOptions(index: PDFOptions.Index(isEnabled: true, terms: ["alpha", "beta"]))
+        let options = MarkdownPDF.Render.Options(index: MarkdownPDF.Render.Options.Index(isEnabled: true, terms: ["alpha", "beta"]))
         let pdf = try render(Self.sixPages, options)
         let geometry = ContentStreamGeometry(pdf: pdf)
         try #require(geometry.pages.count == 7)
@@ -68,7 +68,7 @@ struct IndexRenderTests {
 
     @Test("Page references are internal links to the page and the document stays well formed")
     func linksTargetPages() throws {
-        let options = PDFOptions(index: PDFOptions.Index(isEnabled: true, terms: ["alpha", "beta"]))
+        let options = MarkdownPDF.Render.Options(index: MarkdownPDF.Render.Options.Index(isEnabled: true, terms: ["alpha", "beta"]))
         let pdf = try render(Self.sixPages, options)
         let inspector = PDFInspector(pdf)
 
@@ -85,9 +85,9 @@ struct IndexRenderTests {
 
     @Test("The index heading is in the outline and in the table of contents with its page number")
     func headingInOutlineAndContents() throws {
-        let options = PDFOptions(
+        let options = MarkdownPDF.Render.Options(
             tableOfContents: .enabled,
-            index: PDFOptions.Index(isEnabled: true, title: "Back Index", terms: ["alpha"]),
+            index: MarkdownPDF.Render.Options.Index(isEnabled: true, title: "Back Index", terms: ["alpha"]),
         )
         let pdf = try render(Self.sixPages, options)
         let geometry = ContentStreamGeometry(pdf: pdf)
@@ -102,9 +102,9 @@ struct IndexRenderTests {
 
     @Test("Custom page numbers drive the index references")
     func customLabels() throws {
-        let options = PDFOptions(
-            pageNumbers: PDFOptions.PageNumbers(isEnabled: true, format: .romanLowercase, firstPageNumber: 2),
-            index: PDFOptions.Index(isEnabled: true, terms: ["alpha", "beta"]),
+        let options = MarkdownPDF.Render.Options(
+            pageNumbers: MarkdownPDF.Render.Options.PageNumbers(isEnabled: true, format: .romanLowercase, firstPageNumber: 2),
+            index: MarkdownPDF.Render.Options.Index(isEnabled: true, terms: ["alpha", "beta"]),
         )
         let geometry = try ContentStreamGeometry(pdf: render(Self.sixPages, options))
         let texts = rows(of: geometry.pages[6]).map(\.text)
@@ -116,7 +116,7 @@ struct IndexRenderTests {
 
     @Test("With nothing found there is no index page and no heading")
     func nothingFound() throws {
-        let enabled = PDFOptions(index: PDFOptions.Index(isEnabled: true, terms: ["absent"]))
+        let enabled = MarkdownPDF.Render.Options(index: MarkdownPDF.Render.Options.Index(isEnabled: true, terms: ["absent"]))
         let pdf = try render("# Title\n\nSome text.", enabled)
         #expect(ContentStreamGeometry(pdf: pdf).pages.count == 1)
         #expect(!PDFInspector(pdf).text.contains("/Title (Index)"))
@@ -124,7 +124,7 @@ struct IndexRenderTests {
 
     @Test("A disabled index leaves marker text alone and draws nothing extra")
     func disabledLeavesMarkersLiteral() throws {
-        let pdf = try render("Text {{index: layer}} end.", PDFOptions())
+        let pdf = try render("Text {{index: layer}} end.", MarkdownPDF.Render.Options())
         let text = try #require(pageTexts(pdf, name: "index-disabled").first)
         #expect(text.contains("{{index: layer}}"))
     }
@@ -142,7 +142,7 @@ struct IndexRenderTests {
         zeta in a block
         ```
         """
-        let options = PDFOptions(mathTypesetting: .enabled, index: PDFOptions.Index(isEnabled: true, terms: ["zeta"]))
+        let options = MarkdownPDF.Render.Options(mathTypesetting: .enabled, index: MarkdownPDF.Render.Options.Index(isEnabled: true, terms: ["zeta"]))
         let geometry = try ContentStreamGeometry(pdf: render(markdown, options))
         // One page of body, and an index page listing zeta once, on page 1: the
         // single page-1 hit is the plain paragraph.
@@ -159,7 +159,7 @@ struct IndexRenderTests {
             "| a | b |\n|---|---|\n| zeta | x |",
             "no hit here",
         ].joined(separator: "\n\n<!-- pagebreak -->\n\n")
-        let options = PDFOptions(index: PDFOptions.Index(isEnabled: true, terms: ["zeta"]))
+        let options = MarkdownPDF.Render.Options(index: MarkdownPDF.Render.Options.Index(isEnabled: true, terms: ["zeta"]))
         let geometry = try ContentStreamGeometry(pdf: render(pages, options))
         let texts = rows(of: geometry.pages[geometry.pages.count - 1]).map(\.text)
         #expect(texts == ["Index", "Z", "zeta, 1-4"])
@@ -167,7 +167,7 @@ struct IndexRenderTests {
 
     @Test("A marker whose term is empty renders nothing and records nothing")
     func emptyMarker() throws {
-        let options = PDFOptions(index: PDFOptions.Index(isEnabled: true))
+        let options = MarkdownPDF.Render.Options(index: MarkdownPDF.Render.Options.Index(isEnabled: true))
         let pdf = try render("Text {{index:}} and {{index:   }} end.", options)
         let geometry = ContentStreamGeometry(pdf: pdf)
         #expect(geometry.pages.count == 1)
@@ -182,7 +182,7 @@ struct IndexRenderTests {
     func longEntryWraps() throws {
         let pages = (1 ... 150).map { $0.isMultiple(of: 2) ? "Even page \($0)." : "Odd page \($0). {{index: wide entry}}" }
             .joined(separator: "\n\n<!-- pagebreak -->\n\n")
-        let options = PDFOptions(index: PDFOptions.Index(isEnabled: true))
+        let options = MarkdownPDF.Render.Options(index: MarkdownPDF.Render.Options.Index(isEnabled: true))
         let geometry = try ContentStreamGeometry(pdf: render(pages, options))
         let rows = rows(of: geometry.pages[geometry.pages.count - 1])
         let entry = try #require(rows.firstIndex { $0.text.hasPrefix("wide entry,") })
@@ -204,7 +204,7 @@ struct IndexRenderTests {
     @Test("A markers-only paragraph before a page break attaches to the next line drawn")
     func markersOnlyParagraphAttachesForward() throws {
         let filler = (1 ... 70).map { "Filler line \($0)." }.joined(separator: "\n\n")
-        let options = PDFOptions(index: PDFOptions.Index(isEnabled: true))
+        let options = MarkdownPDF.Render.Options(index: MarkdownPDF.Render.Options.Index(isEnabled: true))
         let pdf = try render("\(filler)\n\n{{index: marked}}\n\nAfter the marker.", options)
         let geometry = ContentStreamGeometry(pdf: pdf)
         let pageOfAfter = try #require(geometry.pages.firstIndex { page in page.texts.contains { $0.string.hasPrefix("After") } })
@@ -226,10 +226,10 @@ struct IndexRenderTests {
             sections.append(body)
         }
         let markdown = "# Big Book\n\n" + sections.joined(separator: "\n\n")
-        let options = PDFOptions(
+        let options = MarkdownPDF.Render.Options(
             tableOfContents: .enabled,
-            pageNumbers: PDFOptions.PageNumbers(isEnabled: true, firstPageNumber: 3),
-            index: PDFOptions.Index(isEnabled: true, terms: ["zeta"]),
+            pageNumbers: MarkdownPDF.Render.Options.PageNumbers(isEnabled: true, firstPageNumber: 3),
+            index: MarkdownPDF.Render.Options.Index(isEnabled: true, terms: ["zeta"]),
         )
         let pdf = try render(markdown, options)
         let pages = try pageTexts(pdf, name: "index-converges")

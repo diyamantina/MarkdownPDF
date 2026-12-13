@@ -18,9 +18,9 @@ struct MermaidBackEdgeRenderTests {
     ```
     """
 
-    private func render(_ markdown: String) throws -> (words: [PDFDocumentReader.Word], content: String) {
-        let data = try MarkdownPDFRenderer().render(markdown: markdown)
-        return try (PDFDocumentReader(data: data).pages.flatMap(\.words), PDFInspector(data).text)
+    private func render(_ markdown: String) throws -> (words: [MarkdownPDF.Inspect.Reader.Word], content: String) {
+        let data = try MarkdownPDF.Render.Engine().render(markdown: markdown)
+        return try (MarkdownPDF.Inspect.Reader(data: data).pages.flatMap(\.words), PDFInspector(data).text)
     }
 
     /// The number of curve segments (the `c` operator) the page draws.

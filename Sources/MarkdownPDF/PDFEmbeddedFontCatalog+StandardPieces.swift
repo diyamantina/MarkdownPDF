@@ -13,7 +13,7 @@ extension PDFEmbeddedFontCatalog {
     /// Width and drawing both go through this, so they cannot disagree. With no embedded proportional face the run is not split (a document that embeds
     /// nothing is drawn exactly as before, and the colour emoji face is not used for it).
     @inline(never)
-    func standardPieces(of run: PDFTextRun, fontSet: PDFOptions.FontSet) throws -> [Piece]? {
+    func standardPieces(of run: PDFTextRun, fontSet: MarkdownPDF.Render.Options.FontSet) throws -> [Piece]? {
         guard entry(for: run.font) == nil, run.inlineMathBox == nil, let sans = entry(for: .helvetica) else { return nil }
         let hasEmoji = colorEmoji != nil && EmojiSegmenter.containsColorEmoji(run.text)
         let needsFace = run.text.unicodeScalars.contains { Self.drawsFromFace($0, sans: sans) }
@@ -85,7 +85,7 @@ extension PDFEmbeddedFontCatalog {
     /// nesting, and a local of the size of a run in its frame is enough to overflow the stack of a test thread at a hundred levels of list (MEASURED:
     /// `deepListIndentIsClamped` crashed with signal 10 when the call was written `try x(run) ?? run.width(...)`).
     @inline(never)
-    func widthWithoutEmbeddedFace(of run: PDFTextRun, fontSet: PDFOptions.FontSet) throws -> Double {
+    func widthWithoutEmbeddedFace(of run: PDFTextRun, fontSet: MarkdownPDF.Render.Options.FontSet) throws -> Double {
         guard mayBeSplitWithoutEmbeddedFace(run) else { return run.width(fontSet: fontSet) }
         return try splitWidth(of: run, fontSet: fontSet)
     }
@@ -99,7 +99,7 @@ extension PDFEmbeddedFontCatalog {
     }
 
     @inline(never)
-    private func splitWidth(of run: PDFTextRun, fontSet: PDFOptions.FontSet) throws -> Double {
+    private func splitWidth(of run: PDFTextRun, fontSet: MarkdownPDF.Render.Options.FontSet) throws -> Double {
         if let pieces = try standardPieces(of: run, fontSet: fontSet) {
             return pieces.reduce(0) { $0 + $1.advance }
         }

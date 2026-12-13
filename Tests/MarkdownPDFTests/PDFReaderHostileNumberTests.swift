@@ -63,23 +63,23 @@ struct PDFReaderHostileNumberTests {
 
     @Test("The unchanged file reads")
     func control() throws {
-        let document = try PDFDocumentReader(data: Self.file(Parts()))
+        let document = try MarkdownPDF.Inspect.Reader(data: Self.file(Parts()))
         #expect(document.pages.first?.lines == ["A"])
-        #expect(PDFDocumentReader.structureIssues(in: Self.file(Parts())).isEmpty)
+        #expect(MarkdownPDF.Inspect.Reader.structureIssues(in: Self.file(Parts())).isEmpty)
     }
 
     @Test("A hostile number is refused as a fault of the file", arguments: 0 ..< 12)
     func refused(index: Int) {
         let (name, parts) = Self.hostile[index]
         let data = Self.file(parts)
-        let error = #expect(throws: PDFDocumentReader.ReadError.self, "\(name)") {
-            _ = try PDFDocumentReader(data: data)
+        let error = #expect(throws: MarkdownPDF.Inspect.Reader.ReadError.self, "\(name)") {
+            _ = try MarkdownPDF.Inspect.Reader(data: data)
         }
         guard case .malformed = error else {
             Issue.record("\(name): \(String(describing: error))")
             return
         }
-        #expect(!PDFDocumentReader.structureIssues(in: data).isEmpty, "\(name)")
+        #expect(!MarkdownPDF.Inspect.Reader.structureIssues(in: data).isEmpty, "\(name)")
     }
 
     @Test("Every case is run")
@@ -92,8 +92,8 @@ struct PDFReaderHostileNumberTests {
         let font = "/Encoding /Identity-H /DescendantFonts [<< /W \(table) >>]"
         let text = String(decoding: Self.file(Parts(font: font)), as: UTF8.self)
         let data = Data(text.replacingOccurrences(of: "/Subtype /Type1 ", with: "/Subtype /Type0 ").utf8)
-        let error = #expect(throws: PDFDocumentReader.ReadError.self) {
-            _ = try PDFDocumentReader(data: data)
+        let error = #expect(throws: MarkdownPDF.Inspect.Reader.ReadError.self) {
+            _ = try MarkdownPDF.Inspect.Reader(data: data)
         }
         guard case .malformed = error else {
             Issue.record("\(table): \(String(describing: error))")
@@ -103,9 +103,9 @@ struct PDFReaderHostileNumberTests {
 
     @Test("Numbers only the structure check reads are reported, not converted")
     func structureOnly() {
-        let size = PDFDocumentReader.structureIssues(in: Self.file(Parts(size: "1e30")))
+        let size = MarkdownPDF.Inspect.Reader.structureIssues(in: Self.file(Parts(size: "1e30")))
         #expect(size.contains { $0.message.contains("/Size is out of range") })
-        let count = PDFDocumentReader.structureIssues(in: Self.file(Parts(pageCount: "1e30")))
+        let count = MarkdownPDF.Inspect.Reader.structureIssues(in: Self.file(Parts(pageCount: "1e30")))
         #expect(count.contains { $0.message.contains("/Count is out of range") })
     }
 

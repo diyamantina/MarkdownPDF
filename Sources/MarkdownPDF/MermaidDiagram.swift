@@ -123,14 +123,14 @@ struct MermaidDiagram: Equatable {
 
         /// The properties of a `classDef` that the engine draws, as the author gave them (colours are drawn as given; the widths are in CSS pixels).
         struct Style: Equatable {
-            var fill: PDFColor?
-            var stroke: PDFColor?
+            var fill: MarkdownPDF.Style.Color?
+            var stroke: MarkdownPDF.Style.Color?
             var strokeWidth: Double?
-            var textColor: PDFColor?
+            var textColor: MarkdownPDF.Style.Color?
 
             /// What a node with no class (or no such property) is drawn with.
-            static let defaultFill = PDFColor(red: 0.90, green: 0.94, blue: 0.98)
-            static let defaultStroke = PDFColor(red: 0.18, green: 0.31, blue: 0.48)
+            static let defaultFill = MarkdownPDF.Style.Color(red: 0.90, green: 0.94, blue: 0.98)
+            static let defaultStroke = MarkdownPDF.Style.Color(red: 0.18, green: 0.31, blue: 0.48)
             /// One CSS pixel in points.
             static let pointsPerPixel = 0.75
         }
@@ -516,7 +516,7 @@ struct MermaidDiagram: Equatable {
         }
 
         /// `#rgb` or `#rrggbb`.
-        private static func color(from value: String) -> PDFColor? {
+        private static func color(from value: String) -> MarkdownPDF.Style.Color? {
             guard value.hasPrefix("#") else { return nil }
             let digits = Array(value.dropFirst())
             guard digits.count == 3 || digits.count == 6, digits.allSatisfy(\.isHexDigit) else { return nil }
@@ -524,7 +524,7 @@ struct MermaidDiagram: Equatable {
             func channel(_ offset: Int) -> Double {
                 Double(Int(String(full[offset ..< offset + 2]), radix: 16) ?? 0) / 255
             }
-            return PDFColor(red: channel(0), green: channel(2), blue: channel(4))
+            return MarkdownPDF.Style.Color(red: channel(0), green: channel(2), blue: channel(4))
         }
 
         /// Puts the classes of the `class` lines on the nodes, in the order of the lines (a later class wins a property an earlier one set), and notes
@@ -563,8 +563,8 @@ struct MermaidDiagram: Equatable {
         static let minimumContrast = 4.5
 
         /// The WCAG 2 contrast ratio of two colours, from 1 to 21.
-        static func contrastRatio(_ first: PDFColor, _ second: PDFColor) -> Double {
-            func luminance(_ color: PDFColor) -> Double {
+        static func contrastRatio(_ first: MarkdownPDF.Style.Color, _ second: MarkdownPDF.Style.Color) -> Double {
+            func luminance(_ color: MarkdownPDF.Style.Color) -> Double {
                 func linear(_ value: Double) -> Double {
                     value <= 0.03928 ? value / 12.92 : pow((value + 0.055) / 1.055, 2.4)
                 }

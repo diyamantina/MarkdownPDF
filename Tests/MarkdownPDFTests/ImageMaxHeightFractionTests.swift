@@ -14,9 +14,9 @@ struct ImageMaxHeightFractionTests {
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
         try tallJPEG().write(to: directory.appendingPathComponent("tall.jpg"))
 
-        var options = PDFOptions(
-            pageSize: PDFOptions.PageSize(width: 960, height: Self.pageHeight),
-            margins: PDFOptions.Margins(
+        var options = MarkdownPDF.Render.Options(
+            pageSize: MarkdownPDF.Render.Options.PageSize(width: 960, height: Self.pageHeight),
+            margins: MarkdownPDF.Render.Options.Margins(
                 top: Self.margin,
                 right: Self.margin,
                 bottom: Self.margin,
@@ -27,7 +27,7 @@ struct ImageMaxHeightFractionTests {
             options.imageMaxHeightFraction = fraction
         }
 
-        let data = try MarkdownPDFRenderer(options: options).render(
+        let data = try MarkdownPDF.Render.Engine(options: options).render(
             markdown: "![tall](tall.jpg)",
             assetsBaseURL: directory,
         )

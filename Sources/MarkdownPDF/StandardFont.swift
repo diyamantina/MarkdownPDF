@@ -9,7 +9,7 @@ enum StandardFont: String, CaseIterable {
     /// caller's); with none, a formula is drawn with the other faces, as before.
     case math = "F5"
 
-    func baseName(in fontSet: PDFOptions.FontSet) -> String {
+    func baseName(in fontSet: MarkdownPDF.Render.Options.FontSet) -> String {
         switch self {
         case .math:
             fontSet.regular
@@ -24,7 +24,7 @@ enum StandardFont: String, CaseIterable {
         }
     }
 
-    func subtype(in fontSet: PDFOptions.FontSet) -> String {
+    func subtype(in fontSet: MarkdownPDF.Render.Options.FontSet) -> String {
         fontSet.subtype
     }
 
@@ -40,7 +40,7 @@ enum StandardFont: String, CaseIterable {
     func width(
         of text: String,
         size: Double,
-        fontSet: PDFOptions.FontSet,
+        fontSet: MarkdownPDF.Render.Options.FontSet,
     ) -> Double {
         let widths = widthTable(in: fontSet)
 
@@ -50,7 +50,7 @@ enum StandardFont: String, CaseIterable {
         return Double(units) * size / 1000
     }
 
-    func widthsForPDF(in fontSet: PDFOptions.FontSet) -> [Int] {
+    func widthsForPDF(in fontSet: MarkdownPDF.Render.Options.FontSet) -> [Int] {
         let widths = widthTable(in: fontSet)
         // Emit widths across the full WinAnsi byte range (32-255) from the AFM
         // metrics, so every WinAnsi glyph paints at its true advance.
@@ -59,7 +59,7 @@ enum StandardFont: String, CaseIterable {
         }
     }
 
-    private func widthTable(in fontSet: PDFOptions.FontSet) -> WidthTable {
+    private func widthTable(in fontSet: MarkdownPDF.Render.Options.FontSet) -> WidthTable {
         let baseName = baseName(in: fontSet)
         if self == .courier || baseName.hasPrefix("Courier") || baseName.hasPrefix("SFMono") {
             return FontWidths.courier

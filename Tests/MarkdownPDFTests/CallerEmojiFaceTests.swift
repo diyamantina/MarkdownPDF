@@ -8,9 +8,9 @@ import Testing
 @Suite("A caller's emoji face survives the bundled text faces")
 struct CallerEmojiFaceTests {
     /// The bundled colour face under a name of the test's own, so the PDF says which face drew the emoji.
-    private func callerFace() throws -> PDFOptions.EmbeddedFontSource {
+    private func callerFace() throws -> MarkdownPDF.Render.Options.EmbeddedFontSource {
         let bundled = try #require(BundledFonts.twemoji)
-        return PDFOptions.EmbeddedFontSource(data: bundled.data, baseName: "CallerEmojiFace")
+        return MarkdownPDF.Render.Options.EmbeddedFontSource(data: bundled.data, baseName: "CallerEmojiFace")
     }
 
     private func fontNames(_ data: Data) -> String {
@@ -19,8 +19,8 @@ struct CallerEmojiFaceTests {
 
     @Test("with no text faces, the emoji face of the caller draws the emoji, not the bundled one")
     func callerFaceDraws() throws {
-        let options = try PDFOptions(embeddedFonts: PDFOptions.EmbeddedFonts(emoji: callerFace()))
-        let data = try MarkdownPDFRenderer(options: options).render(markdown: "a \u{1F9E9} b\n")
+        let options = try MarkdownPDF.Render.Options(embeddedFonts: MarkdownPDF.Render.Options.EmbeddedFonts(emoji: callerFace()))
+        let data = try MarkdownPDF.Render.Engine(options: options).render(markdown: "a \u{1F9E9} b\n")
         let text = fontNames(data)
         // The base name of an embedded font is written behind a subset tag (`/ABCDEF+Name`); the font program's own name table also says Twemoji.
         #expect(text.contains("+CallerEmojiFace"), "the caller's emoji face is not in the PDF")
@@ -29,18 +29,18 @@ struct CallerEmojiFaceTests {
 
     @Test("with no emoji face given, the bundled colour face draws, as before")
     func bundledFaceByDefault() throws {
-        let data = try MarkdownPDFRenderer().render(markdown: "a \u{1F9E9} b\n")
+        let data = try MarkdownPDF.Render.Engine().render(markdown: "a \u{1F9E9} b\n")
         #expect(fontNames(data).contains("+Twemoji"), "the bundled colour face is not in the PDF")
     }
 
     @Test("the caller's math face and emoji face are both kept")
     func mathAndEmoji() throws {
         let math = try #require(BundledFonts.latinModernMath)
-        let options = try PDFOptions(
-            embeddedFonts: PDFOptions.EmbeddedFonts(math: PDFOptions.EmbeddedFontSource(data: math.data, baseName: "CallerMathFace"), emoji: callerFace()),
+        let options = try MarkdownPDF.Render.Options(
+            embeddedFonts: MarkdownPDF.Render.Options.EmbeddedFonts(math: MarkdownPDF.Render.Options.EmbeddedFontSource(data: math.data, baseName: "CallerMathFace"), emoji: callerFace()),
             mathTypesetting: .enabled,
         )
-        let data = try MarkdownPDFRenderer(options: options).render(markdown: "a \u{1F9E9} $\\int_0^1 x\\,dx$\n")
+        let data = try MarkdownPDF.Render.Engine(options: options).render(markdown: "a \u{1F9E9} $\\int_0^1 x\\,dx$\n")
         let text = fontNames(data)
         #expect(text.contains("CallerEmojiFace") && text.contains("CallerMathFace"), "a caller's face is missing")
     }

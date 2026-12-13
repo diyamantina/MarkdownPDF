@@ -45,13 +45,13 @@ struct CroatianDiacriticsTests {
         "Školovanje",
     ]
 
-    private static func read(_ documentStrings: PDFOptions.DocumentStrings, tagged: Bool = false, compressed: Bool = false) throws -> PDFDocumentReader {
-        var options = PDFOptions(title: title, author: name, documentStrings: documentStrings)
+    private static func read(_ documentStrings: MarkdownPDF.Render.Options.DocumentStrings, tagged: Bool = false, compressed: Bool = false) throws -> MarkdownPDF.Inspect.Reader {
+        var options = MarkdownPDF.Render.Options(title: title, author: name, documentStrings: documentStrings)
         options.taggedPDF = tagged ? .enabled : .disabled
         options.streamCompression = compressed ? .enabled : .disabled
-        let pdf = try MarkdownPDFRenderer(options: options).render(markdown: markdown)
+        let pdf = try MarkdownPDF.Render.Engine(options: options).render(markdown: markdown)
         #expect(PDFInspector(pdf).canonicalStructureIssues().isEmpty || compressed)
-        return try PDFDocumentReader(data: pdf)
+        return try MarkdownPDF.Inspect.Reader(data: pdf)
     }
 
     @Test("Every letter comes back from the page, in every face", arguments: [false, true], [false, true])
@@ -99,9 +99,9 @@ struct CroatianDiacriticsTests {
         // c + U+0301 and Z + U+030C, as a macOS file name or a pasted text can hold them.
         let decomposed = "Mihaljevic\u{301} i Z\u{30C}minj"
         let composed = "Mihaljević i Žminj"
-        let options = PDFOptions(title: decomposed, author: decomposed, documentStrings: .unicode)
-        let pdf = try MarkdownPDFRenderer(options: options).render(markdown: "# \(decomposed)\n\n\(decomposed).\n")
-        let document = try PDFDocumentReader(data: pdf)
+        let options = MarkdownPDF.Render.Options(title: decomposed, author: decomposed, documentStrings: .unicode)
+        let pdf = try MarkdownPDF.Render.Engine(options: options).render(markdown: "# \(decomposed)\n\n\(decomposed).\n")
+        let document = try MarkdownPDF.Inspect.Reader(data: pdf)
 
         #expect(document.title?.unicodeScalars.elementsEqual(composed.unicodeScalars) == true)
         #expect(document.outline.first?.title.unicodeScalars.elementsEqual(composed.unicodeScalars) == true)

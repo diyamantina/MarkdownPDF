@@ -6,7 +6,7 @@ import Foundation
 enum UndrawnAnalysis {
     /// The report of `document` drawn with the faces of `options` (already resolved: the bundled faces are in it when the document needed them).
     /// `bundledFacesAvailable` says whether the bundled faces exist in this deployment, to name the reason when no text face is embedded.
-    static func report(of document: MarkdownDocument, options: PDFOptions, bundledFacesAvailable: Bool) throws -> MarkdownPDF.Render.Report {
+    static func report(of document: MarkdownPDF.Input.Document, options: MarkdownPDF.Render.Options, bundledFacesAvailable: Bool) throws -> MarkdownPDF.Render.Report {
         let catalog = try PDFEmbeddedFontCatalog(
             fonts: options.embeddedFonts,
             renderingMissingGlyphPolicy: options.conformance.isEnabled ? .reject : .useNotdef,
@@ -40,7 +40,7 @@ enum UndrawnAnalysis {
 
     /// The notes of every Mermaid diagram of the document, in order: each diagram is parsed as the renderer parses it, and the notes it carries are
     /// numbered by the diagram's position among the Mermaid diagrams.
-    private static func diagramNotes(of document: MarkdownDocument) -> [MarkdownPDF.Render.Report.DiagramNote] {
+    private static func diagramNotes(of document: MarkdownPDF.Input.Document) -> [MarkdownPDF.Render.Report.DiagramNote] {
         var notes: [MarkdownPDF.Render.Report.DiagramNote] = []
         for (index, source) in document.blocks.flatMap(\.mermaidSources).enumerated() {
             guard case let .diagram(diagram) = MermaidDiagram.parse(source) else { continue }
@@ -74,7 +74,7 @@ enum UndrawnAnalysis {
     }
 }
 
-private extension MarkdownBlock {
+private extension MarkdownPDF.Input.Block {
     /// The sources of the Mermaid fences of the block, in reading order (a fence inside a quote, a list or a footnote counts).
     var mermaidSources: [String] {
         switch self {
@@ -116,7 +116,7 @@ private extension MarkdownBlock {
     }
 }
 
-private extension MarkdownInline {
+private extension MarkdownPDF.Input.Inline {
     var drawnTexts: [String] {
         switch self {
         case let .text(text), let .code(text):

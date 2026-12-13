@@ -8,10 +8,10 @@ import Testing
 /// `pageWidth - rightMargin`; the engine's advances come from the reader's `Word.width`, which is the AFM measurement the engine itself wrote.
 @Suite("A pie or doughnut legend stays inside the content width")
 struct ChartLegendWidthTests {
-    private let rightEdge = PDFOptions.PageSize.a4.width - PDFOptions.Margins.standard.right
+    private let rightEdge = MarkdownPDF.Render.Options.PageSize.a4.width - MarkdownPDF.Render.Options.Margins.standard.right
 
-    private func words(_ markdown: String) throws -> [PDFDocumentReader.Word] {
-        try PDFDocumentReader(data: MarkdownPDFRenderer().render(markdown: markdown)).pages.flatMap(\.words)
+    private func words(_ markdown: String) throws -> [MarkdownPDF.Inspect.Reader.Word] {
+        try MarkdownPDF.Inspect.Reader(data: MarkdownPDF.Render.Engine().render(markdown: markdown)).pages.flatMap(\.words)
     }
 
     private func chart(_ kind: String, _ slices: [(String, Int)]) -> String {
@@ -19,7 +19,7 @@ struct ChartLegendWidthTests {
     }
 
     /// The words of the legend: those right of the plot, in the legend's column (x beyond 300 points), below the title.
-    private func legendWords(_ markdown: String) throws -> [PDFDocumentReader.Word] {
+    private func legendWords(_ markdown: String) throws -> [MarkdownPDF.Inspect.Reader.Word] {
         try words(markdown).filter { $0.x > 300 && $0.text != "Share" }
     }
 

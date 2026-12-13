@@ -9,16 +9,16 @@ import Testing
 /// tests cover the block layout and its PDF output.
 @Suite("Vertical text block")
 struct VerticalTextBlockTests {
-    private static func hiragino() throws -> PDFOptions.EmbeddedFonts {
+    private static func hiragino() throws -> MarkdownPDF.Render.Options.EmbeddedFonts {
         let data = try SystemFont.hiragino.data()
-        return .allRoles(PDFOptions.EmbeddedFontSource(data: data, baseName: "HiraginoSansGB", faceIndex: 0))
+        return .allRoles(MarkdownPDF.Render.Options.EmbeddedFontSource(data: data, baseName: "HiraginoSansGB", faceIndex: 0))
     }
 
     /// The x positions of the drawn glyphs, in draw order, read back with
     /// `PDFDocumentReader`: each glyph of a vertical line is shown by its own text
     /// operator, so each is one run. Distinct x values are the columns.
     private func characterColumns(_ pdf: Data) throws -> [Double] {
-        try PDFDocumentReader(data: pdf).pages.flatMap(\.runs).map(\.x)
+        try MarkdownPDF.Inspect.Reader(data: pdf).pages.flatMap(\.runs).map(\.x)
     }
 
     @Test("Extracts in reading order across multiple columns", SystemFont.hiragino.installed)
@@ -27,7 +27,7 @@ struct VerticalTextBlockTests {
         // Long enough to fill more than one column, so a geometry-only extractor would
         // scramble it; a reading-order extractor must recover the source exactly.
         let text = String(repeating: "\u{3042}\u{3044}\u{3046}\u{3048}\u{304A}\u{3002}", count: 30)
-        let pdf = try MarkdownPDFRenderer(options: PDFOptions(embeddedFonts: fonts))
+        let pdf = try MarkdownPDF.Render.Engine(options: MarkdownPDF.Render.Options(embeddedFonts: fonts))
             .render(markdown: "```vertical\n\(text)\n```")
         PDFValidation.expectSoundStructure(pdf, name: "vertical-reading-order")
         // The reader gives the text in the order of the content stream, which is the reading order.
@@ -42,13 +42,13 @@ struct VerticalTextBlockTests {
     @Test("A source line break starts a new column to the left", SystemFont.hiragino.installed)
     func newlineStartsColumn() throws {
         let fonts = try Self.hiragino()
-        let options = PDFOptions(embeddedFonts: fonts)
+        let options = MarkdownPDF.Render.Options(embeddedFonts: fonts)
         // One line, two glyphs: one column.
-        let oneLine = try MarkdownPDFRenderer(options: options).render(markdown: "```vertical\n\u{4E00}\u{4E8C}\n```")
+        let oneLine = try MarkdownPDF.Render.Engine(options: options).render(markdown: "```vertical\n\u{4E00}\u{4E8C}\n```")
         let oneLineColumns = try Set(characterColumns(oneLine).map { ($0 / 5).rounded() })
         #expect(oneLineColumns.count == 1, "one line should be one column, got \(oneLineColumns)")
         // Two lines: two columns, the second to the left of the first.
-        let twoLines = try MarkdownPDFRenderer(options: options)
+        let twoLines = try MarkdownPDF.Render.Engine(options: options)
             .render(markdown: "```vertical\n\u{4E00}\u{4E8C}\n\u{4E09}\u{56DB}\n```")
         let twoLineXs = try characterColumns(twoLines)
         let distinct = Array(Set(twoLineXs.map { ($0 / 5).rounded() * 5 }))
@@ -61,14 +61,14 @@ struct VerticalTextBlockTests {
         #expect(firstX > lastX)
     }
 
-    private func taggedVerticalConformancePDF(fonts: PDFOptions.EmbeddedFonts) throws -> Data {
-        let options = PDFOptions(
+    private func taggedVerticalConformancePDF(fonts: MarkdownPDF.Render.Options.EmbeddedFonts) throws -> Data {
+        let options = MarkdownPDF.Render.Options(
             embeddedFonts: fonts,
             title: "Vertical Conformance",
             taggedPDF: .enabled,
             conformance: .pdfUA1AndPDFA2A,
         )
-        return try MarkdownPDFRenderer(options: options)
+        return try MarkdownPDF.Render.Engine(options: options)
             .render(markdown: "```vertical\n\u{7E26}\u{66F8}\u{304D}\u{3002}\u{300C}\u{5F15}\u{7528}\u{300D}\n```")
     }
 
@@ -94,8 +94,8 @@ struct VerticalTextBlockTests {
         // An embedded Latin font has no vertical metrics; the block must fall back to a code
         // block that still shows the text rather than rendering tofu.
         let arial = try SystemFont.arial.data()
-        let options = PDFOptions(embeddedFonts: .allRoles(PDFOptions.EmbeddedFontSource(data: arial, baseName: "Arial")))
-        let pdf = try MarkdownPDFRenderer(options: options).render(markdown: "```vertical\nHello World\n```")
+        let options = MarkdownPDF.Render.Options(embeddedFonts: .allRoles(MarkdownPDF.Render.Options.EmbeddedFontSource(data: arial, baseName: "Arial")))
+        let pdf = try MarkdownPDF.Render.Engine(options: options).render(markdown: "```vertical\nHello World\n```")
         let text = try PDFValidation.text(pdf)
         #expect(text.contains("Hello World"))
     }

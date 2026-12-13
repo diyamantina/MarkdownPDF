@@ -15,8 +15,8 @@ struct InfoTextStringTests {
         value == 0x9 || value == 0xA || value == 0xD || (0x20 ... 0x7E).contains(value)
     }
 
-    private func info(_ title: String) throws -> PDFDocumentReader {
-        try PDFDocumentReader(data: MarkdownPDFRenderer(options: PDFOptions(title: title)).render(markdown: "Text"))
+    private func info(_ title: String) throws -> MarkdownPDF.Inspect.Reader {
+        try MarkdownPDF.Inspect.Reader(data: MarkdownPDF.Render.Engine(options: MarkdownPDF.Render.Options(title: title)).render(markdown: "Text"))
     }
 
     @Test("An ASCII-only title keeps a code PDFDocEncoding defines and loses one it does not", arguments: Array(0 ... 0x7F))
@@ -39,8 +39,8 @@ struct InfoTextStringTests {
 
     @Test("The same rule holds for the author, the subject, the keywords and the source address")
     func everyField() throws {
-        let options = PDFOptions(author: "A\u{1}u", sourceURL: "https://example.com/a\u{1B}b", subject: "S\u{2}u", keywords: "k\u{18}w")
-        let reader = try PDFDocumentReader(data: MarkdownPDFRenderer(options: options).render(markdown: "Text"))
+        let options = MarkdownPDF.Render.Options(author: "A\u{1}u", sourceURL: "https://example.com/a\u{1B}b", subject: "S\u{2}u", keywords: "k\u{18}w")
+        let reader = try MarkdownPDF.Inspect.Reader(data: MarkdownPDF.Render.Engine(options: options).render(markdown: "Text"))
         #expect(reader.author == "Au")
         #expect(reader.sourceURL == "https://example.com/ab")
         #expect(reader.subject == "Su")

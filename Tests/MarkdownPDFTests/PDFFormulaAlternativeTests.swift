@@ -9,9 +9,9 @@ import Testing
 /// already written as `/ActualText` over the drawn glyphs, read back through the library's own reader.
 @Suite("Formula alternative text in tagged PDF")
 struct PDFFormulaAlternativeTests {
-    private func structure(of markdown: String) throws -> [PDFDocumentReader.StructureElement] {
-        let data = try MarkdownPDFRenderer(options: PDFOptions(mathTypesetting: .enabled, taggedPDF: .enabled)).render(markdown: markdown)
-        return try PDFDocumentReader(data: data).structure.flatMap(\.flattened)
+    private func structure(of markdown: String) throws -> [MarkdownPDF.Inspect.Reader.StructureElement] {
+        let data = try MarkdownPDF.Render.Engine(options: MarkdownPDF.Render.Options(mathTypesetting: .enabled, taggedPDF: .enabled)).render(markdown: markdown)
+        return try MarkdownPDF.Inspect.Reader(data: data).structure.flatMap(\.flattened)
     }
 
     private static let sources = [

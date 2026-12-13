@@ -1,6 +1,6 @@
 struct PDFDocumentOutline {
     var destinations: [PDFNamedDestinations.ResolvedDestination]
-    var documentStrings: PDFOptions.DocumentStrings = .winAnsi
+    var documentStrings: MarkdownPDF.Render.Options.DocumentStrings = .winAnsi
 
     func outlineObjects(
         root: PDFSyntax.Reference,

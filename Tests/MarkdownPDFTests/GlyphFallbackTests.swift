@@ -11,7 +11,7 @@ struct GlyphFallbackTests {
     private static let spinner = "\u{2839} [\u{2588}\u{2588}\u{2588}\u{2591}\u{2591}\u{2591}] 53%"
 
     private func render(_ markdown: String) throws -> Data {
-        try MarkdownPDFRenderer(options: PDFOptions(embeddedFonts: .dejaVu)).render(markdown: markdown)
+        try MarkdownPDF.Render.Engine(options: MarkdownPDF.Render.Options(embeddedFonts: .dejaVu)).render(markdown: markdown)
     }
 
     /// The glyph codes of every `Tj` string of the page content that are 0000, the `.notdef` of a font.
@@ -43,7 +43,7 @@ struct GlyphFallbackTests {
     func codeBlockSpinner() throws {
         let data = try render("```\n\(Self.spinner)\n```\n")
         #expect(notdefCodes(in: data) == 0, "the spinner is drawn as .notdef (code 0000)")
-        let words = try PDFDocumentReader(data: data).pages.flatMap(\.words).map(\.text).joined(separator: " ")
+        let words = try MarkdownPDF.Inspect.Reader(data: data).pages.flatMap(\.words).map(\.text).joined(separator: " ")
         #expect(words.contains("\u{2839}") && words.contains("53%"), Comment(rawValue: words))
     }
 

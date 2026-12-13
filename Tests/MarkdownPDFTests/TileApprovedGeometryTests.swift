@@ -15,7 +15,7 @@ struct TileApprovedGeometryTests {
     }
 
     private func stream(_ markdown: String) throws -> [String] {
-        let data = try MarkdownPDFRenderer().render(markdown: markdown)
+        let data = try MarkdownPDF.Render.Engine().render(markdown: markdown)
         let text = String(data: data, encoding: .isoLatin1) ?? ""
         return text.split(whereSeparator: { $0 == " " || $0 == "\n" }).map(String.init)
     }

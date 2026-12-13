@@ -14,7 +14,7 @@ struct ChartLongTitleTests {
 
     @Test("the title is wrapped, every word is drawn and no source is printed", arguments: charts.indices)
     func wrapped(index: Int) throws {
-        let data = try MarkdownPDFRenderer().render(markdown: Self.charts[index])
+        let data = try MarkdownPDF.Render.Engine().render(markdown: Self.charts[index])
         let text = PDFInspector(data).text
 
         #expect(!text.contains("Unsupported"))
@@ -29,7 +29,7 @@ struct ChartLongTitleTests {
     @Test("the legend is below the last line of the title", arguments: ["bar", "line"])
     func legendBelowTitle(kind: String) throws {
         let markdown = "```chart\ntype: \(kind)\ntitle: \(Self.words.joined(separator: " "))\ncategories: One, Two\nseries: Legendword = 1, 2\n```\n"
-        let words = try PDFDocumentReader(data: MarkdownPDFRenderer().render(markdown: markdown)).pages.flatMap(\.words)
+        let words = try MarkdownPDF.Inspect.Reader(data: MarkdownPDF.Render.Engine().render(markdown: markdown)).pages.flatMap(\.words)
         let legend = try #require(words.first { $0.text == "Legendword" })
         let lastOfTitle = try #require(words.first { $0.text == "titleword30" })
 

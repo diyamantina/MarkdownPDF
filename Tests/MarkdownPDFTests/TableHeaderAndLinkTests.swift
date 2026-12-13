@@ -10,7 +10,7 @@ struct TableHeaderAndLinkTests {
     func headerRepeats() throws {
         let rows = (1 ... 120).map { "| row \($0) | value \($0) |" }.joined(separator: "\n")
         let markdown = "| Name | Amount |\n|:---|:---|\n\(rows)\n"
-        let reader = try PDFDocumentReader(data: MarkdownPDFRenderer().render(markdown: markdown))
+        let reader = try MarkdownPDF.Inspect.Reader(data: MarkdownPDF.Render.Engine().render(markdown: markdown))
         #expect(reader.pages.count > 1)
         for (index, page) in reader.pages.enumerated() {
             let words = page.words.map(\.text)
@@ -22,7 +22,7 @@ struct TableHeaderAndLinkTests {
         "https://example.com/a", "mailto:info@example.com", "apple-docs://swiftui/view", "swift-org://documentation/concurrency", "/contact/",
     ])
     func links(address: String) throws {
-        let reader = try PDFDocumentReader(data: MarkdownPDFRenderer().render(markdown: "A [link text](\(address)) in a sentence.\n"))
+        let reader = try MarkdownPDF.Inspect.Reader(data: MarkdownPDF.Render.Engine().render(markdown: "A [link text](\(address)) in a sentence.\n"))
         let targets = reader.pages.flatMap(\.links).map(\.target)
         #expect(targets.contains(.uri(address)), Comment(rawValue: "\(address): \(targets)"))
     }

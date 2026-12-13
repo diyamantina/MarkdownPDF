@@ -29,12 +29,12 @@ extension MathFontStyle {
 }
 
 extension MathColor {
-    init(_ color: PDFColor) {
+    init(_ color: MarkdownPDF.Style.Color) {
         self.init(red: color.red, green: color.green, blue: color.blue)
     }
 
-    var pdfColor: PDFColor {
-        PDFColor(red: red, green: green, blue: blue)
+    var pdfColor: MarkdownPDF.Style.Color {
+        MarkdownPDF.Style.Color(red: red, green: green, blue: blue)
     }
 }
 

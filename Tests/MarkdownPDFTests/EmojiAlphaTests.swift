@@ -32,7 +32,7 @@ struct EmojiAlphaTests {
     @Test("a translucent layer is drawn under a graphics state with its alpha, and the page names that state")
     func translucentLayer() throws {
         let sample = try samples().translucent
-        let data = try MarkdownPDFRenderer().render(markdown: "a \(Character(sample.scalar)) b\n")
+        let data = try MarkdownPDF.Render.Engine().render(markdown: "a \(Character(sample.scalar)) b\n")
         let text = PDFInspector(data).text
         let tokens = text.split(whereSeparator: \.isWhitespace)
         let name = "/GS\(sample.alpha)"
@@ -45,7 +45,7 @@ struct EmojiAlphaTests {
     @Test("a page of opaque emoji selects no graphics state and has no ExtGState resource")
     func opaqueEmoji() throws {
         let sample = try samples().opaque
-        let data = try MarkdownPDFRenderer().render(markdown: "a \(Character(sample)) b\n")
+        let data = try MarkdownPDF.Render.Engine().render(markdown: "a \(Character(sample)) b\n")
         let text = PDFInspector(data).text
         #expect(!text.contains("/ExtGState"))
         #expect(!text.split(whereSeparator: \.isWhitespace).contains("gs"))

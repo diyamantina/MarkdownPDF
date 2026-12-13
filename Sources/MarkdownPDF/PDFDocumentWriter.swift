@@ -1,8 +1,8 @@
 import Foundation
 
 struct PDFDocumentWriter {
-    var pageSize: PDFOptions.PageSize
-    var fontSet: PDFOptions.FontSet
+    var pageSize: MarkdownPDF.Render.Options.PageSize
+    var fontSet: MarkdownPDF.Render.Options.FontSet
     var pages: [PDFPageCanvas]
     var images: [PDFImage]
     var title: String?
@@ -10,10 +10,10 @@ struct PDFDocumentWriter {
     var sourceURL: String?
     var subject: String?
     var keywords: String?
-    var streamCompression: PDFOptions.StreamCompression = .disabled
+    var streamCompression: MarkdownPDF.Render.Options.StreamCompression = .disabled
     var taggedContent: PDFTaggedContent?
-    var conformance: PDFOptions.Conformance = .none
-    var documentStrings: PDFOptions.DocumentStrings = .winAnsi
+    var conformance: MarkdownPDF.Render.Options.Conformance = .none
+    var documentStrings: MarkdownPDF.Render.Options.DocumentStrings = .winAnsi
 
     func data() throws -> Data {
         var builder = Builder(streamCompression: streamCompression)
@@ -185,7 +185,7 @@ struct PDFDocumentWriter {
             return
         }
 
-        throw MarkdownPDFError.unembeddedBaseFontsForConformance(
+        throw MarkdownPDF.Render.Failure.unembeddedBaseFontsForConformance(
             profile: conformance.displayName,
             fonts: usedFonts.map { $0.baseName(in: fontSet) },
         )
@@ -219,11 +219,11 @@ struct PDFDocumentWriter {
     }
 
     private struct Builder {
-        var streamCompression: PDFOptions.StreamCompression
+        var streamCompression: MarkdownPDF.Render.Options.StreamCompression
         private var registry = PDFObjectRegistry()
         private var nextSubsetTagValue: UInt32 = 0
 
-        init(streamCompression: PDFOptions.StreamCompression) {
+        init(streamCompression: MarkdownPDF.Render.Options.StreamCompression) {
             self.streamCompression = streamCompression
         }
 
@@ -493,7 +493,7 @@ struct PDFDocumentWriter {
             _ taggedContent: PDFTaggedContent,
             pageReferences: [PDFSyntax.Reference],
             annotationReferences: [[PDFSyntax.Reference]],
-            documentStrings: PDFOptions.DocumentStrings,
+            documentStrings: MarkdownPDF.Render.Options.DocumentStrings,
         ) -> (structTreeRoot: PDFSyntax.Reference, parentTree: PDFSyntax.Reference) {
             let structTreeRoot = reserve()
             let parentTree = reserve()
@@ -519,7 +519,7 @@ struct PDFDocumentWriter {
 
         mutating func addOutline(
             destinations: [PDFNamedDestinations.ResolvedDestination],
-            documentStrings: PDFOptions.DocumentStrings,
+            documentStrings: MarkdownPDF.Render.Options.DocumentStrings,
         ) -> PDFSyntax.Reference? {
             guard !destinations.isEmpty else {
                 return nil

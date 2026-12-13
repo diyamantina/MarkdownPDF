@@ -64,9 +64,9 @@ struct BundledEmojiFaceTests {
     @Test("a document that holds every one of them renders, with no conflicting text mapping")
     func allInOneDocument() throws {
         let all = try drawnEmoji().map { String(Character($0.scalar)) }.joined(separator: " ")
-        let data = try MarkdownPDFRenderer().render(markdown: all + "\n")
+        let data = try MarkdownPDF.Render.Engine().render(markdown: all + "\n")
         #expect(!data.isEmpty)
-        let text = try PDFDocumentReader(data: data).pages.flatMap(\.words).map(\.text).joined()
+        let text = try MarkdownPDF.Inspect.Reader(data: data).pages.flatMap(\.words).map(\.text).joined()
         #expect(text.unicodeScalars.count >= 1000, "\(text.unicodeScalars.count) code points read back")
     }
 }

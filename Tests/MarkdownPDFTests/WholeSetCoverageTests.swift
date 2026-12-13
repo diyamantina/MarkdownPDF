@@ -135,7 +135,7 @@ struct WholeSetCoverageTests {
     /// renderer and from the bytes.
     func judge(_ entries: [Entry]) throws -> [Result] {
         let markdown = "```\n" + entries.map { "x \($0.text) y" }.joined(separator: "\n") + "\n```\n"
-        let output = try MarkdownPDFRenderer(options: PDFOptions(mathTypesetting: .enabled)).renderWithReport(markdown: markdown)
+        let output = try MarkdownPDF.Render.Engine(options: MarkdownPDF.Render.Options(mathTypesetting: .enabled)).renderWithReport(markdown: markdown)
         // A skin tone modifier written alone after a space is part of the space's grapheme cluster (Unicode makes the modifier an extender), so the report
         // names the pair: the entry is the modifier, and the pair stands for it.
         var reported = Set(output.report.undrawn.map(\.text))
@@ -145,7 +145,7 @@ struct WholeSetCoverageTests {
         // The entries that are drawn are rendered again alone: a missing-glyph box is the look of a REPORTED character, so boxes and stand-in letters are
         // judged on the page of the drawn ones only.
         let drawnOnly = "```\n" + entries.filter { !reported.contains($0.text) }.map { "x \($0.text) y" }.joined(separator: "\n") + "\n```\n"
-        let drawnOutput = try MarkdownPDFRenderer(options: PDFOptions(mathTypesetting: .enabled)).renderWithReport(markdown: drawnOnly)
+        let drawnOutput = try MarkdownPDF.Render.Engine(options: MarkdownPDF.Render.Options(mathTypesetting: .enabled)).renderWithReport(markdown: drawnOnly)
         // What the base-14 font wrote: with the bundled faces nothing but ASCII may be there, and then only the markers of the lines.
         var standard = ""
         var notdef = 0
@@ -194,7 +194,7 @@ struct WholeSetCoverageTests {
     /// The glyph codes 0000 (`.notdef`) in the content of a page that holds `entries`, a line each.
     func notdefCount(_ entries: [Entry]) throws -> Int {
         let markdown = "```\n" + entries.map { "x \($0.text) y" }.joined(separator: "\n") + "\n```\n"
-        let data = try MarkdownPDFRenderer(options: PDFOptions(mathTypesetting: .enabled)).render(markdown: markdown)
+        let data = try MarkdownPDF.Render.Engine(options: MarkdownPDF.Render.Options(mathTypesetting: .enabled)).render(markdown: markdown)
         var count = 0
         let tokens = PDFInspector(data).text.split(whereSeparator: \.isWhitespace)
         for index in tokens.indices.dropLast() where tokens[index + 1] == "Tj" && tokens[index].hasPrefix("<") && tokens[index].hasSuffix(">") {

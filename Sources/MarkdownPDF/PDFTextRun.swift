@@ -5,7 +5,7 @@ struct PDFTextRun {
     var text: String
     var font: StandardFont
     var size: Double
-    var color: PDFColor
+    var color: MarkdownPDF.Style.Color
     var underline: Bool
     var strikethrough: Bool
     var linkDestination: String?
@@ -30,7 +30,7 @@ struct PDFTextRun {
         text: String,
         font: StandardFont,
         size: Double,
-        color: PDFColor = .black,
+        color: MarkdownPDF.Style.Color = .black,
         underline: Bool = false,
         strikethrough: Bool = false,
         linkDestination: String? = nil,
@@ -62,7 +62,7 @@ struct PDFTextRun {
         self.isIndexable = isIndexable
     }
 
-    func width(fontSet: PDFOptions.FontSet) -> Double {
+    func width(fontSet: MarkdownPDF.Render.Options.FontSet) -> Double {
         if let inlineMathBox {
             return inlineMathBox.width
         }

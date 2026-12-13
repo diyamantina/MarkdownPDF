@@ -94,7 +94,7 @@ final class PDFPageCanvas {
         y: Double,
         width: Double,
         height: Double,
-        fill: PDFColor,
+        fill: MarkdownPDF.Style.Color,
         asArtifact: Bool,
     ) {
         var operators: [PDFContentStream.Operator] = [.saveGraphicsState]
@@ -121,7 +121,7 @@ final class PDFPageCanvas {
         _ run: PDFTextRun,
         x: Double,
         y: Double,
-        fontSet: PDFOptions.FontSet,
+        fontSet: MarkdownPDF.Render.Options.FontSet,
     ) {
         let baselineY = y + run.baselineOffset
         resourceUsage.useFont(run.font)
@@ -142,7 +142,7 @@ final class PDFPageCanvas {
     /// out of line, and passing no font entry by value, so the frame of ``drawTextRun(_:x:y:fontSet:embeddedFonts:)``, which sits at the bottom of every
     /// deep block nesting, stays as small as it was (a 100-level list is close to the stack of a test thread).
     @inline(never)
-    private func drawRunWithoutEmbeddedFace(_ run: PDFTextRun, x: Double, y: Double, fontSet: PDFOptions.FontSet, embeddedFonts: PDFEmbeddedFontCatalog) throws {
+    private func drawRunWithoutEmbeddedFace(_ run: PDFTextRun, x: Double, y: Double, fontSet: MarkdownPDF.Render.Options.FontSet, embeddedFonts: PDFEmbeddedFontCatalog) throws {
         guard embeddedFonts.mayBeSplitWithoutEmbeddedFace(run) else {
             drawTextRun(run, x: x, y: y, fontSet: fontSet)
             return
@@ -151,7 +151,7 @@ final class PDFPageCanvas {
     }
 
     @inline(never)
-    private func drawSplitRun(_ run: PDFTextRun, x: Double, y: Double, fontSet: PDFOptions.FontSet, embeddedFonts: PDFEmbeddedFontCatalog) throws {
+    private func drawSplitRun(_ run: PDFTextRun, x: Double, y: Double, fontSet: MarkdownPDF.Render.Options.FontSet, embeddedFonts: PDFEmbeddedFontCatalog) throws {
         if let pieces = try embeddedFonts.standardPieces(of: run, fontSet: fontSet) {
             try drawPieces(pieces, of: run, embeddedFonts: embeddedFonts, fallbackResource: nil, x: x, baselineY: y + run.baselineOffset)
             return
@@ -176,7 +176,7 @@ final class PDFPageCanvas {
         _ run: PDFTextRun,
         x: Double,
         y: Double,
-        fontSet: PDFOptions.FontSet,
+        fontSet: MarkdownPDF.Render.Options.FontSet,
         embeddedFonts: PDFEmbeddedFontCatalog,
     ) throws {
         guard let entry = embeddedFonts.entry(for: run.font) else {
@@ -260,7 +260,7 @@ final class PDFPageCanvas {
     }
 
     /// A glyph outline (font units) filled in `color`, scaled by `scale` and placed with its origin at `x`, `y`.
-    private func drawOutline(_ segments: [TrueTypeGlyphOutline.Segment], color: PDFColor, alpha: Int = 255, scale: Double, x: Double, y: Double) {
+    private func drawOutline(_ segments: [TrueTypeGlyphOutline.Segment], color: MarkdownPDF.Style.Color, alpha: Int = 255, scale: Double, x: Double, y: Double) {
         guard !segments.isEmpty else { return }
         var operators: [PDFContentStream.Operator] = [.saveGraphicsState, .setFillColor(color), .concatenateMatrix(a: scale, b: 0, c: 0, d: scale, e: x, f: y)]
         // A layer with an alpha below 255 (a shadow, a highlight) is filled under a graphics state with that fill alpha; alpha 0 paints nothing.
@@ -289,7 +289,7 @@ final class PDFPageCanvas {
         fontSize: Double,
         x: Double,
         y: Double,
-        color: PDFColor = .black,
+        color: MarkdownPDF.Style.Color = .black,
     ) throws {
         try drawCIDText(
             mapping: mapping.shapedText(),
@@ -307,7 +307,7 @@ final class PDFPageCanvas {
         fontSize: Double,
         x: Double,
         y: Double,
-        color: PDFColor = .black,
+        color: MarkdownPDF.Style.Color = .black,
         rightToLeft: Bool = false,
         decorationsFor decoratedRun: PDFTextRun? = nil,
     ) throws {
@@ -413,7 +413,7 @@ final class PDFPageCanvas {
         positions: [Point],
         fontResource: PDFEmbeddedFontResource,
         fontSize: Double,
-        color: PDFColor = .black,
+        color: MarkdownPDF.Style.Color = .black,
     ) throws {
         let glyphs = mapping.glyphs
         guard !glyphs.isEmpty else {
@@ -451,7 +451,7 @@ final class PDFPageCanvas {
         x2: Double,
         y2: Double,
         width: Double,
-        color: PDFColor = .black,
+        color: MarkdownPDF.Style.Color = .black,
         dashed: Bool = false,
     ) {
         setStrokeColor(color)
@@ -473,7 +473,7 @@ final class PDFPageCanvas {
     func drawPolyline(
         points: [Point],
         width: Double,
-        color: PDFColor = .black,
+        color: MarkdownPDF.Style.Color = .black,
     ) {
         guard let first = points.first, points.count > 1 else {
             return
@@ -492,8 +492,8 @@ final class PDFPageCanvas {
 
     func drawPolygon(
         points: [Point],
-        stroke: PDFColor? = .black,
-        fill: PDFColor? = nil,
+        stroke: MarkdownPDF.Style.Color? = .black,
+        fill: MarkdownPDF.Style.Color? = nil,
         lineWidth: Double = 0.5,
     ) {
         guard let first = points.first, points.count > 1 else {
@@ -540,8 +540,8 @@ final class PDFPageCanvas {
         x: Double,
         y: Double,
         radius: Double,
-        stroke: PDFColor? = .black,
-        fill: PDFColor? = nil,
+        stroke: MarkdownPDF.Style.Color? = .black,
+        fill: MarkdownPDF.Style.Color? = nil,
         lineWidth: Double = 0.5,
     ) {
         let kappa = 0.5522847498307936 * radius
@@ -562,8 +562,8 @@ final class PDFPageCanvas {
         radius: Double,
         startAngle: Double,
         endAngle: Double,
-        stroke: PDFColor? = .white,
-        fill: PDFColor,
+        stroke: MarkdownPDF.Style.Color? = .white,
+        fill: MarkdownPDF.Style.Color,
         lineWidth: Double = 0.5,
     ) {
         let sweep = endAngle - startAngle
@@ -595,8 +595,8 @@ final class PDFPageCanvas {
         outerRadius: Double,
         startAngle: Double,
         endAngle: Double,
-        stroke: PDFColor? = .white,
-        fill: PDFColor,
+        stroke: MarkdownPDF.Style.Color? = .white,
+        fill: MarkdownPDF.Style.Color,
         lineWidth: Double = 0.5,
     ) {
         let sweep = endAngle - startAngle
@@ -633,8 +633,8 @@ final class PDFPageCanvas {
         y: Double,
         width: Double,
         height: Double,
-        stroke: PDFColor? = .black,
-        fill: PDFColor? = nil,
+        stroke: MarkdownPDF.Style.Color? = .black,
+        fill: MarkdownPDF.Style.Color? = nil,
         lineWidth: Double = 0.5,
     ) {
         if let fill {
@@ -661,8 +661,8 @@ final class PDFPageCanvas {
         width: Double,
         height: Double,
         radius: Double,
-        stroke: PDFColor? = .black,
-        fill: PDFColor? = nil,
+        stroke: MarkdownPDF.Style.Color? = .black,
+        fill: MarkdownPDF.Style.Color? = nil,
         lineWidth: Double = 0.5,
     ) {
         let r = min(radius, width / 2, height / 2)
@@ -691,7 +691,7 @@ final class PDFPageCanvas {
         control2: Point,
         to end: Point,
         width: Double,
-        color: PDFColor,
+        color: MarkdownPDF.Style.Color,
     ) {
         let operators: [PDFContentStream.Operator] = [
             .moveTo(x: start.x, y: start.y),
@@ -716,18 +716,18 @@ final class PDFPageCanvas {
         ])
     }
 
-    private func setFillColor(_ color: PDFColor) {
+    private func setFillColor(_ color: MarkdownPDF.Style.Color) {
         contentStream.append(.setFillColor(color))
     }
 
-    private func setStrokeColor(_ color: PDFColor) {
+    private func setStrokeColor(_ color: MarkdownPDF.Style.Color) {
         contentStream.append(.setStrokeColor(color))
     }
 
     private func drawPath(
         operators: [PDFContentStream.Operator],
-        stroke: PDFColor?,
-        fill: PDFColor?,
+        stroke: MarkdownPDF.Style.Color?,
+        fill: MarkdownPDF.Style.Color?,
         lineWidth: Double,
     ) {
         guard !operators.isEmpty else {

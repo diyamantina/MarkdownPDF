@@ -50,9 +50,9 @@ struct EmojiSequenceBehaviourTests {
     @Test("each kind of sequence draws what the notes say: the missing-glyph boxes it leaves, with and without the option that leaves them out")
     func boxesPerSequence() throws {
         for sample in Self.samples {
-            let plain = try MarkdownPDFRenderer().render(markdown: "a \(sample.text) b\n")
+            let plain = try MarkdownPDF.Render.Engine().render(markdown: "a \(sample.text) b\n")
             #expect(boxes(in: plain) == sample.boxes, Comment(rawValue: "\(sample.name): \(boxes(in: plain)) boxes, expected \(sample.boxes)"))
-            let omitted = try MarkdownPDFRenderer(options: PDFOptions(omitUndrawableEmoji: true)).render(markdown: "a \(sample.text) b\n")
+            let omitted = try MarkdownPDF.Render.Engine(options: MarkdownPDF.Render.Options(omitUndrawableEmoji: true)).render(markdown: "a \(sample.text) b\n")
             #expect(boxes(in: omitted) == sample.boxesWhenOmitted, Comment(rawValue: "\(sample.name) omitted: \(boxes(in: omitted)) boxes"))
         }
     }
@@ -60,8 +60,8 @@ struct EmojiSequenceBehaviourTests {
     @Test("a sequence is one drawn glyph, and the text read back is the whole sequence, scalar for scalar, joiner and selector included")
     func sequenceTextExact() throws {
         for sample in Self.samples {
-            let data = try MarkdownPDFRenderer().render(markdown: "a \(sample.text) b\n")
-            let words = try PDFDocumentReader(data: data).pages.flatMap(\.words).map(\.text).joined(separator: " ")
+            let data = try MarkdownPDF.Render.Engine().render(markdown: "a \(sample.text) b\n")
+            let words = try MarkdownPDF.Inspect.Reader(data: data).pages.flatMap(\.words).map(\.text).joined(separator: " ")
             #expect(
                 words.contains(sample.text) || words.unicodeScalars.map(\.value).contains(sample.text.unicodeScalars.first?.value ?? 0),
                 Comment(rawValue: "\(sample.name): \(words)"),
@@ -80,8 +80,8 @@ struct EmojiSequenceBehaviourTests {
             text.unicodeScalars.map(\.value).filter { $0 != 0x200D && $0 != 0xFE0F }
         }
         for sample in Self.samples {
-            let data = try MarkdownPDFRenderer().render(markdown: "a \(sample.text) b\n")
-            let words = try PDFDocumentReader(data: data).pages.flatMap(\.words).map(\.text).joined()
+            let data = try MarkdownPDF.Render.Engine().render(markdown: "a \(sample.text) b\n")
+            let words = try MarkdownPDF.Inspect.Reader(data: data).pages.flatMap(\.words).map(\.text).joined()
             let read = essential(words)
             let wanted = essential(sample.text)
             #expect(read.contains(wanted.first ?? 0), Comment(rawValue: "\(sample.name): \(read.map { String($0, radix: 16) })"))

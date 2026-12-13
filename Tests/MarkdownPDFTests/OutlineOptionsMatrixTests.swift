@@ -35,7 +35,7 @@ struct OutlineOptionsMatrixTests {
 
     private struct Feature: CustomStringConvertible, Sendable {
         let name: String
-        let apply: @Sendable (inout PDFOptions) -> Void
+        let apply: @Sendable (inout MarkdownPDF.Render.Options) -> Void
         var description: String {
             name
         }
@@ -43,30 +43,30 @@ struct OutlineOptionsMatrixTests {
 
     private static let features: [Feature] = [
         Feature(name: "plain") { _ in },
-        Feature(name: "table of contents") { $0.tableOfContents = PDFOptions.TableOfContents(isEnabled: true, maximumDepth: 6) },
+        Feature(name: "table of contents") { $0.tableOfContents = MarkdownPDF.Render.Options.TableOfContents(isEnabled: true, maximumDepth: 6) },
         Feature(name: "contents and page numbers") {
-            $0.tableOfContents = PDFOptions.TableOfContents(isEnabled: true, maximumDepth: 3)
-            $0.pageNumbers = PDFOptions.PageNumbers(isEnabled: true, format: .ofTotal)
+            $0.tableOfContents = MarkdownPDF.Render.Options.TableOfContents(isEnabled: true, maximumDepth: 3)
+            $0.pageNumbers = MarkdownPDF.Render.Options.PageNumbers(isEnabled: true, format: .ofTotal)
         },
-        Feature(name: "index") { $0.index = PDFOptions.Index(isEnabled: true, terms: ["paragraph", "slide"]) },
+        Feature(name: "index") { $0.index = MarkdownPDF.Render.Options.Index(isEnabled: true, terms: ["paragraph", "slide"]) },
         Feature(name: "contents and index") {
             $0.tableOfContents = .enabled
-            $0.index = PDFOptions.Index(isEnabled: true, terms: ["paragraph"])
+            $0.index = MarkdownPDF.Render.Options.Index(isEnabled: true, terms: ["paragraph"])
         },
-        Feature(name: "tagged") { $0.taggedPDF = PDFOptions.TaggedPDF(isEnabled: true, language: "en-US") },
+        Feature(name: "tagged") { $0.taggedPDF = MarkdownPDF.Render.Options.Tagged(isEnabled: true, language: "en-US") },
         Feature(name: "PDF/UA-1") {
             $0.title = "Outline deck"
             $0.embeddedFonts = .dejaVu
-            $0.taggedPDF = PDFOptions.TaggedPDF(isEnabled: true, language: "en-US")
+            $0.taggedPDF = MarkdownPDF.Render.Options.Tagged(isEnabled: true, language: "en-US")
             $0.conformance = .pdfUA1
         },
-        Feature(name: "compressed") { $0.streamCompression = PDFOptions.StreamCompression(isEnabled: true) },
+        Feature(name: "compressed") { $0.streamCompression = MarkdownPDF.Render.Options.StreamCompression(isEnabled: true) },
     ]
 
-    private func options(_ feature: Feature, depth: Int, atPageTop: Bool) -> PDFOptions {
-        var options = PDFOptions(
-            pageSize: PDFOptions.PageSize(width: 960, height: Self.pageHeight),
-            margins: PDFOptions.Margins(top: 80, right: 72, bottom: 30, left: 72),
+    private func options(_ feature: Feature, depth: Int, atPageTop: Bool) -> MarkdownPDF.Render.Options {
+        var options = MarkdownPDF.Render.Options(
+            pageSize: MarkdownPDF.Render.Options.PageSize(width: 960, height: Self.pageHeight),
+            margins: MarkdownPDF.Render.Options.Margins(top: 80, right: 72, bottom: 30, left: 72),
         )
         feature.apply(&options)
         options.outlineMaxHeadingLevel = depth
@@ -100,7 +100,7 @@ struct OutlineOptionsMatrixTests {
             for depth in 1 ... 6 {
                 for atPageTop in [false, true] {
                     let built = options(feature, depth: depth, atPageTop: atPageTop)
-                    let data = try MarkdownPDFRenderer(options: built).render(markdown: Self.deck)
+                    let data = try MarkdownPDF.Render.Engine(options: built).render(markdown: Self.deck)
                     let inspector = PDFInspector(data)
                     let label = "\(feature), depth \(depth), page top \(atPageTop)"
                     combinations += 1
@@ -135,7 +135,7 @@ struct OutlineOptionsMatrixTests {
 
     @Test("with a table of contents every entry links to a heading destination that exists, also for headings left out of the outline")
     func contentsLinksResolve() throws {
-        let data = try MarkdownPDFRenderer(options: options(Self.features[1], depth: 1, atPageTop: true)).render(markdown: Self.deck)
+        let data = try MarkdownPDF.Render.Engine(options: options(Self.features[1], depth: 1, atPageTop: true)).render(markdown: Self.deck)
         let inspector = PDFInspector(data)
         #expect(inspector.canonicalStructureIssues().isEmpty, "\(inspector.canonicalStructureReport())")
         #expect(inspector.text.contains("/Subtype /Link"))

@@ -50,7 +50,7 @@ struct PDFTaggedContentTests {
         )
         let page = PDFPageDictionary(
             parent: PDFSyntax.Reference(objectNumber: 2),
-            mediaBox: PDFOptions.PageSize(width: 300, height: 400),
+            mediaBox: MarkdownPDF.Render.Options.PageSize(width: 300, height: 400),
             resources: PDFSyntax.Dictionary(),
             contents: PDFSyntax.Reference(objectNumber: 4),
             annotations: [],
@@ -66,10 +66,10 @@ struct PDFTaggedContentTests {
 
     @Test("Renderer writes a tagged structure spine when enabled")
     func rendererWritesTaggedStructureSpineWhenEnabled() throws {
-        let data = try MarkdownPDFRenderer(
-            options: PDFOptions(
-                pageSize: PDFOptions.PageSize(width: 300, height: 260),
-                margins: PDFOptions.Margins(top: 24, right: 24, bottom: 24, left: 24),
+        let data = try MarkdownPDF.Render.Engine(
+            options: MarkdownPDF.Render.Options(
+                pageSize: MarkdownPDF.Render.Options.PageSize(width: 300, height: 260),
+                margins: MarkdownPDF.Render.Options.Margins(top: 24, right: 24, bottom: 24, left: 24),
                 title: "Tagged Fixture",
                 taggedPDF: .enabled,
             ),
@@ -95,7 +95,7 @@ struct PDFTaggedContentTests {
         #expect(streamBodies.contains("/P << /MCID 1 >> BDC"))
 
         try PDFValidation.requireSoundStructure(data, name: "tagged-spine")
-        let document = try PDFDocumentReader(data: data)
+        let document = try MarkdownPDF.Inspect.Reader(data: data)
         #expect(document.text.contains("Tagged title"))
         #expect(document.text.contains("A paragraph with strong text."))
         // The structure tree the reader walks is the spine the bytes above spell out.
@@ -109,11 +109,11 @@ struct PDFTaggedContentTests {
     @Test("Renderer writes a PDF/UA-1 profile when requested")
     func rendererWritesPDFUA1ProfileWhenRequested() throws {
         let fontData = SyntheticTrueTypeFont.data(glyphProfile: .latinWitness, includeGlyphOutlines: true)
-        let source = PDFOptions.EmbeddedFontSource(data: fontData, baseName: "PDF UA Fixture")
-        let data = try MarkdownPDFRenderer(
-            options: PDFOptions(
-                pageSize: PDFOptions.PageSize(width: 300, height: 260),
-                margins: PDFOptions.Margins(top: 24, right: 24, bottom: 24, left: 24),
+        let source = MarkdownPDF.Render.Options.EmbeddedFontSource(data: fontData, baseName: "PDF UA Fixture")
+        let data = try MarkdownPDF.Render.Engine(
+            options: MarkdownPDF.Render.Options(
+                pageSize: MarkdownPDF.Render.Options.PageSize(width: 300, height: 260),
+                margins: MarkdownPDF.Render.Options.Margins(top: 24, right: 24, bottom: 24, left: 24),
                 embeddedFonts: .allRoles(source),
                 title: "PDF UA Fixture",
                 conformance: .pdfUA1,
@@ -138,7 +138,7 @@ struct PDFTaggedContentTests {
         try PDFValidation.requireSoundStructure(data, name: "pdfua-profile")
         try PDFValidation.expectConformancePrerequisites(data, profiles: [.pdfUA1])
         // A PDF/UA-1 render alone does not claim PDF/A.
-        let document = try PDFDocumentReader(data: data)
+        let document = try MarkdownPDF.Inspect.Reader(data: data)
         #expect(document.pdfUAPart == 1)
         #expect(document.pdfAConformance == nil)
         #expect(document.outputIntents.isEmpty)
@@ -166,11 +166,11 @@ struct PDFTaggedContentTests {
     @Test("Renderer writes a PDF/A-2a profile when requested")
     func rendererWritesPDFA2AProfileWhenRequested() throws {
         let fontData = SyntheticTrueTypeFont.data(glyphProfile: .latinWitness, includeGlyphOutlines: true)
-        let source = PDFOptions.EmbeddedFontSource(data: fontData, baseName: "PDF A Fixture")
-        let data = try MarkdownPDFRenderer(
-            options: PDFOptions(
-                pageSize: PDFOptions.PageSize(width: 300, height: 260),
-                margins: PDFOptions.Margins(top: 24, right: 24, bottom: 24, left: 24),
+        let source = MarkdownPDF.Render.Options.EmbeddedFontSource(data: fontData, baseName: "PDF A Fixture")
+        let data = try MarkdownPDF.Render.Engine(
+            options: MarkdownPDF.Render.Options(
+                pageSize: MarkdownPDF.Render.Options.PageSize(width: 300, height: 260),
+                margins: MarkdownPDF.Render.Options.Margins(top: 24, right: 24, bottom: 24, left: 24),
                 embeddedFonts: .allRoles(source),
                 title: "PDF A Fixture",
                 conformance: .pdfUA1AndPDFA2A,
@@ -195,16 +195,16 @@ struct PDFTaggedContentTests {
 
         try PDFValidation.requireSoundStructure(data, name: "pdfa-profile")
         try PDFValidation.expectConformancePrerequisites(data, profiles: [.pdfA2A, .pdfUA1])
-        let document = try PDFDocumentReader(data: data)
+        let document = try MarkdownPDF.Inspect.Reader(data: data)
         #expect(document.outputIntents == [
-            PDFDocumentReader.OutputIntent(subtype: "GTS_PDFA1", outputConditionIdentifier: "sRGB IEC61966-2.1", profileComponents: 3),
+            MarkdownPDF.Inspect.Reader.OutputIntent(subtype: "GTS_PDFA1", outputConditionIdentifier: "sRGB IEC61966-2.1", profileComponents: 3),
         ])
     }
 
     @Test("The conformance prerequisite check names what a plain render lacks")
     func conformancePrerequisiteCheckRejectsPlainRender() throws {
         // The check the conformance tests rely on must fail on a file that makes no claim.
-        let plain = try MarkdownPDFRenderer(options: PDFOptions(title: "Plain")).render(markdown: "# Plain\n\nText.")
+        let plain = try MarkdownPDF.Render.Engine(options: MarkdownPDF.Render.Options(title: "Plain")).render(markdown: "# Plain\n\nText.")
         #expect(try PDFValidation.conformancePrerequisiteIssues(plain, profile: .pdfA2A) == [
             "PDF/A-2a: fonts not embedded: Helvetica, Helvetica-Bold",
             "PDF/A-2a: the catalog does not mark the document as tagged",
@@ -223,7 +223,7 @@ struct PDFTaggedContentTests {
         ])
         // A document with a title asks the viewer to show it whatever its profile;
         // one without a title lacks both.
-        let untitled = try MarkdownPDFRenderer().render(markdown: "Text.")
+        let untitled = try MarkdownPDF.Render.Engine().render(markdown: "Text.")
         let untitledIssues = try PDFValidation.conformancePrerequisiteIssues(untitled, profile: .pdfUA1)
         #expect(untitledIssues.contains("PDF/UA-1: the document has no title"))
         #expect(untitledIssues.contains("PDF/UA-1: the viewer is not asked to show the document title"))
@@ -235,11 +235,11 @@ struct PDFTaggedContentTests {
         let arabicWord = "\u{0633}\u{0644}\u{0627}\u{0645}"
         let arabicIndic12 = "\u{0661}\u{0662}"
         let fontData = SyntheticTrueTypeFont.data(glyphProfile: .rtlWitness, includeGlyphOutlines: true)
-        let source = PDFOptions.EmbeddedFontSource(data: fontData, baseName: "Tagged RTL Fixture")
-        let data = try MarkdownPDFRenderer(
-            options: PDFOptions(
-                pageSize: PDFOptions.PageSize(width: 320, height: 260),
-                margins: PDFOptions.Margins(top: 24, right: 24, bottom: 24, left: 24),
+        let source = MarkdownPDF.Render.Options.EmbeddedFontSource(data: fontData, baseName: "Tagged RTL Fixture")
+        let data = try MarkdownPDF.Render.Engine(
+            options: MarkdownPDF.Render.Options(
+                pageSize: MarkdownPDF.Render.Options.PageSize(width: 320, height: 260),
+                margins: MarkdownPDF.Render.Options.Margins(top: 24, right: 24, bottom: 24, left: 24),
                 embeddedFonts: .allRoles(source),
                 title: "Tagged RTL Logical Order",
                 conformance: .pdfUA1,
@@ -280,11 +280,11 @@ struct PDFTaggedContentTests {
             glyphProfile: .cjkDiacriticWitness,
             includeGlyphOutlines: true,
         )
-        let source = PDFOptions.EmbeddedFontSource(data: fontData, baseName: "Tagged CJK Fixture")
-        let data = try MarkdownPDFRenderer(
-            options: PDFOptions(
-                pageSize: PDFOptions.PageSize(width: 280, height: 260),
-                margins: PDFOptions.Margins(top: 24, right: 24, bottom: 24, left: 24),
+        let source = MarkdownPDF.Render.Options.EmbeddedFontSource(data: fontData, baseName: "Tagged CJK Fixture")
+        let data = try MarkdownPDF.Render.Engine(
+            options: MarkdownPDF.Render.Options(
+                pageSize: MarkdownPDF.Render.Options.PageSize(width: 280, height: 260),
+                margins: MarkdownPDF.Render.Options.Margins(top: 24, right: 24, bottom: 24, left: 24),
                 baseFontSize: 10,
                 embeddedFonts: .allRoles(source),
                 title: "Tagged CJK Logical Order",
@@ -320,19 +320,19 @@ struct PDFTaggedContentTests {
 
     @Test("PDF/UA-1 profile requires a document title")
     func pdfUA1ProfileRequiresDocumentTitle() throws {
-        let renderer = MarkdownPDFRenderer(options: PDFOptions(conformance: .pdfUA1))
+        let renderer = MarkdownPDF.Render.Engine(options: MarkdownPDF.Render.Options(conformance: .pdfUA1))
 
-        #expect(throws: MarkdownPDFError.missingConformanceTitle(profile: "PDF/UA-1")) {
+        #expect(throws: MarkdownPDF.Render.Failure.missingConformanceTitle(profile: "PDF/UA-1")) {
             try renderer.render(markdown: "# Missing title")
         }
     }
 
     @Test("PDF/UA-1 profile rejects base font fallback")
     func pdfUA1ProfileRejectsBaseFontFallback() throws {
-        let renderer = MarkdownPDFRenderer(options: PDFOptions(title: "Missing Fonts", conformance: .pdfUA1))
+        let renderer = MarkdownPDF.Render.Engine(options: MarkdownPDF.Render.Options(title: "Missing Fonts", conformance: .pdfUA1))
 
         #expect(
-            throws: MarkdownPDFError.unembeddedBaseFontsForConformance(profile: "PDF/UA-1", fonts: ["Helvetica"]),
+            throws: MarkdownPDF.Render.Failure.unembeddedBaseFontsForConformance(profile: "PDF/UA-1", fonts: ["Helvetica"]),
         ) {
             try renderer.render(markdown: "Plain text")
         }
@@ -340,19 +340,19 @@ struct PDFTaggedContentTests {
 
     @Test("PDF/A-2a profile requires a document title")
     func pdfA2AProfileRequiresDocumentTitle() throws {
-        let renderer = MarkdownPDFRenderer(options: PDFOptions(conformance: .pdfA2A))
+        let renderer = MarkdownPDF.Render.Engine(options: MarkdownPDF.Render.Options(conformance: .pdfA2A))
 
-        #expect(throws: MarkdownPDFError.missingConformanceTitle(profile: "PDF/A-2a")) {
+        #expect(throws: MarkdownPDF.Render.Failure.missingConformanceTitle(profile: "PDF/A-2a")) {
             try renderer.render(markdown: "# Missing title")
         }
     }
 
     @Test("PDF/A-2a profile rejects base font fallback")
     func pdfA2AProfileRejectsBaseFontFallback() throws {
-        let renderer = MarkdownPDFRenderer(options: PDFOptions(title: "Missing Fonts", conformance: .pdfA2A))
+        let renderer = MarkdownPDF.Render.Engine(options: MarkdownPDF.Render.Options(title: "Missing Fonts", conformance: .pdfA2A))
 
         #expect(
-            throws: MarkdownPDFError.unembeddedBaseFontsForConformance(profile: "PDF/A-2a", fonts: ["Helvetica"]),
+            throws: MarkdownPDF.Render.Failure.unembeddedBaseFontsForConformance(profile: "PDF/A-2a", fonts: ["Helvetica"]),
         ) {
             try renderer.render(markdown: "Plain text")
         }
@@ -361,10 +361,10 @@ struct PDFTaggedContentTests {
     @Test("Renderer tags lists tables figures and artifacts")
     func rendererTagsListsTablesFiguresAndArtifacts() throws {
         let directory = try TestImageAssets.directoryWithChartPNG(named: "chart.png")
-        let data = try MarkdownPDFRenderer(
-            options: PDFOptions(
-                pageSize: PDFOptions.PageSize(width: 340, height: 420),
-                margins: PDFOptions.Margins(top: 28, right: 28, bottom: 28, left: 28),
+        let data = try MarkdownPDF.Render.Engine(
+            options: MarkdownPDF.Render.Options(
+                pageSize: MarkdownPDF.Render.Options.PageSize(width: 340, height: 420),
+                margins: MarkdownPDF.Render.Options.Margins(top: 28, right: 28, bottom: 28, left: 28),
                 title: "Tagged Roles",
                 taggedPDF: .enabled,
             ),
@@ -402,14 +402,14 @@ struct PDFTaggedContentTests {
 
         try PDFValidation.requireSoundStructure(data, name: "tagged-roles")
         // The reader finds the same roles in the tree, and the figure with its description.
-        let elements = try PDFDocumentReader(data: data).structure.flatMap(\.flattened)
+        let elements = try MarkdownPDF.Inspect.Reader(data: data).structure.flatMap(\.flattened)
         #expect(Set(elements.map(\.type)).isSuperset(of: ["Document", "H1", "L", "LI", "Lbl", "LBody", "Table", "TR", "TH", "TD", "Figure"]))
         #expect(elements.first { $0.type == "Figure" }?.alternateText == "Chart pixels")
     }
 
     @Test("Renderer keeps tagged output disabled by default")
     func rendererKeepsTaggedOutputDisabledByDefault() throws {
-        let data = try MarkdownPDFRenderer().render(markdown: "Plain output")
+        let data = try MarkdownPDF.Render.Engine().render(markdown: "Plain output")
         let inspector = PDFInspector(data)
 
         #expect(!inspector.text.contains("/MarkInfo"))

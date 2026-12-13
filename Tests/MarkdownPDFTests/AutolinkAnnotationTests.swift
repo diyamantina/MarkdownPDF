@@ -7,8 +7,8 @@ import Testing
 /// that fails.
 @Suite("Links alone in a block reach the annotation")
 struct AutolinkAnnotationTests {
-    private func addresses(_ markdown: String) throws -> Set<PDFDocumentReader.LinkTarget> {
-        let reader = try PDFDocumentReader(data: MarkdownPDFRenderer(options: PDFOptions(title: "Links")).render(markdown: markdown))
+    private func addresses(_ markdown: String) throws -> Set<MarkdownPDF.Inspect.Reader.LinkTarget> {
+        let reader = try MarkdownPDF.Inspect.Reader(data: MarkdownPDF.Render.Engine(options: MarkdownPDF.Render.Options(title: "Links")).render(markdown: markdown))
         return Set(reader.links.map(\.target))
     }
 

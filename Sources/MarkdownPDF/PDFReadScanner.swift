@@ -71,7 +71,7 @@ struct PDFReadScanner {
     mutating func value(allowReferences: Bool = true) throws -> PDFReadValue {
         skipWhitespace()
         guard position < bytes.count else {
-            throw PDFDocumentReader.ReadError.malformed("the file ends inside an object")
+            throw MarkdownPDF.Inspect.Reader.ReadError.malformed("the file ends inside an object")
         }
         switch bytes[position] {
         case 0x2F:
@@ -96,7 +96,7 @@ struct PDFReadScanner {
     /// Reads the body of one more container, or refuses it past the limit.
     private mutating func nested<Body>(_ body: (inout Self) throws -> Body) throws -> Body {
         guard openContainers < Self.maximumNestingDepth else {
-            throw PDFDocumentReader.ReadError.malformed("arrays and dictionaries nest deeper than \(Self.maximumNestingDepth) levels")
+            throw MarkdownPDF.Inspect.Reader.ReadError.malformed("arrays and dictionaries nest deeper than \(Self.maximumNestingDepth) levels")
         }
         openContainers += 1
         defer { openContainers -= 1 }
@@ -108,7 +108,7 @@ struct PDFReadScanner {
         while true {
             skipWhitespace()
             guard position < bytes.count else {
-                throw PDFDocumentReader.ReadError.malformed("an array is not closed")
+                throw MarkdownPDF.Inspect.Reader.ReadError.malformed("an array is not closed")
             }
             if bytes[position] == 0x5D {
                 position += 1
@@ -129,7 +129,7 @@ struct PDFReadScanner {
         }
         guard let number = Double(text) else {
             position = start
-            throw PDFDocumentReader.ReadError.malformed("unexpected '\(text.isEmpty ? String(UnicodeScalar(bytes[start])) : text)' where an object should be")
+            throw MarkdownPDF.Inspect.Reader.ReadError.malformed("unexpected '\(text.isEmpty ? String(UnicodeScalar(bytes[start])) : text)' where an object should be")
         }
         // `12 0 R` is a reference: look ahead for a generation number and the R.
         if allowReferences, number >= 0, let object = Int(exactly: number) {
@@ -167,13 +167,13 @@ struct PDFReadScanner {
         while true {
             skipWhitespace()
             guard position < bytes.count else {
-                throw PDFDocumentReader.ReadError.malformed("a dictionary is not closed")
+                throw MarkdownPDF.Inspect.Reader.ReadError.malformed("a dictionary is not closed")
             }
             if consume(">>") {
                 return members
             }
             guard bytes[position] == 0x2F else {
-                throw PDFDocumentReader.ReadError.malformed("a dictionary key is not a name")
+                throw MarkdownPDF.Inspect.Reader.ReadError.malformed("a dictionary key is not a name")
             }
             position += 1
             let key = try nameText()
@@ -197,12 +197,12 @@ struct PDFReadScanner {
             if let digit = Self.hexValue(bytes[position]) {
                 digits.append(digit)
             } else if !Self.isWhitespace(bytes[position]) {
-                throw PDFDocumentReader.ReadError.malformed("a hexadecimal string holds a character that is not a digit")
+                throw MarkdownPDF.Inspect.Reader.ReadError.malformed("a hexadecimal string holds a character that is not a digit")
             }
             position += 1
         }
         guard position < bytes.count else {
-            throw PDFDocumentReader.ReadError.malformed("a hexadecimal string is not closed")
+            throw MarkdownPDF.Inspect.Reader.ReadError.malformed("a hexadecimal string is not closed")
         }
         position += 1
         if !digits.count.isMultiple(of: 2) {
@@ -264,7 +264,7 @@ struct PDFReadScanner {
                 output.append(byte)
             }
         }
-        throw PDFDocumentReader.ReadError.malformed("a string is not closed")
+        throw MarkdownPDF.Inspect.Reader.ReadError.malformed("a string is not closed")
     }
 
     // MARK: Indirect objects
@@ -274,13 +274,13 @@ struct PDFReadScanner {
     mutating func indirectObject(length: (Int) throws -> Int?) throws -> PDFReadValue {
         skipWhitespace()
         guard Double(word()) != nil else {
-            throw PDFDocumentReader.ReadError.malformed("an object does not start with its number")
+            throw MarkdownPDF.Inspect.Reader.ReadError.malformed("an object does not start with its number")
         }
         skipWhitespace()
         _ = word()
         skipWhitespace()
         guard consume("obj") else {
-            throw PDFDocumentReader.ReadError.malformed("an object lacks the obj keyword")
+            throw MarkdownPDF.Inspect.Reader.ReadError.malformed("an object lacks the obj keyword")
         }
         let object = try value()
         skipWhitespace()
@@ -300,7 +300,7 @@ struct PDFReadScanner {
         }
         // Subtraction, not a sum: a length near `Int.max` would overflow `position + count`.
         guard let count, count >= 0, count <= bytes.count - position else {
-            throw PDFDocumentReader.ReadError.malformed("a stream has no usable length")
+            throw MarkdownPDF.Inspect.Reader.ReadError.malformed("a stream has no usable length")
         }
         let body = Array(bytes[position ..< position + count])
         position += count
@@ -331,10 +331,10 @@ struct PDFReadScanner {
             case "true": operands.append(.boolean(true))
             case "false": operands.append(.boolean(false))
             case "null": operands.append(.null)
-            case "BI": throw PDFDocumentReader.ReadError.unsupported("an inline image in a content stream")
+            case "BI": throw MarkdownPDF.Inspect.Reader.ReadError.unsupported("an inline image in a content stream")
             case "":
                 position = start + 1
-                throw PDFDocumentReader.ReadError.malformed("a content stream holds a stray delimiter")
+                throw MarkdownPDF.Inspect.Reader.ReadError.malformed("a content stream holds a stray delimiter")
             default:
                 return (name, operands)
             }

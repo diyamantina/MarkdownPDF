@@ -14,7 +14,7 @@ struct LinkTrailingQuoteRenderTests {
     func linkWithTrailingQuoteDoesNotCrash(_ markdown: String) throws {
         // The only `"` sits at the end, so it is not a title opener. Treating it as
         // one built an inverted range and aborted the whole render.
-        let data = try MarkdownPDFRenderer().render(markdown: markdown)
+        let data = try MarkdownPDF.Render.Engine().render(markdown: markdown)
         #expect(!data.isEmpty)
     }
 }

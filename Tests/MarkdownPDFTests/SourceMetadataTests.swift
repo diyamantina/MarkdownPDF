@@ -9,13 +9,13 @@ import Testing
 struct SourceMetadataTests {
     private let markdown = "# Article\n\nBody."
 
-    private func read(_ options: PDFOptions) throws -> PDFDocumentReader {
-        try PDFDocumentReader(data: MarkdownPDFRenderer(options: options).render(markdown: markdown))
+    private func read(_ options: MarkdownPDF.Render.Options) throws -> MarkdownPDF.Inspect.Reader {
+        try MarkdownPDF.Inspect.Reader(data: MarkdownPDF.Render.Engine(options: options).render(markdown: markdown))
     }
 
     @Test("The three fields read back from the Info dictionary")
     func readBack() throws {
-        let document = try read(PDFOptions(
+        let document = try read(MarkdownPDF.Render.Options(
             title: "Article", sourceURL: "https://example.com/blog/article/", subject: "A subject", keywords: "pdf, markdown",
         ))
         #expect(document.sourceURL == "https://example.com/blog/article/")
@@ -25,7 +25,7 @@ struct SourceMetadataTests {
 
     @Test("The XMP packet holds dc:source, dc:description and pdf:Keywords")
     func xmp() throws {
-        let document = try read(PDFOptions(
+        let document = try read(MarkdownPDF.Render.Options(
             title: "Article", sourceURL: "https://example.com/a?x=1&y=2", subject: "S", keywords: "k1, k2",
         ))
         let xmp = try #require(document.xmpMetadata)
@@ -44,16 +44,16 @@ struct SourceMetadataTests {
         "https://example.com/" + String(repeating: "long-segment/", count: 400) + "end",
     ])
     func awkwardRoundTrip(address: String) throws {
-        let document = try read(PDFOptions(title: "Article", sourceURL: address))
+        let document = try read(MarkdownPDF.Render.Options(title: "Article", sourceURL: address))
         #expect(document.sourceURL == address)
     }
 
     @Test("Nothing is written when the fields are unset, empty or only whitespace, and the bytes are those of the default")
     func unsetWritesNothing() throws {
-        let plain = try MarkdownPDFRenderer(options: PDFOptions(title: "Article")).render(markdown: markdown)
-        let blank = try MarkdownPDFRenderer(options: PDFOptions(title: "Article", sourceURL: "", subject: "  ", keywords: "\n")).render(markdown: markdown)
+        let plain = try MarkdownPDF.Render.Engine(options: MarkdownPDF.Render.Options(title: "Article")).render(markdown: markdown)
+        let blank = try MarkdownPDF.Render.Engine(options: MarkdownPDF.Render.Options(title: "Article", sourceURL: "", subject: "  ", keywords: "\n")).render(markdown: markdown)
         #expect(plain == blank)
-        let document = try PDFDocumentReader(data: plain)
+        let document = try MarkdownPDF.Inspect.Reader(data: plain)
         #expect(document.sourceURL == nil)
         #expect(document.subject == nil)
         #expect(document.keywords == nil)
@@ -62,13 +62,13 @@ struct SourceMetadataTests {
 
     @Test("Leading and trailing whitespace is trimmed")
     func trimmed() throws {
-        let document = try read(PDFOptions(title: "Article", sourceURL: "  https://example.com/x \n"))
+        let document = try read(MarkdownPDF.Render.Options(title: "Article", sourceURL: "  https://example.com/x \n"))
         #expect(document.sourceURL == "https://example.com/x")
     }
 
     @Test("A source address without a title is still written")
     func withoutTitle() throws {
-        let document = try read(PDFOptions(sourceURL: "https://example.com/only"))
+        let document = try read(MarkdownPDF.Render.Options(sourceURL: "https://example.com/only"))
         #expect(document.title == nil)
         #expect(document.sourceURL == "https://example.com/only")
     }
@@ -76,13 +76,13 @@ struct SourceMetadataTests {
     /// The control: the checks above can fail. A different address must read back as a different value.
     @Test("A planted wrong value is seen")
     func plantedWrongValue() throws {
-        let document = try read(PDFOptions(title: "Article", sourceURL: "https://example.com/one"))
+        let document = try read(MarkdownPDF.Render.Options(title: "Article", sourceURL: "https://example.com/one"))
         #expect(document.sourceURL != "https://example.com/two")
     }
 
     @Test("A tagged PDF/UA and PDF/A document carries the address too")
     func withConformance() throws {
-        let options = PDFOptions(
+        let options = MarkdownPDF.Render.Options(
             embeddedFonts: .dejaVu, title: "Article", taggedPDF: .enabled, conformance: .pdfUA1AndPDFA2A,
             sourceURL: "https://example.com/c",
         )

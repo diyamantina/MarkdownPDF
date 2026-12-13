@@ -49,7 +49,7 @@ struct ChartFixtureLabelTests {
 
     @Test("each chart's text lies inside the page and the frame")
     func insideFrame() throws {
-        let options = PDFOptions()
+        let options = MarkdownPDF.Render.Options()
         let frame = ChartTickLabelKey.frame(
             pageWidth: options.pageSize.width,
             marginLeft: options.margins.left,
@@ -58,9 +58,9 @@ struct ChartFixtureLabelTests {
         let charts = Self.charts
         var runCount = 0
         for chart in charts {
-            let pdf = try MarkdownPDFRenderer(options: options).render(markdown: chart.markdown)
+            let pdf = try MarkdownPDF.Render.Engine(options: options).render(markdown: chart.markdown)
             try PDFValidation.writeArtifact(pdf, name: "chart-fixtures/\(chart.name).pdf")
-            for run in try PDFDocumentReader(data: pdf).pages.flatMap(\.runs) where !run.text.trimmingCharacters(in: .whitespaces).isEmpty {
+            for run in try MarkdownPDF.Inspect.Reader(data: pdf).pages.flatMap(\.runs) where !run.text.trimmingCharacters(in: .whitespaces).isEmpty {
                 runCount += 1
                 #expect(
                     run.x >= frame.lowerBound - 0.01 && run.x + run.width <= frame.upperBound + 0.01,

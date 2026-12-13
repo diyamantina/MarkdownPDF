@@ -15,9 +15,9 @@ struct ChartTickLabelTests {
     /// What a rendered chart shows: its frame as drawn, and its label runs.
     private struct Drawn {
         var box: (x: Double, y: Double, width: Double, height: Double)
-        var xLabels: [PDFDocumentReader.TextRun]
-        var yLabels: [PDFDocumentReader.TextRun]
-        var all: [PDFDocumentReader.TextRun]
+        var xLabels: [MarkdownPDF.Inspect.Reader.TextRun]
+        var yLabels: [MarkdownPDF.Inspect.Reader.TextRun]
+        var all: [MarkdownPDF.Inspect.Reader.TextRun]
     }
 
     private static let pageHeight = 792.0
@@ -26,11 +26,11 @@ struct ChartTickLabelTests {
     /// The chart of the key, rendered and read back, or `nil` when the renderer reported the chart as not drawable and
     /// printed its source instead.
     private static func draw(_ key: ChartTickLabelKey) throws -> Drawn? {
-        let options = PDFOptions(
-            pageSize: PDFOptions.PageSize(width: key.pageWidth, height: pageHeight),
-            margins: PDFOptions.Margins(top: 36, right: key.margin, bottom: 36, left: key.margin),
+        let options = MarkdownPDF.Render.Options(
+            pageSize: MarkdownPDF.Render.Options.PageSize(width: key.pageWidth, height: pageHeight),
+            margins: MarkdownPDF.Render.Options.Margins(top: 36, right: key.margin, bottom: 36, left: key.margin),
         )
-        let pdf = try MarkdownPDFRenderer(options: options).render(markdown: key.markdown)
+        let pdf = try MarkdownPDF.Render.Engine(options: options).render(markdown: key.markdown)
         let text = String(decoding: pdf, as: UTF8.self)
         let expression = try NSRegularExpression(pattern: #"(-?[0-9.]+) (-?[0-9.]+) (-?[0-9.]+) (-?[0-9.]+) re"#)
         let range = NSRange(text.startIndex..., in: text)
@@ -42,7 +42,7 @@ struct ChartTickLabelTests {
         guard let box = boxes.first(where: { abs($0[2] - frameWidth) < tolerance && $0[3] >= 170 }) else {
             return nil
         }
-        let pages = try PDFDocumentReader(data: pdf).pages
+        let pages = try MarkdownPDF.Inspect.Reader(data: pdf).pages
         try #require(pages.count == 1, "a single chart takes one page")
         let runs = pages[0].runs.filter { !$0.text.trimmingCharacters(in: .whitespaces).isEmpty }
         let numeric = runs.filter { Double($0.text) != nil }
@@ -79,7 +79,7 @@ struct ChartTickLabelTests {
         compare(drawn.yLabels, with: key.yLabels, axis: "y", name)
     }
 
-    private static func compare(_ runs: [PDFDocumentReader.TextRun], with labels: [ChartTickLabelKey.Label], axis: String, _ name: String) {
+    private static func compare(_ runs: [MarkdownPDF.Inspect.Reader.TextRun], with labels: [ChartTickLabelKey.Label], axis: String, _ name: String) {
         #expect(runs.map(\.text) == labels.map(\.text), Comment(rawValue: "the \(axis) axis shows other labels than the key says: \(name)"))
         for (run, label) in zip(runs, labels) where run.text == label.text {
             #expect(abs(run.x - label.left) < tolerance, Comment(rawValue: "\(axis) label '\(run.text)' starts at \(run.x), the key says \(label.left): \(name)"))

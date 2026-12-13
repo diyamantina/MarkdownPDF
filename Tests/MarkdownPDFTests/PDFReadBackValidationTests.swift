@@ -40,22 +40,22 @@ struct PDFReadBackValidationTests {
     @Test("The reader reports the minimal PDF version and page count")
     func readerReportsMinimalPDFMetadata() throws {
         // An encrypted file is refused by the reader, so reading it at all says it is not encrypted.
-        let document = try PDFDocumentReader(data: minimalPDF)
+        let document = try MarkdownPDF.Inspect.Reader(data: minimalPDF)
 
         #expect(document.version == "1.4")
         #expect(document.pageCount == 1)
         // A document with no title and no author carries no Info dictionary.
         #expect(document.producer == nil)
         #expect(document.title == nil)
-        #expect(document.pages[0].size == PDFOptions().pageSize)
+        #expect(document.pages[0].size == MarkdownPDF.Render.Options().pageSize)
     }
 
     @Test("The reader reports deterministic document title metadata")
     func readerReportsDeterministicDocumentTitleMetadata() throws {
-        let data = try MarkdownPDFRenderer(
-            options: PDFOptions(title: "Navigation Article"),
+        let data = try MarkdownPDF.Render.Engine(
+            options: MarkdownPDF.Render.Options(title: "Navigation Article"),
         ).render(markdown: "# Intro\n\nBody.")
-        let document = try PDFDocumentReader(data: data)
+        let document = try MarkdownPDF.Inspect.Reader(data: data)
 
         #expect(document.title == "Navigation Article")
         #expect(document.producer == "MarkdownPDF")
@@ -70,7 +70,7 @@ struct PDFReadBackValidationTests {
 
     @Test("The minimal PDF page shows its text inside the page")
     func minimalPDFPageShowsItsText() throws {
-        let document = try PDFDocumentReader(data: minimalPDF)
+        let document = try MarkdownPDF.Inspect.Reader(data: minimalPDF)
         PDFValidation.expectFirstPageHasContent(document, name: "minimal")
         let layout = ReaderTextLayout(document)
         #expect(layout.words.map(\.text) == ["Hello", "from", "MarkdownPDF."])
@@ -115,7 +115,7 @@ struct PDFReadBackValidationTests {
 
     private var minimalPDF: Data {
         get throws {
-            try MarkdownPDFRenderer().render(markdown: minimalMarkdown)
+            try MarkdownPDF.Render.Engine().render(markdown: minimalMarkdown)
         }
     }
 }

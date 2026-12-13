@@ -58,7 +58,7 @@ struct FixtureTests {
     @Test("Renders demo CV fixture")
     func rendersDemoCVFixture() throws {
         let fixture = try demoCVFixture()
-        let data = try MarkdownPDFRenderer().render(markdown: fixture)
+        let data = try MarkdownPDF.Render.Engine().render(markdown: fixture)
         let text = String(decoding: data, as: UTF8.self)
 
         #expect(text.hasPrefix("%PDF-1.4"))
@@ -91,7 +91,7 @@ struct FixtureTests {
 
             PDFValidation.expectSoundStructure(data, name: fixtureName)
 
-            let document = try PDFDocumentReader(data: data)
+            let document = try MarkdownPDF.Inspect.Reader(data: data)
             #expect(document.version == "1.4", "Unexpected PDF version for \(fixtureName): \(document.version)")
             #expect(document.pageCount == inspector.pageCount, "The reader and the inspector count different pages for \(fixtureName)")
             #expect(
@@ -204,7 +204,7 @@ struct FixtureTests {
     func a4ManuscriptFixtureCoversManuscriptScalePortableMarkdown() throws {
         let data = try renderArticleFixture(named: "a4-manuscript.md")
         let inspector = PDFInspector(data)
-        let document = try PDFDocumentReader(data: data)
+        let document = try MarkdownPDF.Inspect.Reader(data: data)
         let extractedText = document.text
         let normalizedText = normalizedExtractedText(extractedText)
 
@@ -286,7 +286,7 @@ struct FixtureTests {
             allowedAssetNames: wwdcLargeStressAssetNames,
             marker: "WWDC Ray Tracing Large Fixture Stress Marker",
         )
-        let data = try MarkdownPDFRenderer(
+        let data = try MarkdownPDF.Render.Engine(
             options: externalFixtureOptions(title: "WWDC 2019 Session 613 Ray Tracing with Metal Large Stress"),
         ).render(
             markdown: markdown,
@@ -299,7 +299,7 @@ struct FixtureTests {
 
         PDFValidation.expectSoundStructure(data, name: artifactName)
 
-        let document = try PDFDocumentReader(data: data)
+        let document = try MarkdownPDF.Inspect.Reader(data: data)
         #expect(document.pageCount >= 25, "Only \(document.pageCount) pages for \(artifactName)")
         #expect(PDFValidation.pagesAreA4(document))
 
@@ -360,8 +360,8 @@ struct FixtureTests {
             ("![missing](missing.png)", "missing"),
             ("![unsupported](unsupported.gif)", "unsupported"),
         ] {
-            let first = try MarkdownPDFRenderer().render(markdown: markdown, assetsBaseURL: directory)
-            let second = try MarkdownPDFRenderer().render(markdown: markdown, assetsBaseURL: directory)
+            let first = try MarkdownPDF.Render.Engine().render(markdown: markdown, assetsBaseURL: directory)
+            let second = try MarkdownPDF.Render.Engine().render(markdown: markdown, assetsBaseURL: directory)
             #expect(!first.isEmpty)
             #expect(Array(first) == Array(second), "render of \(label) image is non-deterministic")
             let text = try PDFValidation.text(first)
@@ -406,7 +406,7 @@ struct FixtureTests {
 
     @Test("Scientific article fixture covers links, image fallback, and Mermaid")
     func scientificArticleFixtureCoversLinksImageFallbackAndMermaid() throws {
-        let data = try MarkdownPDFRenderer().render(markdown: fixture(named: "scientific-article.md"))
+        let data = try MarkdownPDF.Render.Engine().render(markdown: fixture(named: "scientific-article.md"))
         let inspector = PDFInspector(data)
         let streamText = inspector.streams.map(\.body).joined(separator: "\n")
 
@@ -424,7 +424,7 @@ struct FixtureTests {
     #if canImport(MarkdownPDFMac)
         @Test("Mac product renders scientific article fixture")
         func macProductRendersScientificArticleFixture() throws {
-            let data = try MarkdownPDFMacRenderer().render(markdown: fixture(named: "scientific-article.md"))
+            let data = try MarkdownPDF.Mac.Renderer().render(markdown: fixture(named: "scientific-article.md"))
             let inspector = PDFInspector(data)
 
             #expect(inspector.text.hasPrefix("%PDF-1.4"))
@@ -436,13 +436,13 @@ struct FixtureTests {
 
     @Test("Math formula corpus typesets the supported subset and falls back to visible source")
     func mathFormulaCorpusRendersSubsetAndFallback() throws {
-        let data = try MarkdownPDFRenderer(
-            options: PDFOptions(mathTypesetting: .enabled),
+        let data = try MarkdownPDF.Render.Engine(
+            options: MarkdownPDF.Render.Options(mathTypesetting: .enabled),
         ).render(markdown: fixture(named: "math-formulas.md"))
         try PDFValidation.writeArtifact(data, name: "math-formulas.pdf")
         let inspector = PDFInspector(data)
         PDFValidation.expectSoundStructure(data, name: "math-formulas")
-        let document = try PDFDocumentReader(data: data)
+        let document = try MarkdownPDF.Inspect.Reader(data: data)
         let extractedText = document.text
         let extracted = normalizedExtractedText(extractedText)
         let streamText = inspector.streams.map(\.body).joined(separator: "\n")
@@ -478,7 +478,7 @@ struct FixtureTests {
 
     @Test("CJK corpus renders validly and uses the portable fallback without a CJK font")
     func cjkCorpusRendersWithPortableFallback() throws {
-        let data = try MarkdownPDFRenderer().render(markdown: fixture(named: "cjk-corpus.md"))
+        let data = try MarkdownPDF.Render.Engine().render(markdown: fixture(named: "cjk-corpus.md"))
         try PDFValidation.writeArtifact(data, name: "cjk-corpus.pdf")
         let inspector = PDFInspector(data)
         PDFValidation.expectSoundStructure(data, name: "cjk-corpus")
@@ -511,7 +511,7 @@ struct FixtureTests {
     }
 
     private func renderArticleFixture(named fixtureName: String) throws -> Data {
-        try MarkdownPDFRenderer(options: articleFixtureOptions(for: fixtureName)).render(
+        try MarkdownPDF.Render.Engine(options: articleFixtureOptions(for: fixtureName)).render(
             markdown: fixture(named: fixtureName),
             assetsBaseURL: articleFixtureAssetsBaseURL(for: fixtureName),
         )
@@ -534,7 +534,7 @@ struct FixtureTests {
             try fixture(named: "\(directory)/README.md")
         }
         let artifactName = providedArtifactName ?? directory
-        let data = try MarkdownPDFRenderer(options: externalFixtureOptions(title: title)).render(
+        let data = try MarkdownPDF.Render.Engine(options: externalFixtureOptions(title: title)).render(
             markdown: markdown,
             assetsBaseURL: externalFixtureAssetsBaseURL(directory: directory),
         )
@@ -555,7 +555,7 @@ struct FixtureTests {
 
         PDFValidation.expectSoundStructure(data, name: artifactName)
 
-        let document = try PDFDocumentReader(data: data)
+        let document = try MarkdownPDF.Inspect.Reader(data: data)
         #expect(PDFValidation.pagesAreA4(document))
         #expect(document.pageCount == inspector.pageCount, "The reader and the inspector count different pages for \(directory)")
 
@@ -576,7 +576,7 @@ struct FixtureTests {
         minimumPDFBytes: Int,
     ) throws {
         let markdown = try fixture(named: fixtureName)
-        let data = try MarkdownPDFRenderer(options: externalFixtureOptions(title: title)).render(markdown: markdown)
+        let data = try MarkdownPDF.Render.Engine(options: externalFixtureOptions(title: title)).render(markdown: markdown)
         let inspector = PDFInspector(data)
 
         try PDFValidation.writeArtifact(data, name: "\(artifactName).pdf")
@@ -591,7 +591,7 @@ struct FixtureTests {
 
         PDFValidation.expectSoundStructure(data, name: artifactName)
 
-        let document = try PDFDocumentReader(data: data)
+        let document = try MarkdownPDF.Inspect.Reader(data: data)
         #expect(PDFValidation.pagesAreA4(document))
         #expect(document.pageCount == inspector.pageCount, "The reader and the inspector count different pages for \(fixtureName)")
 
@@ -602,11 +602,11 @@ struct FixtureTests {
         PDFValidation.expectFirstPageHasContent(document, name: artifactName)
     }
 
-    private func articleFixtureOptions(for fixtureName: String) -> PDFOptions {
+    private func articleFixtureOptions(for fixtureName: String) -> MarkdownPDF.Render.Options {
         if ["article-grade-stress.md", "hard-markdown-corpus.md", "crazy-markdown-torture.md"].contains(fixtureName) {
-            return PDFOptions(
-                pageSize: PDFOptions.PageSize(width: 260, height: 320),
-                margins: PDFOptions.Margins(top: 24, right: 22, bottom: 24, left: 22),
+            return MarkdownPDF.Render.Options(
+                pageSize: MarkdownPDF.Render.Options.PageSize(width: 260, height: 320),
+                margins: MarkdownPDF.Render.Options.Margins(top: 24, right: 22, bottom: 24, left: 22),
                 baseFontSize: 10,
                 title: expectedTextFragment(for: fixtureName),
                 tableOfContents: .enabled,
@@ -614,22 +614,22 @@ struct FixtureTests {
         }
 
         if fixtureName == "a4-manuscript.md" {
-            return PDFOptions(
+            return MarkdownPDF.Render.Options(
                 pageSize: .a4,
-                margins: PDFOptions.Margins(top: 56, right: 54, bottom: 56, left: 54),
+                margins: MarkdownPDF.Render.Options.Margins(top: 56, right: 54, bottom: 56, left: 54),
                 baseFontSize: 11,
                 title: "Portable A4 Manuscript Fixture",
                 tableOfContents: .enabled,
             )
         }
 
-        return PDFOptions()
+        return MarkdownPDF.Render.Options()
     }
 
-    private func externalFixtureOptions(title: String) -> PDFOptions {
-        PDFOptions(
+    private func externalFixtureOptions(title: String) -> MarkdownPDF.Render.Options {
+        MarkdownPDF.Render.Options(
             pageSize: .a4,
-            margins: PDFOptions.Margins(top: 56, right: 54, bottom: 56, left: 54),
+            margins: MarkdownPDF.Render.Options.Margins(top: 56, right: 54, bottom: 56, left: 54),
             baseFontSize: 10,
             title: title,
             tableOfContents: .enabled,

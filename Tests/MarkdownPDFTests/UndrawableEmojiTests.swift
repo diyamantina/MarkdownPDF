@@ -10,14 +10,14 @@ struct UndrawableEmojiTests {
     /// The colour face of these tests: an OLDER emoji face (the face bundled before Twemoji 17.0.3, kept as a fixture), given as the caller's face. The
     /// bundled face now draws every emoji the platform's Unicode data knows, so an emoji "no face can draw" needs a face that is older than the data; the
     /// feature (omitting an emoji nothing draws) is the same for a caller's face of any age.
-    private static let olderFace: PDFOptions.EmbeddedFontSource? = {
+    private static let olderFace: MarkdownPDF.Render.Options.EmbeddedFontSource? = {
         let url = URL(fileURLWithPath: #filePath).deletingLastPathComponent()
             .appendingPathComponent("Fixtures/OlderEmojiFace/Twemoji.Mozilla.ttf")
-        return (try? Data(contentsOf: url)).map { PDFOptions.EmbeddedFontSource(data: $0, baseName: "Twemoji") }
+        return (try? Data(contentsOf: url)).map { MarkdownPDF.Render.Options.EmbeddedFontSource(data: $0, baseName: "Twemoji") }
     }()
 
-    private static var fonts: PDFOptions.EmbeddedFonts {
-        var fonts = PDFOptions.EmbeddedFonts.dejaVu
+    private static var fonts: MarkdownPDF.Render.Options.EmbeddedFonts {
+        var fonts = MarkdownPDF.Render.Options.EmbeddedFonts.dejaVu
         fonts.emoji = olderFace
         return fonts
     }
@@ -37,9 +37,9 @@ struct UndrawableEmojiTests {
         return found
     }()
 
-    private func words(_ markdown: String, omit: Bool = true) throws -> [PDFDocumentReader.Word] {
-        let renderer = MarkdownPDFRenderer(options: PDFOptions(embeddedFonts: Self.fonts, omitUndrawableEmoji: omit))
-        return try PDFDocumentReader(data: renderer.render(markdown: markdown)).pages.flatMap(\.words)
+    private func words(_ markdown: String, omit: Bool = true) throws -> [MarkdownPDF.Inspect.Reader.Word] {
+        let renderer = MarkdownPDF.Render.Engine(options: MarkdownPDF.Render.Options(embeddedFonts: Self.fonts, omitUndrawableEmoji: omit))
+        return try MarkdownPDF.Inspect.Reader(data: renderer.render(markdown: markdown)).pages.flatMap(\.words)
     }
 
     @Test("with the option off, as by default, the text is as written and the heading keeps the gap of the missing-glyph box")

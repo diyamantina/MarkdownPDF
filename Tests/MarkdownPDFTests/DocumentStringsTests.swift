@@ -11,17 +11,17 @@ struct DocumentStringsTests {
 
     @Test("The default is Unicode: the strings of the outline and the Info dictionary keep every character")
     func defaultIsUnicode() {
-        #expect(PDFOptions().documentStrings == .unicode)
+        #expect(MarkdownPDF.Render.Options().documentStrings == .unicode)
     }
 
     @Test("An explicit Unicode render is byte identical to the default render")
     func explicitUnicodeMatchesDefault() throws {
         let markdown = "# \(name)\n\n## Logro\u{00F1}o \u{2192} Skopje\n\nBody."
-        let implicit = try MarkdownPDFRenderer(
-            options: PDFOptions(title: name, taggedPDF: .enabled, author: name),
+        let implicit = try MarkdownPDF.Render.Engine(
+            options: MarkdownPDF.Render.Options(title: name, taggedPDF: .enabled, author: name),
         ).render(markdown: markdown)
-        let explicit = try MarkdownPDFRenderer(
-            options: PDFOptions(title: name, taggedPDF: .enabled, author: name, documentStrings: .unicode),
+        let explicit = try MarkdownPDF.Render.Engine(
+            options: MarkdownPDF.Render.Options(title: name, taggedPDF: .enabled, author: name, documentStrings: .unicode),
         ).render(markdown: markdown)
 
         #expect(implicit == explicit)
@@ -38,23 +38,23 @@ struct DocumentStringsTests {
         "Mihaljevi\u{0107} \u{201C}quoted\u{201D} \u{20AC}5",
     ])
     func outlineReadsBackWhole(heading: String) throws {
-        let data = try MarkdownPDFRenderer().render(markdown: "# \(heading)\n\nBody.\n")
-        let document = try PDFDocumentReader(data: data)
+        let data = try MarkdownPDF.Render.Engine().render(markdown: "# \(heading)\n\nBody.\n")
+        let document = try MarkdownPDF.Inspect.Reader(data: data)
         #expect(document.outline.map(\.title) == [heading], Comment(rawValue: "\(document.outline.map(\.title))"))
     }
 
     @Test("The Info title and author read back whole too")
     func infoReadsBackWhole() throws {
-        let data = try MarkdownPDFRenderer(options: PDFOptions(title: "\u{1F9E9} A \u{2014} B", author: name)).render(markdown: "Body.\n")
-        let document = try PDFDocumentReader(data: data)
+        let data = try MarkdownPDF.Render.Engine(options: MarkdownPDF.Render.Options(title: "\u{1F9E9} A \u{2014} B", author: name)).render(markdown: "Body.\n")
+        let document = try MarkdownPDF.Inspect.Reader(data: data)
         #expect(document.title == "\u{1F9E9} A \u{2014} B")
         #expect(document.author == name)
     }
 
     @Test("WinAnsi, asked for, still writes the old bytes: the em dash is one byte and the emoji a question mark")
     func winAnsiAskedFor() throws {
-        let data = try MarkdownPDFRenderer(options: PDFOptions(documentStrings: .winAnsi)).render(markdown: "# \u{1F9E9} A \u{2014} B\n\nBody.\n")
-        #expect(try PDFDocumentReader(data: data).outline.map(\.title) != ["\u{1F9E9} A \u{2014} B"])
+        let data = try MarkdownPDF.Render.Engine(options: MarkdownPDF.Render.Options(documentStrings: .winAnsi)).render(markdown: "# \u{1F9E9} A \u{2014} B\n\nBody.\n")
+        #expect(try MarkdownPDF.Inspect.Reader(data: data).outline.map(\.title) != ["\u{1F9E9} A \u{2014} B"])
     }
 
     @Test("WinAnsi still replaces a character it cannot hold")
@@ -144,11 +144,11 @@ struct DocumentStringsTests {
     @Test("A document with only ASCII strings renders the same bytes in both modes")
     func asciiDocumentIsIdenticalInBothModes() throws {
         let markdown = "# Intro\n\n## Details\n\nBody text.\n"
-        let winAnsi = try MarkdownPDFRenderer(
-            options: PDFOptions(title: "Report", taggedPDF: .enabled, author: "A. Writer"),
+        let winAnsi = try MarkdownPDF.Render.Engine(
+            options: MarkdownPDF.Render.Options(title: "Report", taggedPDF: .enabled, author: "A. Writer"),
         ).render(markdown: markdown)
-        let unicode = try MarkdownPDFRenderer(
-            options: PDFOptions(title: "Report", taggedPDF: .enabled, author: "A. Writer", documentStrings: .unicode),
+        let unicode = try MarkdownPDF.Render.Engine(
+            options: MarkdownPDF.Render.Options(title: "Report", taggedPDF: .enabled, author: "A. Writer", documentStrings: .unicode),
         ).render(markdown: markdown)
 
         #expect(winAnsi == unicode)
@@ -156,8 +156,8 @@ struct DocumentStringsTests {
 
     @Test("A Unicode render keeps the name in the Info dictionary and the outline, and stays a valid file")
     func unicodeRenderKeepsName() throws {
-        let data = try MarkdownPDFRenderer(
-            options: PDFOptions(title: name, author: name, documentStrings: .unicode),
+        let data = try MarkdownPDF.Render.Engine(
+            options: MarkdownPDF.Render.Options(title: name, author: name, documentStrings: .unicode),
         ).render(markdown: "# \(name)\n\nBody.")
         let inspector = PDFInspector(data)
 
@@ -171,10 +171,10 @@ struct DocumentStringsTests {
 
     @Test("The reader reads the Unicode title and author back")
     func readerReadsUnicodeTitle() throws {
-        let data = try MarkdownPDFRenderer(
-            options: PDFOptions(title: name, author: name, documentStrings: .unicode),
+        let data = try MarkdownPDF.Render.Engine(
+            options: MarkdownPDF.Render.Options(title: name, author: name, documentStrings: .unicode),
         ).render(markdown: "# \(name)\n\nBody.")
-        let document = try PDFDocumentReader(data: data)
+        let document = try MarkdownPDF.Inspect.Reader(data: data)
 
         #expect(document.title == name)
         #expect(document.author == name)

@@ -33,7 +33,7 @@ struct MermaidRenderTests {
 
         func pageCount(fillerParagraphs: Int) throws -> Int {
             let markdown = String(repeating: "Filler.\n\n", count: fillerParagraphs) + diagram
-            return try PDFInspector(MarkdownPDFRenderer().render(markdown: markdown)).pageCount
+            return try PDFInspector(MarkdownPDF.Render.Engine().render(markdown: markdown)).pageCount
         }
 
         // 34 paragraphs plus the diagram is the last layout that fits one page.
@@ -48,7 +48,7 @@ struct MermaidRenderTests {
     private func expectFigureTrailingSpacing(fenceInfo: String, body: String) throws {
         let fence = "```"
         let markdown = "Above.\n\n\(fence)\(fenceInfo)\n\(body)\n\(fence)\n\nBelow.\n"
-        let data = try MarkdownPDFRenderer().render(markdown: markdown)
+        let data = try MarkdownPDF.Render.Engine().render(markdown: markdown)
         let lines = PDFInspector(data).text.split(separator: "\n")
 
         // The figure frame is the widest filled rectangle on the page.
@@ -73,8 +73,8 @@ struct MermaidRenderTests {
             "no paragraph after the \(fenceInfo) figure",
         )
 
-        let baseFontSize = PDFOptions().baseFontSize
-        let paragraphSpacing = baseFontSize * PDFOptions.Theme.default.style(for: .paragraph).spacingAfterMultiplier
+        let baseFontSize = MarkdownPDF.Render.Options().baseFontSize
+        let paragraphSpacing = baseFontSize * MarkdownPDF.Render.Options.Theme.default.style(for: .paragraph).spacingAfterMultiplier
         #expect(abs((frameBottom - belowBaseline) - (12 + paragraphSpacing)) < 0.01)
         #expect(frameBottom - belowBaseline > 12)
     }
@@ -89,7 +89,7 @@ struct MermaidRenderTests {
         ```
         """
 
-        let data = try MarkdownPDFRenderer().render(markdown: markdown)
+        let data = try MarkdownPDF.Render.Engine().render(markdown: markdown)
         let inspector = PDFInspector(data)
 
         // Neither the dashed edge nor the cycle drops the diagram to its source.
@@ -107,7 +107,7 @@ struct MermaidRenderTests {
         ```
         """
 
-        let data = try MarkdownPDFRenderer().render(markdown: markdown)
+        let data = try MarkdownPDF.Render.Engine().render(markdown: markdown)
         let inspector = PDFInspector(data)
         let lines = inspector.text.split(separator: "\n").map(String.init)
 
@@ -186,7 +186,7 @@ struct MermaidRenderTests {
     }
 
     private func rendered(_ diagram: String) throws -> PDFInspector {
-        try PDFInspector(MarkdownPDFRenderer().render(markdown: "```mermaid\n\(diagram)\n```\n"))
+        try PDFInspector(MarkdownPDF.Render.Engine().render(markdown: "```mermaid\n\(diagram)\n```\n"))
     }
 
     @Test("A subgraph is a titled frame around its nodes, laid out in its own direction")
@@ -386,7 +386,7 @@ struct MermaidRenderTests {
         ```
         """
 
-        let data = try MarkdownPDFRenderer().render(markdown: markdown)
+        let data = try MarkdownPDF.Render.Engine().render(markdown: markdown)
         let inspector = PDFInspector(data)
 
         // Four wide nodes in a row exceed the content width; the engine shrinks the

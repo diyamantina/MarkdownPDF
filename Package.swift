@@ -50,8 +50,12 @@ let package = Package(
     ],
     targets: [
         .target(
+            name: "MarkdownPDFNamespace",
+        ),
+        .target(
             name: "MarkdownPDF",
             dependencies: [
+                "MarkdownPDFNamespace",
                 .product(name: "MathTypeset", package: "MathTypeset"),
                 .product(name: "ExtendedMarkdown", package: "ExtendedMarkdown"),
             ],

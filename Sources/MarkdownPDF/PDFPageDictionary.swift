@@ -1,6 +1,6 @@
 struct PDFPageDictionary {
     var parent: PDFSyntax.Reference
-    var mediaBox: PDFOptions.PageSize
+    var mediaBox: MarkdownPDF.Render.Options.PageSize
     var resources: PDFSyntax.Dictionary
     var contents: PDFSyntax.Reference
     var annotations: [PDFSyntax.Reference]

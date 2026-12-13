@@ -22,16 +22,16 @@ struct MathItalicGlyphTests {
         ("Take $a - h$ here.", true), ("$$\na - h\n$$", true), ("Take a - h here.", false),
     ])
     func plainLetters(markdown: String, usesMathFace: Bool) throws {
-        var options = PDFOptions()
+        var options = MarkdownPDF.Render.Options()
         options.mathTypesetting = .enabled
-        let data = try MarkdownPDFRenderer(options: options).render(markdown: markdown)
+        let data = try MarkdownPDF.Render.Engine(options: options).render(markdown: markdown)
         #expect(String(decoding: data, as: UTF8.self).contains("LatinModernMath") == usesMathFace)
     }
 
     @Test("inline Greek reads back as the Greek letter")
     func greekReadBack() throws {
-        let data = try MarkdownPDFRenderer(options: PDFOptions(mathTypesetting: .enabled)).render(markdown: "Take $\\alpha x$ here.")
-        let text = try PDFDocumentReader(data: data).pages.flatMap(\.words).map(\.text).joined(separator: " ")
+        let data = try MarkdownPDF.Render.Engine(options: MarkdownPDF.Render.Options(mathTypesetting: .enabled)).render(markdown: "Take $\\alpha x$ here.")
+        let text = try MarkdownPDF.Inspect.Reader(data: data).pages.flatMap(\.words).map(\.text).joined(separator: " ")
         #expect(text.contains("\u{3B1}") && text.contains("x"), Comment(rawValue: text))
     }
 
@@ -39,10 +39,10 @@ struct MathItalicGlyphTests {
         "Take $a - h$ here.", "$$\na - h\n$$",
     ])
     func readBack(markdown: String) throws {
-        var options = PDFOptions()
+        var options = MarkdownPDF.Render.Options()
         options.mathTypesetting = .enabled
-        let data = try MarkdownPDFRenderer(options: options).render(markdown: markdown)
-        let text = try PDFDocumentReader(data: data).pages.flatMap(\.words).map(\.text).joined(separator: " ")
+        let data = try MarkdownPDF.Render.Engine(options: options).render(markdown: markdown)
+        let text = try MarkdownPDF.Inspect.Reader(data: data).pages.flatMap(\.words).map(\.text).joined(separator: " ")
         #expect(!text.unicodeScalars.contains { (0x1D400 ... 0x1D7FF).contains($0.value) || $0.value == 0x210E }, Comment(rawValue: text))
         // Only the formula puts a lone `a` and a lone `h` on the page.
         let words = text.split(whereSeparator: \.isWhitespace).map(String.init)

@@ -33,7 +33,7 @@ struct PDFEmbeddedFontCatalog {
     static let mathResourceName = "EF5"
 
     init(
-        fonts: PDFOptions.EmbeddedFonts,
+        fonts: MarkdownPDF.Render.Options.EmbeddedFonts,
         parseMathTables: Bool = false,
         renderingMissingGlyphPolicy: TrueTypeGlyphMapper.MissingGlyphPolicy = .useNotdef,
         omitUndrawableEmoji: Bool = false,
@@ -212,7 +212,7 @@ struct PDFEmbeddedFontCatalog {
         return !covered(own) && covered(fallback)
     }
 
-    func width(of run: PDFTextRun, fallbackFontSet: PDFOptions.FontSet) throws -> Double {
+    func width(of run: PDFTextRun, fallbackFontSet: MarkdownPDF.Render.Options.FontSet) throws -> Double {
         guard let entry = entry(for: run.font) else {
             return try widthWithoutEmbeddedFace(of: run, fontSet: fallbackFontSet)
         }
@@ -299,7 +299,7 @@ struct PDFEmbeddedFontCatalog {
     }
 
     private static func add(
-        _ source: PDFOptions.EmbeddedFontSource?,
+        _ source: MarkdownPDF.Render.Options.EmbeddedFontSource?,
         for font: StandardFont,
         resourceName: String,
         parseMathTables: Bool,

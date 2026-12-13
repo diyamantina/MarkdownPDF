@@ -9,15 +9,15 @@ import Testing
 @Suite("Keep together")
 struct KeepTogetherTests {
     /// A short page, so a few lines fill it: `lines` body lines of 11 pt at 1.24.
-    private static func options(_ keep: PDFOptions.KeepTogether = [], lines: Double = 20) -> PDFOptions {
-        var options = PDFOptions()
-        options.pageSize = PDFOptions.PageSize(width: 400, height: 54 * 2 + 11 * 1.24 * lines)
+    private static func options(_ keep: MarkdownPDF.Render.Options.KeepTogether = [], lines: Double = 20) -> MarkdownPDF.Render.Options {
+        var options = MarkdownPDF.Render.Options()
+        options.pageSize = MarkdownPDF.Render.Options.PageSize(width: 400, height: 54 * 2 + 11 * 1.24 * lines)
         options.keepTogether = keep
         return options
     }
 
-    private static func render(_ markdown: String, _ options: PDFOptions) throws -> Data {
-        try MarkdownPDFRenderer(options: options).render(markdown: markdown)
+    private static func render(_ markdown: String, _ options: MarkdownPDF.Render.Options) throws -> Data {
+        try MarkdownPDF.Render.Engine(options: options).render(markdown: markdown)
     }
 
     /// For each word that starts with `prefix`, the pages it is drawn on.
@@ -58,7 +58,7 @@ struct KeepTogetherTests {
         let pdf = try Self.render(Self.list(12), Self.options())
 
         #expect(Self.breaks("item", in: pdf), "the fixture must put an item across a page break")
-        #expect(PDFOptions().keepTogether == [])
+        #expect(MarkdownPDF.Render.Options().keepTogether == [])
     }
 
     @Test("List items stay on one page", arguments: ["-", "1."])
@@ -100,9 +100,9 @@ struct KeepTogetherTests {
     }
 
     @Test("Output is byte identical when nothing meets the end of a page", arguments: [
-        PDFOptions.KeepTogether.listItems, .sections, [.listItems, .sections],
+        MarkdownPDF.Render.Options.KeepTogether.listItems, .sections, [.listItems, .sections],
     ])
-    func identicalWhenNothingBreaks(keep: PDFOptions.KeepTogether) throws {
+    func identicalWhenNothingBreaks(keep: MarkdownPDF.Render.Options.KeepTogether) throws {
         let markdown = "# Title\n\nA paragraph.\n\n## One\n\n- alpha\n- beta\n  - nested\n\n## Two\n\n1. first\n2. second\n\n> - quoted\n"
         let plain = try Self.render(markdown, Self.options())
         let kept = try Self.render(markdown, Self.options(keep))
@@ -226,7 +226,7 @@ struct KeepTogetherTests {
     func contentsAndIndexFollow() throws {
         var options = Self.options([.listItems, .sections])
         options.tableOfContents = .enabled
-        options.index = PDFOptions.Index(isEnabled: true, terms: ["item9"])
+        options.index = MarkdownPDF.Render.Options.Index(isEnabled: true, terms: ["item9"])
         let markdown = "# Title\n\n## Lists\n\n" + Self.list(12)
         let pdf = try Self.render(markdown, options)
 

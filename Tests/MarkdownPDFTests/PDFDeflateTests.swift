@@ -52,9 +52,9 @@ struct PDFDeflateTests {
     func compressionOptionWritesValidFlateDecodeContentStreams() throws {
         let paragraph = "Repeated PDF content makes stream compression measurable and keeps text extractable."
         let markdown = "# Compression\n\n" + Array(repeating: paragraph, count: 120).joined(separator: "\n\n")
-        let plain = try MarkdownPDFRenderer().render(markdown: markdown)
-        let compressed = try MarkdownPDFRenderer(
-            options: PDFOptions(streamCompression: .enabled),
+        let plain = try MarkdownPDF.Render.Engine().render(markdown: markdown)
+        let compressed = try MarkdownPDF.Render.Engine(
+            options: MarkdownPDF.Render.Options(streamCompression: .enabled),
         ).render(markdown: markdown)
 
         let plainInspector = PDFInspector(plain)
@@ -96,9 +96,9 @@ struct PDFDeflateTests {
     @Test("Embedded FontFile2 compression renders valid PDF")
     func embeddedFontFile2CompressionRendersValidPDF() throws {
         let fontData = SyntheticTrueTypeFont.data(glyphProfile: .latinWitness, includeGlyphOutlines: true)
-        let source = PDFOptions.EmbeddedFontSource(data: fontData, baseName: "TestFont")
-        let data = try MarkdownPDFRenderer(
-            options: PDFOptions(
+        let source = MarkdownPDF.Render.Options.EmbeddedFontSource(data: fontData, baseName: "TestFont")
+        let data = try MarkdownPDF.Render.Engine(
+            options: MarkdownPDF.Render.Options(
                 embeddedFonts: .allRoles(source),
                 streamCompression: .enabled,
             ),

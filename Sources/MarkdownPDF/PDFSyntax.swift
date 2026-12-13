@@ -264,7 +264,7 @@ enum PDFSyntax {
         /// characters (ISO 32000-1, Table D.2), and U+001B opens a language escape in
         /// a UTF-16BE string (7.9.2.2). Where the text is written as PDFDocEncoding, the
         /// code 0x7F, undefined as well, is left out too.
-        static func pdfTextString(_ rawValue: String, as documentStrings: PDFOptions.DocumentStrings) -> Value {
+        static func pdfTextString(_ rawValue: String, as documentStrings: MarkdownPDF.Render.Options.DocumentStrings) -> Value {
             let text = String(String.UnicodeScalarView(rawValue.unicodeScalars.filter(\.isXMLCharacter)))
             switch documentStrings {
             case .winAnsi:

@@ -51,15 +51,15 @@ struct CFFRenderIntegrationTests {
     @Test("A CJK CID-keyed CFF renders: CIDFontType0C FontFile3, real glyphs, ToUnicode", SystemFont.hiragino.installed)
     func cidKeyedCFFRendersCJK() throws {
         let data = try SystemFont.hiragino.data()
-        let options = PDFOptions(embeddedFonts: .allRoles(
-            PDFOptions.EmbeddedFontSource(data: data, baseName: "HiraginoSansGB", faceIndex: 0),
+        let options = MarkdownPDF.Render.Options(embeddedFonts: .allRoles(
+            MarkdownPDF.Render.Options.EmbeddedFontSource(data: data, baseName: "HiraginoSansGB", faceIndex: 0),
         ))
         // A heading plus a fuller paragraph, so the page carries several lines of
         // words for the shared witness while every distinct character is checked
         // below through extraction.
         let heading = "# \u{6F22}\u{5B57} \u{65E5}\u{672C}\u{8A9E} \u{4E2D}\u{6587}\n\n" // 漢字 日本語 中文
         let body = String(repeating: "\u{6F22}\u{5B57}\u{8868}\u{793A}\u{30C6}\u{30B9}\u{30C8}\u{65E5}\u{672C}\u{8A9E}\u{4E2D}\u{6587}\u{30AB}\u{30CA} ", count: 8)
-        let pdf = try MarkdownPDFRenderer(options: options).render(markdown: heading + body)
+        let pdf = try MarkdownPDF.Render.Engine(options: options).render(markdown: heading + body)
 
         try assertEmbeddedFontVisualWitness(
             pdf,
@@ -102,15 +102,15 @@ struct CFFRenderIntegrationTests {
             }
         }
         let scalar = try #require(remappedScalar, "expected a CJK char whose charset CID differs from its glyph id")
-        let singleGlyphPDF = try MarkdownPDFRenderer(options: options).render(markdown: String(scalar))
+        let singleGlyphPDF = try MarkdownPDF.Render.Engine(options: options).render(markdown: String(scalar))
         #expect(drawnCIDs(singleGlyphPDF) == [expectedCID], "the drawn CID must be the charset CID, not the glyph id")
     }
 
     @Test("A CID-keyed CFF embeds only the glyphs the document uses", SystemFont.hiragino.installed)
     func cidKeyedCFFSubsetsUsedGlyphs() throws {
         let data = try SystemFont.hiragino.data()
-        let options = PDFOptions(embeddedFonts: .allRoles(
-            PDFOptions.EmbeddedFontSource(data: data, baseName: "HiraginoSansGB", faceIndex: 0),
+        let options = MarkdownPDF.Render.Options(embeddedFonts: .allRoles(
+            MarkdownPDF.Render.Options.EmbeddedFontSource(data: data, baseName: "HiraginoSansGB", faceIndex: 0),
         ))
         // A handful of CJK characters, including two whose charstrings call subroutines
         // that consume operands their caller pushed (U+819B 膛, whose hint count would be
@@ -119,7 +119,7 @@ struct CFFRenderIntegrationTests {
         // glyphs is a few kilobytes, so the rendered PDF staying far below the whole-font
         // size is a robust witness that the subsetter ran, desubroutinized these glyphs
         // without aborting, and did not fall back to embedding the whole program.
-        let pdf = try MarkdownPDFRenderer(options: options)
+        let pdf = try MarkdownPDF.Render.Engine(options: options)
             .render(markdown: "\u{6F22}\u{5B57}\u{65E5}\u{672C}\u{8A9E}\u{4E2D}\u{6587}\u{819B}\u{3B3B}")
         #expect(pdf.count < 200_000, "expected a subset embed (\(pdf.count) bytes); the whole CFF is > 10 MB")
         #expect(PDFInspector(pdf).text.contains("/CIDFontType0C"))
@@ -176,10 +176,10 @@ struct CFFRenderIntegrationTests {
     @Test("A name-keyed CFF renders through the OpenType FontFile3 path", SystemFont.stixGeneral.installed)
     func nameKeyedCFFRendersLatin() throws {
         let data = try SystemFont.stixGeneral.data()
-        let options = PDFOptions(embeddedFonts: .allRoles(
-            PDFOptions.EmbeddedFontSource(data: data, baseName: "STIXGeneral"),
+        let options = MarkdownPDF.Render.Options(embeddedFonts: .allRoles(
+            MarkdownPDF.Render.Options.EmbeddedFontSource(data: data, baseName: "STIXGeneral"),
         ))
-        let pdf = try MarkdownPDFRenderer(options: options)
+        let pdf = try MarkdownPDF.Render.Engine(options: options)
             .render(markdown: "The quick brown fox jumps over 12345.")
 
         try assertEmbeddedFontVisualWitness(
@@ -204,12 +204,12 @@ struct CFFRenderIntegrationTests {
         // bare `Type1C` under a `CIDFontType0` descendant, the old fallback, is a
         // composite/simple mismatch that fails PDF/A and PDF/UA validation.
         let collection = SyntheticTrueTypeFont.makeCollection(faces: [stix, stix])
-        let options = PDFOptions(embeddedFonts: .allRoles(
-            PDFOptions.EmbeddedFontSource(data: collection, baseName: "STIXCollection", faceIndex: 1),
+        let options = MarkdownPDF.Render.Options(embeddedFonts: .allRoles(
+            MarkdownPDF.Render.Options.EmbeddedFontSource(data: collection, baseName: "STIXCollection", faceIndex: 1),
         ))
         // The same sentence the single-face STIX test uses: the reconstructed sfnt
         // must lay out and extract as the standalone STIX face does.
-        let pdf = try MarkdownPDFRenderer(options: options)
+        let pdf = try MarkdownPDF.Render.Engine(options: options)
             .render(markdown: "The quick brown fox jumps over 12345.")
 
         try assertEmbeddedFontVisualWitness(
@@ -233,10 +233,10 @@ struct CFFRenderIntegrationTests {
         let url = URL(fileURLWithPath: #filePath)
             .deletingLastPathComponent()
             .appendingPathComponent("Fixtures/NotoNaskhArabic-Regular.ttf")
-        let options = try PDFOptions(embeddedFonts: .allRoles(
-            PDFOptions.EmbeddedFontSource(data: Data(contentsOf: url), baseName: "Noto"),
+        let options = try MarkdownPDF.Render.Options(embeddedFonts: .allRoles(
+            MarkdownPDF.Render.Options.EmbeddedFontSource(data: Data(contentsOf: url), baseName: "Noto"),
         ))
-        let pdf = try MarkdownPDFRenderer(options: options).render(markdown: "\u{0646}\u{0639}\u{0645}") // نعم
+        let pdf = try MarkdownPDF.Render.Engine(options: options).render(markdown: "\u{0646}\u{0639}\u{0645}") // نعم
         let inspector = PDFInspector(pdf)
         #expect(inspector.text.contains("/CIDFontType2"))
         #expect(inspector.text.contains("/FontFile2"))

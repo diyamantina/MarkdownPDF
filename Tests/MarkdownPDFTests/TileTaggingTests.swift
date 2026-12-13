@@ -17,9 +17,9 @@ struct TileTaggingTests {
     @Test("no figure hides the words: they are paragraphs, links and lists", arguments: tiles.indices)
     func tagged(index: Int) throws {
         let tile = Self.tiles[index]
-        let data = try MarkdownPDFRenderer(options: .init(taggedPDF: .enabled))
+        let data = try MarkdownPDF.Render.Engine(options: .init(taggedPDF: .enabled))
             .render(markdown: "# Title\n\n```tile \(tile.name)\n\(tile.body)\n```\n")
-        let elements = try PDFDocumentReader(data: data).structure.flatMap(\.flattened)
+        let elements = try MarkdownPDF.Inspect.Reader(data: data).structure.flatMap(\.flattened)
         let types = Set(elements.map(\.type))
 
         #expect(PDFInspector(data).canonicalStructureIssues().isEmpty)

@@ -7,7 +7,7 @@ struct PDFVisualLayoutValidationTests {
     @Test("Generated PDFs do not have overlapping word boxes")
     func generatedPDFsDoNotHaveOverlappingWordBoxes() throws {
         let data = try visualValidationPDF()
-        let document = try PDFDocumentReader(data: data)
+        let document = try MarkdownPDF.Inspect.Reader(data: data)
         let layout = ReaderTextLayout(document)
         try PDFValidation.writeTextArtifact(layout.tabSeparated, name: "visual-layout/words.tsv")
         try PDFValidation.writeTextArtifact(document.text, name: "visual-layout/text.txt")
@@ -38,10 +38,10 @@ struct PDFVisualLayoutValidationTests {
         let clippedLine = "Author[Author input] --> Parser[Swift parser] --> Renderer[PDF renderer] --> Tools[Open tools]"
         ```
         """
-        let data = try MarkdownPDFRenderer(
-            options: PDFOptions(
-                pageSize: PDFOptions.PageSize(width: 220, height: 220),
-                margins: PDFOptions.Margins(top: 24, right: 22, bottom: 24, left: 22),
+        let data = try MarkdownPDF.Render.Engine(
+            options: MarkdownPDF.Render.Options(
+                pageSize: MarkdownPDF.Render.Options.PageSize(width: 220, height: 220),
+                margins: MarkdownPDF.Render.Options.Margins(top: 24, right: 22, bottom: 24, left: 22),
                 baseFontSize: 10,
             ),
         ).render(markdown: markdown)
@@ -167,7 +167,7 @@ struct PDFVisualLayoutValidationTests {
     @Test("Generated PDFs keep every visible character in a word box on its page")
     func generatedPDFsKeepEveryVisibleCharacterInAWordBox() throws {
         let data = try visualValidationPDF()
-        let document = try PDFDocumentReader(data: data)
+        let document = try MarkdownPDF.Inspect.Reader(data: data)
         let layout = ReaderTextLayout(document)
         let issues = layout.visualLayoutIssues()
 
@@ -313,7 +313,7 @@ struct PDFVisualLayoutValidationTests {
         #expect(pageCount >= 5)
         try PDFValidation.writeArtifact(data, name: "a4-manuscript.pdf")
 
-        let document = try PDFDocumentReader(data: data)
+        let document = try MarkdownPDF.Inspect.Reader(data: data)
         #expect(document.pageCount == pageCount)
         // A4 is 595.28 x 841.89 points, to the two decimals the file gives.
         #expect(document.pages.allSatisfy { abs($0.size.width - 595.28) < 0.005 && abs($0.size.height - 841.89) < 0.005 })
@@ -352,7 +352,7 @@ struct PDFVisualLayoutValidationTests {
 
         Unicode: \u{010D} \u{03C0} \u{1F680}.
         """
-        let data = try MarkdownPDFRenderer(options: PDFOptions(baseFontSize: 10)).render(markdown: markdown)
+        let data = try MarkdownPDF.Render.Engine(options: MarkdownPDF.Render.Options(baseFontSize: 10)).render(markdown: markdown)
         try PDFValidation.requireSoundStructure(data, name: "portable-text-encoding")
         let inspector = PDFInspector(data)
 
@@ -393,7 +393,7 @@ struct PDFVisualLayoutValidationTests {
         Punctuation: \u{201C}smart\u{201D} \u{2018}quotes\u{2019} en\u{2013}dash em\u{2014}dash.
         Symbols: \u{20AC}5 \u{00A3}3 \u{00A2}50 \u{00A9} \u{00AE} \u{2122} \u{00B0}C \u{00B1}1.
         """
-        let data = try MarkdownPDFRenderer().render(markdown: markdown)
+        let data = try MarkdownPDF.Render.Engine().render(markdown: markdown)
 
         PDFValidation.expectSoundStructure(data, name: "winansi-western")
         let extracted = try PDFValidation.text(data)
@@ -562,10 +562,10 @@ struct PDFVisualLayoutValidationTests {
             width: 640,
             height: 1600,
         )
-        let data = try MarkdownPDFRenderer(
-            options: PDFOptions(
-                pageSize: PDFOptions.PageSize(width: 260, height: 220),
-                margins: PDFOptions.Margins(top: 70, right: 22, bottom: 70, left: 22),
+        let data = try MarkdownPDF.Render.Engine(
+            options: MarkdownPDF.Render.Options(
+                pageSize: MarkdownPDF.Render.Options.PageSize(width: 260, height: 220),
+                margins: MarkdownPDF.Render.Options.Margins(top: 70, right: 22, bottom: 70, left: 22),
                 baseFontSize: 9,
             ),
         ).render(markdown: markdown, assetsBaseURL: assetsBaseURL)
@@ -615,10 +615,10 @@ struct PDFVisualLayoutValidationTests {
         | intro | \(longCell) | 100 |
         \(rows)
         """
-        let data = try MarkdownPDFRenderer(
-            options: PDFOptions(
-                pageSize: PDFOptions.PageSize(width: 280, height: 250),
-                margins: PDFOptions.Margins(top: 30, right: 24, bottom: 30, left: 24),
+        let data = try MarkdownPDF.Render.Engine(
+            options: MarkdownPDF.Render.Options(
+                pageSize: MarkdownPDF.Render.Options.PageSize(width: 280, height: 250),
+                margins: MarkdownPDF.Render.Options.Margins(top: 30, right: 24, bottom: 30, left: 24),
                 baseFontSize: 9,
             ),
         ).render(markdown: markdown)
@@ -683,10 +683,10 @@ struct PDFVisualLayoutValidationTests {
         series: Trials = (1, 2), (2, 4), (4, 7), (5, 9)
         ```
         """
-        let data = try MarkdownPDFRenderer(
-            options: PDFOptions(
-                pageSize: PDFOptions.PageSize(width: 320, height: 420),
-                margins: PDFOptions.Margins(top: 30, right: 28, bottom: 30, left: 28),
+        let data = try MarkdownPDF.Render.Engine(
+            options: MarkdownPDF.Render.Options(
+                pageSize: MarkdownPDF.Render.Options.PageSize(width: 320, height: 420),
+                margins: MarkdownPDF.Render.Options.Margins(top: 30, right: 28, bottom: 30, left: 28),
                 baseFontSize: 9,
             ),
         ).render(markdown: markdown)
@@ -744,10 +744,10 @@ struct PDFVisualLayoutValidationTests {
             Alice->>Bob: still unsupported
         ```
         """
-        let data = try MarkdownPDFRenderer(
-            options: PDFOptions(
-                pageSize: PDFOptions.PageSize(width: 280, height: 300),
-                margins: PDFOptions.Margins(top: 28, right: 24, bottom: 28, left: 24),
+        let data = try MarkdownPDF.Render.Engine(
+            options: MarkdownPDF.Render.Options(
+                pageSize: MarkdownPDF.Render.Options.PageSize(width: 280, height: 300),
+                margins: MarkdownPDF.Render.Options.Margins(top: 28, right: 24, bottom: 28, left: 24),
                 baseFontSize: 10,
             ),
         ).render(markdown: markdown)
@@ -817,10 +817,10 @@ struct PDFVisualLayoutValidationTests {
 
         AfterHeadingParagraph keeps normal flow below the heading.
         """
-        let data = try MarkdownPDFRenderer(
-            options: PDFOptions(
-                pageSize: PDFOptions.PageSize(width: 420, height: 720),
-                margins: PDFOptions.Margins(top: 42, right: 42, bottom: 42, left: 42),
+        let data = try MarkdownPDF.Render.Engine(
+            options: MarkdownPDF.Render.Options(
+                pageSize: MarkdownPDF.Render.Options.PageSize(width: 420, height: 720),
+                margins: MarkdownPDF.Render.Options.Margins(top: 42, right: 42, bottom: 42, left: 42),
                 baseFontSize: 12,
                 title: "Quote Spacing Witness",
             ),
@@ -904,10 +904,10 @@ struct PDFVisualLayoutValidationTests {
 
         AfterSecondCodeParagraph resumes below the second code block.
         """
-        let data = try MarkdownPDFRenderer(
-            options: PDFOptions(
-                pageSize: PDFOptions.PageSize(width: 360, height: 460),
-                margins: PDFOptions.Margins(top: 36, right: 34, bottom: 36, left: 34),
+        let data = try MarkdownPDF.Render.Engine(
+            options: MarkdownPDF.Render.Options(
+                pageSize: MarkdownPDF.Render.Options.PageSize(width: 360, height: 460),
+                margins: MarkdownPDF.Render.Options.Margins(top: 36, right: 34, bottom: 36, left: 34),
                 baseFontSize: 10,
                 title: "Source Code Witness",
             ),
@@ -1046,10 +1046,10 @@ struct PDFVisualLayoutValidationTests {
 
         AfterUnsupportedImageSyntaxParagraph ends the manuscript pressure case.
         """
-        let data = try MarkdownPDFRenderer(
-            options: PDFOptions(
-                pageSize: PDFOptions.PageSize(width: 360, height: 460),
-                margins: PDFOptions.Margins(top: 36, right: 34, bottom: 36, left: 34),
+        let data = try MarkdownPDF.Render.Engine(
+            options: MarkdownPDF.Render.Options(
+                pageSize: MarkdownPDF.Render.Options.PageSize(width: 360, height: 460),
+                margins: MarkdownPDF.Render.Options.Margins(top: 36, right: 34, bottom: 36, left: 34),
                 baseFontSize: 10,
                 title: "Screenshot Source Code Regression Witness",
             ),
@@ -1140,7 +1140,7 @@ struct PDFVisualLayoutValidationTests {
         """
         #expect(!verticalRuleOperatorLines(in: strokeMutation).isEmpty)
 
-        let mutatedLayout = ReaderTextLayout(pages: [PDFOptions.PageSize(width: 220, height: 220)], words: [
+        let mutatedLayout = ReaderTextLayout(pages: [MarkdownPDF.Render.Options.PageSize(width: 220, height: 220)], words: [
             Self.box(1, "DirectCodeEndToken", left: 10, top: 90, width: 80),
             Self.box(2, "DirectQuoteStartToken", left: 10, top: 94, width: 120),
             Self.box(3, "OverlapLeft", left: 10, top: 130, width: 60),
@@ -1174,7 +1174,7 @@ struct PDFVisualLayoutValidationTests {
 
     @Test("Visual layout validator rejects overlapping words")
     func visualLayoutValidatorRejectsOverlappingWords() {
-        let layout = ReaderTextLayout(pages: [PDFOptions.PageSize(width: 200, height: 200)], words: [
+        let layout = ReaderTextLayout(pages: [MarkdownPDF.Render.Options.PageSize(width: 200, height: 200)], words: [
             Self.box(1, "First", left: 10, top: 20, width: 40),
             Self.box(2, "Second", left: 49, top: 20, width: 30),
         ])
@@ -1190,7 +1190,7 @@ struct PDFVisualLayoutValidationTests {
 
     @Test("Visual layout validator checks each word against the size of its own page")
     func visualLayoutValidatorChecksEachWordAgainstItsOwnPage() {
-        let pages = [PDFOptions.PageSize(width: 100, height: 100), PDFOptions.PageSize(width: 260, height: 320)]
+        let pages = [MarkdownPDF.Render.Options.PageSize(width: 100, height: 100), MarkdownPDF.Render.Options.PageSize(width: 260, height: 320)]
         let onLargePage = ReaderTextLayout(pages: pages, words: [
             Self.box(1, "Markdown", page: 2, left: 95.28, top: 41.48, width: 40.59, height: 8.14),
             Self.box(2, "source", page: 2, left: 138.31, top: 41.48, width: 26.41, height: 8.14),
@@ -1208,7 +1208,7 @@ struct PDFVisualLayoutValidationTests {
 
     @Test("Visual layout validator allows table columns on the same row")
     func visualLayoutValidatorAllowsTableColumnsOnSameRow() {
-        let layout = ReaderTextLayout(pages: [PDFOptions.PageSize(width: 220, height: 220)], words: [
+        let layout = ReaderTextLayout(pages: [MarkdownPDF.Render.Options.PageSize(width: 220, height: 220)], words: [
             Self.box(1, "Left", left: 20, top: 60, width: 40),
             Self.box(2, "Right", left: 90, top: 60, width: 50),
         ])
@@ -1218,7 +1218,7 @@ struct PDFVisualLayoutValidationTests {
 
     @Test("Visual layout validator rejects collisions hidden behind table columns")
     func visualLayoutValidatorRejectsCollisionsHiddenBehindTableColumns() {
-        let layout = ReaderTextLayout(pages: [PDFOptions.PageSize(width: 220, height: 220)], words: [
+        let layout = ReaderTextLayout(pages: [MarkdownPDF.Render.Options.PageSize(width: 220, height: 220)], words: [
             Self.box(1, "Top", left: 20, top: 60, width: 40, height: 20),
             Self.box(2, "Side", left: 90, top: 65, width: 50),
             Self.box(3, "Bottom", left: 22, top: 70, width: 40),
@@ -1395,10 +1395,10 @@ struct PDFVisualLayoutValidationTests {
         and Open tools.
         """
 
-        let data = try MarkdownPDFRenderer(
-            options: PDFOptions(
-                pageSize: PDFOptions.PageSize(width: 260, height: 320),
-                margins: PDFOptions.Margins(top: 24, right: 22, bottom: 24, left: 22),
+        let data = try MarkdownPDF.Render.Engine(
+            options: MarkdownPDF.Render.Options(
+                pageSize: MarkdownPDF.Render.Options.PageSize(width: 260, height: 320),
+                margins: MarkdownPDF.Render.Options.Margins(top: 24, right: 22, bottom: 24, left: 22),
                 baseFontSize: 10,
                 tableOfContents: .enabled,
             ),
@@ -1410,10 +1410,10 @@ struct PDFVisualLayoutValidationTests {
 
     private func articleStressFixturePDF() throws -> Data {
         let assetsBaseURL = try TestImageAssets.directoryWithChartPNG()
-        let data = try MarkdownPDFRenderer(
-            options: PDFOptions(
-                pageSize: PDFOptions.PageSize(width: 260, height: 320),
-                margins: PDFOptions.Margins(top: 24, right: 22, bottom: 24, left: 22),
+        let data = try MarkdownPDF.Render.Engine(
+            options: MarkdownPDF.Render.Options(
+                pageSize: MarkdownPDF.Render.Options.PageSize(width: 260, height: 320),
+                margins: MarkdownPDF.Render.Options.Margins(top: 24, right: 22, bottom: 24, left: 22),
                 baseFontSize: 10,
                 title: "Portable Article Stress Corpus",
                 tableOfContents: .enabled,
@@ -1428,10 +1428,10 @@ struct PDFVisualLayoutValidationTests {
 
     private func hardMarkdownFixturePDF() throws -> Data {
         let assetsBaseURL = try TestImageAssets.directoryWithChartPNG()
-        let data = try MarkdownPDFRenderer(
-            options: PDFOptions(
-                pageSize: PDFOptions.PageSize(width: 260, height: 320),
-                margins: PDFOptions.Margins(top: 24, right: 22, bottom: 24, left: 22),
+        let data = try MarkdownPDF.Render.Engine(
+            options: MarkdownPDF.Render.Options(
+                pageSize: MarkdownPDF.Render.Options.PageSize(width: 260, height: 320),
+                margins: MarkdownPDF.Render.Options.Margins(top: 24, right: 22, bottom: 24, left: 22),
                 baseFontSize: 10,
                 title: "Portable Hard Markdown Corpus",
                 tableOfContents: .enabled,
@@ -1446,10 +1446,10 @@ struct PDFVisualLayoutValidationTests {
 
     private func crazyMarkdownFixturePDF() throws -> Data {
         let assetsBaseURL = try TestImageAssets.directoryWithChartPNG()
-        let data = try MarkdownPDFRenderer(
-            options: PDFOptions(
-                pageSize: PDFOptions.PageSize(width: 260, height: 320),
-                margins: PDFOptions.Margins(top: 24, right: 22, bottom: 24, left: 22),
+        let data = try MarkdownPDF.Render.Engine(
+            options: MarkdownPDF.Render.Options(
+                pageSize: MarkdownPDF.Render.Options.PageSize(width: 260, height: 320),
+                margins: MarkdownPDF.Render.Options.Margins(top: 24, right: 22, bottom: 24, left: 22),
                 baseFontSize: 10,
                 title: "Crazy Markdown Torture Manuscript",
                 tableOfContents: .enabled,
@@ -1463,10 +1463,10 @@ struct PDFVisualLayoutValidationTests {
     }
 
     private func syntaxColoringManuscriptPDF() throws -> Data {
-        let data = try MarkdownPDFRenderer(
-            options: PDFOptions(
-                pageSize: PDFOptions.PageSize(width: 260, height: 320),
-                margins: PDFOptions.Margins(top: 24, right: 22, bottom: 24, left: 22),
+        let data = try MarkdownPDF.Render.Engine(
+            options: MarkdownPDF.Render.Options(
+                pageSize: MarkdownPDF.Render.Options.PageSize(width: 260, height: 320),
+                margins: MarkdownPDF.Render.Options.Margins(top: 24, right: 22, bottom: 24, left: 22),
                 baseFontSize: 10,
                 title: "Portable Syntax Coloring Manuscript",
                 codeSyntaxHighlighting: .enabled,
@@ -1482,7 +1482,7 @@ struct PDFVisualLayoutValidationTests {
         let arabicWord = "\u{0633}\u{0644}\u{0627}\u{0645}"
         let arabicIndic12 = "\u{0661}\u{0662}"
         let fontData = SyntheticTrueTypeFont.data(glyphProfile: .rtlWitness, includeGlyphOutlines: true)
-        let source = PDFOptions.EmbeddedFontSource(data: fontData, baseName: "MarkdownPDF RTL Witness")
+        let source = MarkdownPDF.Render.Options.EmbeddedFontSource(data: fontData, baseName: "MarkdownPDF RTL Witness")
         let repeatedParagraphs = ["A", "B", "C", "D", "E", "F", "G", "H"].map { suffix in
             "\(hebrewWord) (123) CODE \(arabicWord) \(arabicIndic12) RTLPARATOKEN\(suffix)."
         }.joined(separator: "\n\n")
@@ -1511,10 +1511,10 @@ struct PDFVisualLayoutValidationTests {
         \(arabicWord) (123) \(hebrewWord) RTLMIRRORTOKEN.
         """
 
-        let data = try MarkdownPDFRenderer(
-            options: PDFOptions(
-                pageSize: PDFOptions.PageSize(width: 300, height: 360),
-                margins: PDFOptions.Margins(top: 28, right: 28, bottom: 28, left: 28),
+        let data = try MarkdownPDF.Render.Engine(
+            options: MarkdownPDF.Render.Options(
+                pageSize: MarkdownPDF.Render.Options.PageSize(width: 300, height: 360),
+                margins: MarkdownPDF.Render.Options.Margins(top: 28, right: 28, bottom: 28, left: 28),
                 baseFontSize: 10,
                 embeddedFonts: .allRoles(source),
                 title: "RTL Manuscript Witness",
@@ -1526,10 +1526,10 @@ struct PDFVisualLayoutValidationTests {
 
     private func a4ManuscriptFixturePDF() throws -> Data {
         let assetsBaseURL = try TestImageAssets.directoryWithChartPNG()
-        let data = try MarkdownPDFRenderer(
-            options: PDFOptions(
+        let data = try MarkdownPDF.Render.Engine(
+            options: MarkdownPDF.Render.Options(
                 pageSize: .a4,
-                margins: PDFOptions.Margins(top: 56, right: 54, bottom: 56, left: 54),
+                margins: MarkdownPDF.Render.Options.Margins(top: 56, right: 54, bottom: 56, left: 54),
                 baseFontSize: 11,
                 title: "Portable A4 Manuscript Fixture",
                 tableOfContents: .enabled,
@@ -1574,7 +1574,7 @@ struct PDFVisualLayoutValidationTests {
         }
 
         return try PDFDocumentWriter(
-            pageSize: PDFOptions.PageSize(width: 440, height: 360),
+            pageSize: MarkdownPDF.Render.Options.PageSize(width: 440, height: 360),
             fontSet: .pdfBase,
             pages: [canvas],
             images: [],
@@ -1584,7 +1584,7 @@ struct PDFVisualLayoutValidationTests {
 
     private func embeddedFontPublicAPIPDF() throws -> Data {
         let fontData = SyntheticTrueTypeFont.data(glyphProfile: .latinWitness, includeGlyphOutlines: true)
-        let source = PDFOptions.EmbeddedFontSource(data: fontData, baseName: "MarkdownPDF Public Fixture")
+        let source = MarkdownPDF.Render.Options.EmbeddedFontSource(data: fontData, baseName: "MarkdownPDF Public Fixture")
         let denseParagraphs = Array(
             repeating: "WIDE WILLIAM MINIMUM MARGIN ALPHA BETA GAMMA DELTA VECTOR SPACE CID TEXT STAYS ALIGNED",
             count: 18,
@@ -1618,10 +1618,10 @@ struct PDFVisualLayoutValidationTests {
         ```
         """
 
-        return try MarkdownPDFRenderer(
-            options: PDFOptions(
-                pageSize: PDFOptions.PageSize(width: 260, height: 320),
-                margins: PDFOptions.Margins(top: 24, right: 22, bottom: 24, left: 22),
+        return try MarkdownPDF.Render.Engine(
+            options: MarkdownPDF.Render.Options(
+                pageSize: MarkdownPDF.Render.Options.PageSize(width: 260, height: 320),
+                margins: MarkdownPDF.Render.Options.Margins(top: 24, right: 22, bottom: 24, left: 22),
                 baseFontSize: 10,
                 embeddedFonts: .allRoles(source),
                 title: "Embedded Font Public API Witness",
@@ -1635,12 +1635,12 @@ struct PDFVisualLayoutValidationTests {
             glyphProfile: .cjkDiacriticWitness,
             includeGlyphOutlines: true,
         )
-        let source = PDFOptions.EmbeddedFontSource(data: fontData, baseName: "MarkdownPDF CJK Diacritic Fixture")
+        let source = MarkdownPDF.Render.Options.EmbeddedFontSource(data: fontData, baseName: "MarkdownPDF CJK Diacritic Fixture")
 
-        return try MarkdownPDFRenderer(
-            options: PDFOptions(
-                pageSize: PDFOptions.PageSize(width: 260, height: 320),
-                margins: PDFOptions.Margins(top: 24, right: 22, bottom: 24, left: 22),
+        return try MarkdownPDF.Render.Engine(
+            options: MarkdownPDF.Render.Options(
+                pageSize: MarkdownPDF.Render.Options.PageSize(width: 260, height: 320),
+                margins: MarkdownPDF.Render.Options.Margins(top: 24, right: 22, bottom: 24, left: 22),
                 baseFontSize: 10,
                 embeddedFonts: .allRoles(source),
                 title: "CJK Diacritics Manuscript Witness",

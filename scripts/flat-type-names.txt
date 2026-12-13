@@ -1,18 +1,3 @@
 # Flat public type names that existed before the first namespace rule (the top namespace is the package name).
 # The list may only shrink: a name that is on it and is no longer declared is stale and fails the check, so it cannot hide a new flat name.
 # Written by `nscheck --repo DIR --list`; rewrite it only to take out the names that moved into the namespace.
-MarkdownBlock
-MarkdownDocument
-MarkdownInline
-MarkdownMath
-MarkdownPDFError
-MarkdownPDFLinuxRenderer
-MarkdownPDFMacRenderer
-MarkdownPDFRenderer
-MarkdownParser
-MarkdownSource
-PDFColor
-PDFDocumentReader
-PDFOptions
-ResumeDocument
-ResumeMarkdownTemplate

@@ -17,16 +17,16 @@ struct XMPControlCharacterTests {
         }
     }
 
-    private func packet(_ options: PDFOptions) throws -> String {
-        let data = try MarkdownPDFRenderer(options: options).render(markdown: "Text")
-        return try #require(PDFDocumentReader(data: data).xmpMetadata)
+    private func packet(_ options: MarkdownPDF.Render.Options) throws -> String {
+        let data = try MarkdownPDF.Render.Engine(options: options).render(markdown: "Text")
+        return try #require(MarkdownPDF.Inspect.Reader(data: data).xmpMetadata)
     }
 
     private static let forbidden: [String] = ["\u{1}", "\u{8}", "\u{B}", "\u{C}", "\u{1F}", "\u{FFFE}", "\u{FFFF}"]
 
     @Test("A forbidden character in any text is left out of the packet", arguments: forbidden)
     func leftOut(character: String) throws {
-        let options = PDFOptions(
+        let options = MarkdownPDF.Render.Options(
             title: "T\(character)itle",
             author: "A\(character)uthor",
             sourceURL: "https://example.com/a\(character)b",
@@ -44,7 +44,7 @@ struct XMPControlCharacterTests {
 
     @Test("The packet of ordinary texts is unchanged: accents, an emoji, a tab and a line feed stay, markup is escaped")
     func ordinaryTextsStay() throws {
-        let options = PDFOptions(title: "Caf\u{E9} \u{1F680}\tA & B < C\nD")
+        let options = MarkdownPDF.Render.Options(title: "Caf\u{E9} \u{1F680}\tA & B < C\nD")
         let text = try packet(options)
         #expect(text.unicodeScalars.allSatisfy(Self.isXMLChar))
         #expect(text.contains("Caf\u{E9} \u{1F680}\tA &amp; B &lt; C\nD"))
@@ -54,8 +54,8 @@ struct XMPControlCharacterTests {
     /// kept; it is valid and is not part of this fix. Only that the title is still there and the file reads is asserted.
     @Test("The Info dictionary still holds the title around the control character")
     func infoKeepsText() throws {
-        let data = try MarkdownPDFRenderer(options: PDFOptions(title: "T\u{1}itle")).render(markdown: "Text")
-        let reader = try PDFDocumentReader(data: data)
+        let data = try MarkdownPDF.Render.Engine(options: MarkdownPDF.Render.Options(title: "T\u{1}itle")).render(markdown: "Text")
+        let reader = try MarkdownPDF.Inspect.Reader(data: data)
         #expect(reader.title?.hasPrefix("T") == true)
         #expect(reader.title?.hasSuffix("itle") == true)
     }

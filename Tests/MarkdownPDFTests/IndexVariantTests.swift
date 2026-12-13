@@ -17,7 +17,7 @@ struct IndexVariantTests {
 
     @Test("A text without a pipe is one form, exactly as before")
     func noPipe() throws {
-        let term = try PDFOptions.Index.Term(parsing: "  layer   tree ")
+        let term = try MarkdownPDF.Render.Options.Index.Term(parsing: "  layer   tree ")
         #expect(term.heading == "layer   tree")
         #expect(term.variants.isEmpty)
         #expect(term.text == "layer   tree")
@@ -25,7 +25,7 @@ struct IndexVariantTests {
 
     @Test("The first form is the heading and white space around forms is trimmed")
     func headingAndTrim() throws {
-        let term = try PDFOptions.Index.Term(parsing: " flattening | flatten\t|flattens |\nflattened ")
+        let term = try MarkdownPDF.Render.Options.Index.Term(parsing: " flattening | flatten\t|flattens |\nflattened ")
         #expect(term.heading == "flattening")
         #expect(term.variants == ["flatten", "flattens", "flattened"])
         #expect(term.forms == ["flattening", "flatten", "flattens", "flattened"])
@@ -33,7 +33,7 @@ struct IndexVariantTests {
 
     @Test("Duplicate forms collapse by case, diacritics and white space, first spelling kept")
     func duplicatesCollapse() throws {
-        let term = try PDFOptions.Index.Term(parsing: "Caf\u{E9}|cafe|CAFE|latte|la  tte|Latte|la tte|latte")
+        let term = try MarkdownPDF.Render.Options.Index.Term(parsing: "Caf\u{E9}|cafe|CAFE|latte|la  tte|Latte|la tte|latte")
         #expect(term.heading == "Caf\u{E9}")
         #expect(term.variants == ["latte", "la  tte"])
     }
@@ -41,31 +41,31 @@ struct IndexVariantTests {
     @Test("Every empty form is a typed error, including pipes only")
     func emptyFormsThrow() {
         for text in ["a||b", "|a", "a|", "|", "||", "a| |b", "", "   "] {
-            #expect(throws: MarkdownPDFError.indexTermEmptyForm(term: text), "\(text.debugDescription)") {
-                try PDFOptions.Index.Term(parsing: text)
+            #expect(throws: MarkdownPDF.Render.Failure.indexTermEmptyForm(term: text), "\(text.debugDescription)") {
+                try MarkdownPDF.Render.Options.Index.Term(parsing: text)
             }
         }
     }
 
     @Test("A backslash before a pipe is a literal pipe; other backslashes are ordinary")
     func escapes() throws {
-        let term = try PDFOptions.Index.Term(parsing: #"a\|b|c\d|e\\|f\"#)
+        let term = try MarkdownPDF.Render.Options.Index.Term(parsing: #"a\|b|c\d|e\\|f\"#)
         // Forms: "a|b", "c\d", "e\" (the pair "\|" after the second backslash is an escape
         // for the pipe, so the form continues), and the trailing "f\".
         #expect(term.forms == ["a|b", #"c\d"#, #"e\|f\"#])
-        let roundTrip = try PDFOptions.Index.Term(parsing: term.text)
+        let roundTrip = try MarkdownPDF.Render.Options.Index.Term(parsing: term.text)
         #expect(roundTrip == term)
     }
 
     @Test("The text form round-trips for awkward forms")
     func roundTrips() throws {
         let terms = [
-            PDFOptions.Index.Term(heading: "a|b", variants: ["c", "d|e|"]),
-            PDFOptions.Index.Term(heading: #"x\"#, variants: []),
-            PDFOptions.Index.Term(heading: "main > sub", variants: ["other"]),
+            MarkdownPDF.Render.Options.Index.Term(heading: "a|b", variants: ["c", "d|e|"]),
+            MarkdownPDF.Render.Options.Index.Term(heading: #"x\"#, variants: []),
+            MarkdownPDF.Render.Options.Index.Term(heading: "main > sub", variants: ["other"]),
         ]
         for term in terms {
-            #expect(try PDFOptions.Index.Term(parsing: term.text) == term, "\(term.text)")
+            #expect(try MarkdownPDF.Render.Options.Index.Term(parsing: term.text) == term, "\(term.text)")
         }
     }
 
@@ -123,7 +123,7 @@ struct IndexVariantTests {
     }
 
     private func matchedLines(_ text: String, in lines: [String]) throws -> Set<Int> {
-        let term = try PDFOptions.Index.Term(parsing: text)
+        let term = try MarkdownPDF.Render.Options.Index.Term(parsing: text)
         let entry = try #require(IndexRegistry.entry(for: term.heading))
         let matcher = IndexTermMatcher(terms: term.forms.enumerated().map { index, form in
             (entry.id, index == 0 ? entry.sub ?? entry.main : form)
@@ -157,7 +157,7 @@ struct IndexVariantTests {
         ],
     )
     func unionOfForms(_ text: String) throws {
-        let term = try PDFOptions.Index.Term(parsing: text)
+        let term = try MarkdownPDF.Render.Options.Index.Term(parsing: text)
         #expect(try matchedLines(text, in: Self.corpus) == expectedLines(forms: term.forms, in: Self.corpus), "\(text)")
     }
 
@@ -182,8 +182,8 @@ struct IndexVariantTests {
 
     @Test("The same form under two headings records under both")
     func sameFormTwoHeadings() throws {
-        let one = try PDFOptions.Index.Term(parsing: "stroke|line")
-        let two = try PDFOptions.Index.Term(parsing: "path|line")
+        let one = try MarkdownPDF.Render.Options.Index.Term(parsing: "stroke|line")
+        let two = try MarkdownPDF.Render.Options.Index.Term(parsing: "path|line")
         var terms: [(entry: IndexEntryID, text: String)] = []
         for term in [one, two] {
             let entry = try #require(IndexRegistry.entry(for: term.heading))
@@ -225,8 +225,8 @@ struct IndexVariantTests {
         "never|nope",
     ]
 
-    private func render(_ options: PDFOptions, _ markdown: String = markdown) throws -> Data {
-        try MarkdownPDFRenderer(options: options).render(markdown: markdown)
+    private func render(_ options: MarkdownPDF.Render.Options, _ markdown: String = markdown) throws -> Data {
+        try MarkdownPDF.Render.Engine(options: options).render(markdown: markdown)
     }
 
     /// The index page as the reader reads it: rows like `a, 1, 3-4` as `heading -> pages`.
@@ -279,7 +279,7 @@ struct IndexVariantTests {
 
     @Test("Rendered index pages equal the union of the pages holding any form, per two readers")
     func renderedUnion() throws {
-        let options = PDFOptions(index: PDFOptions.Index(isEnabled: true, terms: Self.terms))
+        let options = MarkdownPDF.Render.Options(index: MarkdownPDF.Render.Options.Index(isEnabled: true, terms: Self.terms))
         let pdf = try render(options)
         let listed = try listing(of: pdf)
 
@@ -298,7 +298,7 @@ struct IndexVariantTests {
         for (name, texts) in try [("reader", readerPages(pdf)), ("content stream", contentStreamPages(pdf))] {
             try #require(texts.count == Self.pages.count, "\(name) page count \(texts.count)")
             for term in Self.terms {
-                let parsed = try PDFOptions.Index.Term(parsing: term)
+                let parsed = try MarkdownPDF.Render.Options.Index.Term(parsing: term)
                 let expected = witnessPages(forms: parsed.forms, in: texts)
                 let entry = listed.first { $0.heading == parsed.heading }
                 #expect((entry?.pages ?? []) == expected, "\(name): \(term)")
@@ -328,7 +328,7 @@ struct IndexVariantTests {
         // By construction: a heading lists the pages whose word list holds one of its forms exactly.
         var expected: [String: [Int]] = [:]
         for term in terms {
-            let parsed = try PDFOptions.Index.Term(parsing: term)
+            let parsed = try MarkdownPDF.Render.Options.Index.Term(parsing: term)
             let pages = pageWords.indices.filter { page in
                 parsed.forms.contains { form in pageWords[page].contains(form) }
             }.map { $0 + 1 }
@@ -336,7 +336,7 @@ struct IndexVariantTests {
                 expected[parsed.heading] = pages
             }
         }
-        let options = PDFOptions(index: PDFOptions.Index(isEnabled: true, terms: terms))
+        let options = MarkdownPDF.Render.Options(index: MarkdownPDF.Render.Options.Index(isEnabled: true, terms: terms))
         let listed = try listing(of: render(options, markdown))
         #expect(listed.count == expected.count)
         for (heading, pages) in expected {
@@ -346,7 +346,7 @@ struct IndexVariantTests {
 
     @Test("The heading sorts by its own folded form, not by its variants, and a never-seen term is omitted")
     func headingOrder() throws {
-        let options = PDFOptions(index: PDFOptions.Index(isEnabled: true, terms: Self.terms))
+        let options = MarkdownPDF.Render.Options(index: MarkdownPDF.Render.Options.Index(isEnabled: true, terms: Self.terms))
         let listed = try listing(of: render(options)).map(\.heading)
         // "Zeta|alpha" has a variant that sorts first, but is filed under Z.
         #expect(listed == ["blend mode", "caf\u{E9}", "flattening", "Zeta"])
@@ -354,7 +354,7 @@ struct IndexVariantTests {
 
     @Test("An index made only of variant terms, in any order of forms, lists the same pages")
     func onlyVariantTerms() throws {
-        let options = PDFOptions(index: PDFOptions.Index(isEnabled: true, terms: ["flatten|flattening|flattens|flattened"]))
+        let options = MarkdownPDF.Render.Options(index: MarkdownPDF.Render.Options.Index(isEnabled: true, terms: ["flatten|flattening|flattens|flattened"]))
         let listed = try listing(of: render(options))
         #expect(listed.count == 1)
         #expect(listed.first?.heading == "flatten")
@@ -364,14 +364,14 @@ struct IndexVariantTests {
     @Test("A term without a pipe renders exactly as the list written one form per entry")
     func singleFormsUnchanged() throws {
         let plain = ["flatten", "Zeta", "alpha"]
-        let viaTerms = PDFOptions(index: PDFOptions.Index(isEnabled: true, terms: plain))
-        let viaParsed = try PDFOptions(index: PDFOptions.Index(isEnabled: true, terms: plain.map { try PDFOptions.Index.Term(parsing: $0).text }))
+        let viaTerms = MarkdownPDF.Render.Options(index: MarkdownPDF.Render.Options.Index(isEnabled: true, terms: plain))
+        let viaParsed = try MarkdownPDF.Render.Options(index: MarkdownPDF.Render.Options.Index(isEnabled: true, terms: plain.map { try MarkdownPDF.Render.Options.Index.Term(parsing: $0).text }))
         #expect(try render(viaTerms) == render(viaParsed))
     }
 
     @Test("A variant term and a marker for the same heading merge into one entry")
     func markerMerges() throws {
-        let options = PDFOptions(index: PDFOptions.Index(isEnabled: true, terms: ["flattening|flatten"]))
+        let options = MarkdownPDF.Render.Options(index: MarkdownPDF.Render.Options.Index(isEnabled: true, terms: ["flattening|flatten"]))
         let markdown = "Start. {{index: flattening}}\n\n<!-- pagebreak -->\n\nA flatten here.\n\n<!-- pagebreak -->\n\nNothing."
         let listed = try listing(of: render(options, markdown))
         #expect(listed.count == 1)
@@ -380,19 +380,19 @@ struct IndexVariantTests {
 
     @Test("An empty form fails the render with the typed error, and only when the index is enabled")
     func renderThrows() throws {
-        let enabled = PDFOptions(index: PDFOptions.Index(isEnabled: true, terms: ["fine", "a||b"]))
-        #expect(throws: MarkdownPDFError.indexTermEmptyForm(term: "a||b")) {
+        let enabled = MarkdownPDF.Render.Options(index: MarkdownPDF.Render.Options.Index(isEnabled: true, terms: ["fine", "a||b"]))
+        #expect(throws: MarkdownPDF.Render.Failure.indexTermEmptyForm(term: "a||b")) {
             try render(enabled, "text")
         }
-        let disabled = PDFOptions(index: PDFOptions.Index(isEnabled: false, terms: ["a||b"]))
+        let disabled = MarkdownPDF.Render.Options(index: MarkdownPDF.Render.Options.Index(isEnabled: false, terms: ["a||b"]))
         _ = try render(disabled, "text")
-        let blank = PDFOptions(index: PDFOptions.Index(isEnabled: true, terms: ["  ", ""]))
+        let blank = MarkdownPDF.Render.Options(index: MarkdownPDF.Render.Options.Index(isEnabled: true, terms: ["  ", ""]))
         _ = try render(blank, "text")
     }
 
     @Test("A variant term yields a structurally valid PDF")
     func validPDF() throws {
-        let options = PDFOptions(index: PDFOptions.Index(isEnabled: true, terms: Self.terms))
+        let options = MarkdownPDF.Render.Options(index: MarkdownPDF.Render.Options.Index(isEnabled: true, terms: Self.terms))
         let pdf = try render(options)
         PDFValidation.expectSoundStructure(pdf, name: "index-variants-valid")
         let inspector = PDFInspector(pdf)

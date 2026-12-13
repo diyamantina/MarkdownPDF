@@ -12,7 +12,7 @@ struct ColorEmojiFont: @unchecked Sendable {
     struct Layer: Equatable {
         var segments: [TrueTypeGlyphOutline.Segment]
         /// The palette colour, nil for the foreground colour of the text.
-        var color: PDFColor?
+        var color: MarkdownPDF.Style.Color?
         /// The alpha of the palette entry, 0 to 255 (255 for the foreground colour): a shadow or a highlight is filled with it, not opaque.
         var alpha: Int = 255
     }
@@ -39,7 +39,7 @@ struct ColorEmojiFont: @unchecked Sendable {
     /// glyph of the sequence. Nil when the face has no `GSUB` table or it cannot be read: sequences are then not drawn from it.
     private let substitutions: GSUBFeatureApplier?
 
-    init(source: PDFOptions.EmbeddedFontSource, resourceName: String = "EF6") throws {
+    init(source: MarkdownPDF.Render.Options.EmbeddedFontSource, resourceName: String = "EF6") throws {
         let metadata = try TrueTypeFontParser().parse(source.data, faceIndex: source.faceIndex, preferFullUnicodeCMap: true)
         let bytes = [UInt8](source.data)
         func table(_ tag: String) throws -> [UInt8] {
@@ -161,7 +161,7 @@ struct ColorEmojiFont: @unchecked Sendable {
             guard let segments = try? outlines.segments(forGlyph: record.glyphID) else { return nil }
             let entry = cpal.color(palette: 0, entry: record.paletteIndex)
             let color = entry.map {
-                PDFColor(red: Double($0.red) / 255, green: Double($0.green) / 255, blue: Double($0.blue) / 255)
+                MarkdownPDF.Style.Color(red: Double($0.red) / 255, green: Double($0.green) / 255, blue: Double($0.blue) / 255)
             }
             layers.append(Layer(segments: segments, color: color, alpha: entry.map { Int($0.alpha) } ?? 255))
         }

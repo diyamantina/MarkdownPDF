@@ -151,9 +151,9 @@ struct TileFlowTests {
 
     // MARK: the PDF
 
-    private func pdfWords(_ body: String) throws -> [PDFDocumentReader.Word] {
+    private func pdfWords(_ body: String) throws -> [MarkdownPDF.Inspect.Reader.Word] {
         let markdown = "```tile flow\n\(body)\n```\n"
-        return try PDFDocumentReader(data: MarkdownPDFRenderer().render(markdown: markdown)).pages.flatMap(\.words)
+        return try MarkdownPDF.Inspect.Reader(data: MarkdownPDF.Render.Engine().render(markdown: markdown)).pages.flatMap(\.words)
     }
 
     @Test("the PDF prints the title and each node's text, in the order of the nodes, inside the page")
@@ -165,7 +165,7 @@ struct TileFlowTests {
 
     @Test("the boxes are where the layout puts them, scaled by one factor to fit the page and no further")
     func boxesInThePDF() throws {
-        let data = try MarkdownPDFRenderer().render(markdown: "```tile flow\nedge: a -> b\nedge: b -> c\n```\n")
+        let data = try MarkdownPDF.Render.Engine().render(markdown: "```tile flow\nedge: a -> b\nedge: b -> c\n```\n")
         let tokens = (String(data: data, encoding: .isoLatin1) ?? "").split(whereSeparator: { $0 == " " || $0 == "\n" }).map(String.init)
         // the picture is 564 wide: it fits a 487.28 point measure only when scaled
         let scale = 487.28 / 564
@@ -182,7 +182,7 @@ struct TileFlowTests {
 
     @Test("a small graph is drawn at its own size, not stretched")
     func notStretched() throws {
-        let data = try MarkdownPDFRenderer().render(markdown: "```tile flow\nedge: a -> b\n```\n")
+        let data = try MarkdownPDF.Render.Engine().render(markdown: "```tile flow\nedge: a -> b\n```\n")
         let tokens = (String(data: data, encoding: .isoLatin1) ?? "").split(whereSeparator: { $0 == " " || $0 == "\n" }).map(String.init)
         let lefts = tokens.enumerated().compactMap { index, token -> Double? in
             guard token == "m", index >= 2, let x = Double(tokens[index - 2]) else { return nil }
@@ -204,7 +204,7 @@ struct TileFlowTests {
     }
 
     private func tokens(_ body: String) throws -> [String] {
-        let data = try MarkdownPDFRenderer().render(markdown: "```tile flow\n\(body)\n```\n")
+        let data = try MarkdownPDF.Render.Engine().render(markdown: "```tile flow\n\(body)\n```\n")
         return (String(data: data, encoding: .isoLatin1) ?? "").split(whereSeparator: { $0 == " " || $0 == "\n" }).map(String.init)
     }
 
@@ -231,8 +231,8 @@ struct TileFlowTests {
     @Test("a chain too long for one page running down is scaled until it fits, whole, on a page")
     func longChainDown() throws {
         let chain = (1 ..< 30).map { "edge: n\($0) -> n\($0 + 1)" }.joined(separator: "\n")
-        let data = try MarkdownPDFRenderer().render(markdown: "```tile flow\ntitle: Long\ndirection: down\n\(chain)\n```\n")
-        let reader = try PDFDocumentReader(data: data)
+        let data = try MarkdownPDF.Render.Engine().render(markdown: "```tile flow\ntitle: Long\ndirection: down\n\(chain)\n```\n")
+        let reader = try MarkdownPDF.Inspect.Reader(data: data)
         let words = reader.pages.flatMap(\.words)
         #expect(reader.pages.count == 1)
         #expect(words.count == 31, Comment(rawValue: "\(words.map(\.text))"))
@@ -243,8 +243,8 @@ struct TileFlowTests {
     @Test("a column too tall for one page running right is scaled until it fits, whole, on a page")
     func tallColumnRight() throws {
         let body = "title: Tall\n" + (1 ... 30).map { "edge: root -> leaf\($0)" }.joined(separator: "\n")
-        let data = try MarkdownPDFRenderer().render(markdown: "```tile flow\n\(body)\n```\n")
-        let reader = try PDFDocumentReader(data: data)
+        let data = try MarkdownPDF.Render.Engine().render(markdown: "```tile flow\n\(body)\n```\n")
+        let reader = try MarkdownPDF.Inspect.Reader(data: data)
         let words = reader.pages.flatMap(\.words)
         #expect(reader.pages.count == 1)
         #expect(words.count == 32, Comment(rawValue: "\(words.map(\.text))"))

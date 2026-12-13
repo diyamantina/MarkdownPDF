@@ -7,8 +7,8 @@ import Testing
 /// comments are visible text. Rendered PDFs are read back with `PDFDocumentReader`.
 @Suite("HTML comment option")
 struct HTMLCommentRenderTests {
-    private let on = MarkdownParser(options: MarkdownParser.Options(ignoreHTMLComments: true))
-    private let off = MarkdownParser()
+    private let on = MarkdownPDF.Input.Parser(options: MarkdownPDF.Input.Parser.Options(ignoreHTMLComments: true))
+    private let off = MarkdownPDF.Input.Parser()
 
     private func pageTexts(_ pdf: Data, name _: String) throws -> [String] {
         try PDFValidation.pageTexts(pdf)
@@ -18,10 +18,10 @@ struct HTMLCommentRenderTests {
 
     @Test("The option is off by default on the parser and on the options")
     func defaults() {
-        #expect(!MarkdownParser.Options().ignoreHTMLComments)
-        #expect(PDFOptions().ignoreHTMLComments == .disabled)
-        #expect(PDFOptions.IgnoreHTMLComments.enabled.isEnabled)
-        #expect(PDFOptions.IgnoreHTMLComments.enabled != .disabled)
+        #expect(!MarkdownPDF.Input.Parser.Options().ignoreHTMLComments)
+        #expect(MarkdownPDF.Render.Options().ignoreHTMLComments == .disabled)
+        #expect(MarkdownPDF.Render.Options.IgnoreHTMLComments.enabled.isEnabled)
+        #expect(MarkdownPDF.Render.Options.IgnoreHTMLComments.enabled != .disabled)
     }
 
     @Test("Off, a block comment is an HTML block and an inline comment is text")
@@ -90,7 +90,7 @@ struct HTMLCommentRenderTests {
 
     @Test("Rendered, no comment text reaches the page and the content between markers stays")
     func renderedHasNoCommentText() throws {
-        let pdf = try MarkdownPDFRenderer(options: PDFOptions(ignoreHTMLComments: .enabled)).render(markdown: Self.markers)
+        let pdf = try MarkdownPDF.Render.Engine(options: MarkdownPDF.Render.Options(ignoreHTMLComments: .enabled)).render(markdown: Self.markers)
         let text = try pageTexts(pdf, name: "comments-on").joined(separator: "\n")
         #expect(!text.contains("<!--"))
         #expect(!text.contains("-->"))
@@ -104,7 +104,7 @@ struct HTMLCommentRenderTests {
 
     @Test("Rendered with the option off, the comments are visible, as before")
     func renderedOffShowsComments() throws {
-        let pdf = try MarkdownPDFRenderer().render(markdown: Self.markers)
+        let pdf = try MarkdownPDF.Render.Engine().render(markdown: Self.markers)
         let text = try pageTexts(pdf, name: "comments-off").joined(separator: "\n")
         #expect(text.contains("<!--say: minification filter-->"))
         #expect(text.contains("<!--print-only-->"))
@@ -113,17 +113,17 @@ struct HTMLCommentRenderTests {
     @Test("Turning the option on for a document with no comments changes nothing")
     func noCommentsByteIdentical() throws {
         let markdown = "# Title\n\nParagraph with `code`, a < b, and <b>html</b>.\n\n```\nfence\n```\n\n- a\n- b\n"
-        let plain = try MarkdownPDFRenderer().render(markdown: markdown)
-        let ignoring = try MarkdownPDFRenderer(options: PDFOptions(ignoreHTMLComments: .enabled)).render(markdown: markdown)
+        let plain = try MarkdownPDF.Render.Engine().render(markdown: markdown)
+        let ignoring = try MarkdownPDF.Render.Engine(options: MarkdownPDF.Render.Options(ignoreHTMLComments: .enabled)).render(markdown: markdown)
         #expect(plain == ignoring)
     }
 
     @Test("Every source of a merged render is stripped, with the page break kept")
     func mergedSources() throws {
-        let options = PDFOptions(ignoreHTMLComments: .enabled)
-        let pdf = try MarkdownPDFRenderer(options: options).render(sources: [
-            MarkdownSource(markdown: "# A\n\nfirst<!--x-->\n\n<!-- pagebreak -->\n\nsecond"),
-            MarkdownSource(markdown: "# B\n\n<!--y-->third"),
+        let options = MarkdownPDF.Render.Options(ignoreHTMLComments: .enabled)
+        let pdf = try MarkdownPDF.Render.Engine(options: options).render(sources: [
+            MarkdownPDF.Input.Source(markdown: "# A\n\nfirst<!--x-->\n\n<!-- pagebreak -->\n\nsecond"),
+            MarkdownPDF.Input.Source(markdown: "# B\n\n<!--y-->third"),
         ])
         let pages = try pageTexts(pdf, name: "comments-merged")
         #expect(pages.count == 3)
@@ -133,12 +133,12 @@ struct HTMLCommentRenderTests {
 
     @Test("Comments do not reach the index or the contents")
     func contentsAndIndex() throws {
-        let options = PDFOptions(
+        let options = MarkdownPDF.Render.Options(
             tableOfContents: .enabled,
-            index: PDFOptions.Index(isEnabled: true, terms: ["secret"]),
+            index: MarkdownPDF.Render.Options.Index(isEnabled: true, terms: ["secret"]),
             ignoreHTMLComments: .enabled,
         )
-        let pdf = try MarkdownPDFRenderer(options: options).render(
+        let pdf = try MarkdownPDF.Render.Engine(options: options).render(
             markdown: "# Head<!--say: head-->\n\nbody <!-- secret -->text\n",
         )
         let text = try pageTexts(pdf, name: "comments-index").joined(separator: "\n")

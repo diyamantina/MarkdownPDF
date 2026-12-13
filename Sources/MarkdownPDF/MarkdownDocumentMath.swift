@@ -4,7 +4,7 @@ import Foundation
 /// Whether a document holds a formula, and whether one needs symbols the base fonts do not have (an integral, an infinity, a Greek letter, a
 /// relation, a sum). With the bundled faces every formula is drawn with the math face, which has the math italic of a variable; with faces of the
 /// caller's own only a formula that needs a symbol is.
-extension MarkdownDocument {
+extension MarkdownPDF.Input.Document {
     var containsMath: Bool {
         blocks.contains { $0.containsMath { _ in true } }
     }
@@ -14,13 +14,13 @@ extension MarkdownDocument {
     }
 }
 
-extension PDFOptions.EmbeddedFonts {
+extension MarkdownPDF.Render.Options.EmbeddedFonts {
     func hasSameTextFaces(as other: Self) -> Bool {
         regular == other.regular && bold == other.bold && italic == other.italic && monospaced == other.monospaced
     }
 }
 
-extension MarkdownMath {
+extension MarkdownPDF.Input.Math {
     /// True when the source has a character outside WinAnsi, or a command that is a symbol and not a layout word or a function name.
     var needsSymbolGlyphs: Bool {
         if source.unicodeScalars.contains(where: { !PDFTextEncoding.isRepresentable($0) }) {
@@ -55,9 +55,9 @@ extension MarkdownMath {
     ]
 }
 
-private extension MarkdownBlock {
+private extension MarkdownPDF.Input.Block {
     /// Whether the block holds a formula that passes `test`.
-    func containsMath(where test: (MarkdownMath) -> Bool) -> Bool {
+    func containsMath(where test: (MarkdownPDF.Input.Math) -> Bool) -> Bool {
         switch self {
         case let .heading(_, content), let .paragraph(content):
             content.contains { $0.containsMath(where: test) }
@@ -89,8 +89,8 @@ private extension MarkdownBlock {
     }
 }
 
-private extension MarkdownInline {
-    func containsMath(where test: (MarkdownMath) -> Bool) -> Bool {
+private extension MarkdownPDF.Input.Inline {
+    func containsMath(where test: (MarkdownPDF.Input.Math) -> Bool) -> Bool {
         switch self {
         case let .inlineMath(math):
             test(math)

@@ -111,7 +111,7 @@ enum PDFReadContent {
     /// table for whatever it names would take all the memory there is.
     private static func checkCodes(from first: Int, count: Int) throws {
         guard first >= 0, first <= highestCode, count <= highestCode - first + 1 else {
-            throw PDFDocumentReader.ReadError.malformed("a width table names a character code that is out of range")
+            throw MarkdownPDF.Inspect.Reader.ReadError.malformed("a width table names a character code that is out of range")
         }
     }
 
@@ -122,7 +122,7 @@ enum PDFReadContent {
         var index = 0
         while index + 1 < entries.count {
             guard let first = try store.resolve(entries[index]).integer("a /W array code") else {
-                throw PDFDocumentReader.ReadError.malformed("a /W array does not start an entry with a code")
+                throw MarkdownPDF.Inspect.Reader.ReadError.malformed("a /W array does not start an entry with a code")
             }
             let second = try store.resolve(entries[index + 1])
             if let list = second.array {
@@ -139,7 +139,7 @@ enum PDFReadContent {
                 }
                 index += 3
             } else {
-                throw PDFDocumentReader.ReadError.malformed("a /W array entry is neither a list nor a range")
+                throw MarkdownPDF.Inspect.Reader.ReadError.malformed("a /W array entry is neither a list nor a range")
             }
         }
         return widths
@@ -159,7 +159,7 @@ enum PDFReadContent {
             case "endbfchar":
                 for pair in stride(from: 0, to: operands.count - 1, by: 2) {
                     if let source = code(operands[pair]), let target = operands[pair + 1].bytes {
-                        map[source] = PDFDocumentReader.utf16BigEndian(target)
+                        map[source] = MarkdownPDF.Inspect.Reader.utf16BigEndian(target)
                     }
                 }
             case "endbfrange":
@@ -168,11 +168,11 @@ enum PDFReadContent {
                         continue
                     }
                     guard high - low <= highestCode else {
-                        throw PDFDocumentReader.ReadError.malformed("a character map range is out of range")
+                        throw MarkdownPDF.Inspect.Reader.ReadError.malformed("a character map range is out of range")
                     }
                     if let targets = operands[triple + 2].array {
                         for (offset, target) in targets.enumerated() where low + offset <= high {
-                            map[low + offset] = target.bytes.map(PDFDocumentReader.utf16BigEndian)
+                            map[low + offset] = target.bytes.map(MarkdownPDF.Inspect.Reader.utf16BigEndian)
                         }
                     } else if let start = operands[triple + 2].bytes, start.count >= 2 {
                         // The last UTF-16 unit of the target counts up through the range.
@@ -180,7 +180,7 @@ enum PDFReadContent {
                         let last = Int(start[start.count - 2]) << 8 | Int(start[start.count - 1])
                         for offset in 0 ... (high - low) {
                             let unit = last + offset
-                            map[low + offset] = PDFDocumentReader.utf16BigEndian(prefix + [UInt8(unit >> 8 & 0xFF), UInt8(unit & 0xFF)])
+                            map[low + offset] = MarkdownPDF.Inspect.Reader.utf16BigEndian(prefix + [UInt8(unit >> 8 & 0xFF), UInt8(unit & 0xFF)])
                         }
                     }
                 }
@@ -203,8 +203,8 @@ enum PDFReadContent {
     /// The text runs of a content stream, in drawing order, and the same text as
     /// words. Inside an `/ActualText` span the span's text stands in for what is
     /// drawn, once, where the span starts.
-    static func text(in content: [UInt8], fonts: [String: Font]) throws -> (runs: [PDFDocumentReader.TextRun], words: [PDFDocumentReader.Word]) {
-        var runs: [PDFDocumentReader.TextRun] = []
+    static func text(in content: [UInt8], fonts: [String: Font]) throws -> (runs: [MarkdownPDF.Inspect.Reader.TextRun], words: [MarkdownPDF.Inspect.Reader.Word]) {
+        var runs: [MarkdownPDF.Inspect.Reader.TextRun] = []
         var words = PDFReadWords()
         var font: Font?
         var fontSize = 0.0
@@ -228,7 +228,7 @@ enum PDFReadContent {
                 } else if let text = marked[span].actualText {
                     marked[span].run = runs.count
                     marked[span].word = words.add(text, x: lineX, y: lineY, width: width, fontSize: fontSize)
-                    runs.append(PDFDocumentReader.TextRun(x: lineX, y: lineY, width: width, fontSize: fontSize, fontName: font.name, text: text))
+                    runs.append(MarkdownPDF.Inspect.Reader.TextRun(x: lineX, y: lineY, width: width, fontSize: fontSize, fontName: font.name, text: text))
                 }
                 return
             }
@@ -237,7 +237,7 @@ enum PDFReadContent {
                 words.add(character.text, x: x, y: lineY, width: character.width, fontSize: fontSize)
                 x += character.width
             }
-            runs.append(PDFDocumentReader.TextRun(x: lineX, y: lineY, width: width, fontSize: fontSize, fontName: font.name, text: font.text(for: bytes)))
+            runs.append(MarkdownPDF.Inspect.Reader.TextRun(x: lineX, y: lineY, width: width, fontSize: fontSize, fontName: font.name, text: font.text(for: bytes)))
         }
 
         while let operation = try scanner.nextOperation() {
@@ -248,43 +248,43 @@ enum PDFReadContent {
                 lineY = 0
             case "Tf":
                 guard operands.count == 2, let name = operands[0].name, let size = operands[1].number else {
-                    throw PDFDocumentReader.ReadError.malformed("Tf without a font and a size")
+                    throw MarkdownPDF.Inspect.Reader.ReadError.malformed("Tf without a font and a size")
                 }
                 guard let selected = fonts[name] else {
-                    throw PDFDocumentReader.ReadError.malformed("the font /\(name) is not in the page resources")
+                    throw MarkdownPDF.Inspect.Reader.ReadError.malformed("the font /\(name) is not in the page resources")
                 }
                 font = selected
                 fontSize = size
             case "Td", "TD":
                 guard operands.count == 2, let x = operands[0].number, let y = operands[1].number else {
-                    throw PDFDocumentReader.ReadError.malformed("Td without two numbers")
+                    throw MarkdownPDF.Inspect.Reader.ReadError.malformed("Td without two numbers")
                 }
                 lineX += x
                 lineY += y
             case "Tm":
                 guard operands.count == 6, let x = operands[4].number, let y = operands[5].number else {
-                    throw PDFDocumentReader.ReadError.malformed("Tm without six numbers")
+                    throw MarkdownPDF.Inspect.Reader.ReadError.malformed("Tm without six numbers")
                 }
                 lineX = x
                 lineY = y
             case "Tj":
                 guard let bytes = operands.first?.bytes else {
-                    throw PDFDocumentReader.ReadError.malformed("Tj without a string")
+                    throw MarkdownPDF.Inspect.Reader.ReadError.malformed("Tj without a string")
                 }
                 show(bytes)
             case "TJ":
                 show((operands.first?.array ?? []).flatMap { $0.bytes ?? [] })
             case "'", "\"", "T*":
-                throw PDFDocumentReader.ReadError.unsupported("the text operator \(operation.operator)")
+                throw MarkdownPDF.Inspect.Reader.ReadError.unsupported("the text operator \(operation.operator)")
             case "BMC":
                 marked.append(MarkedContent())
             case "BDC":
-                let text = operands.last?.dictionary?["ActualText"]?.bytes.map(PDFDocumentReader.textString)
+                let text = operands.last?.dictionary?["ActualText"]?.bytes.map(MarkdownPDF.Inspect.Reader.textString)
                 marked.append(MarkedContent(actualText: text))
             case "EMC":
                 if let closed = marked.popLast(), closed.run == nil, let text = closed.actualText, !text.isEmpty, let font {
                     // A span that showed no text of its own still stands for its text.
-                    runs.append(PDFDocumentReader.TextRun(x: lineX, y: lineY, width: 0, fontSize: fontSize, fontName: font.name, text: text))
+                    runs.append(MarkdownPDF.Inspect.Reader.TextRun(x: lineX, y: lineY, width: 0, fontSize: fontSize, fontName: font.name, text: text))
                 }
             default:
                 continue

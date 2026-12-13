@@ -7,13 +7,13 @@ import Testing
 /// `/ToUnicode` recovering the original characters.
 @Suite("Arabic render integration")
 struct ArabicRenderIntegrationTests {
-    private static func notoOptions() throws -> (PDFOptions, path: String) {
+    private static func notoOptions() throws -> (MarkdownPDF.Render.Options, path: String) {
         let url = URL(fileURLWithPath: #filePath)
             .deletingLastPathComponent()
             .appendingPathComponent("Fixtures/NotoNaskhArabic-Regular.ttf")
         let data = try Data(contentsOf: url)
-        let options = PDFOptions(embeddedFonts: .allRoles(
-            PDFOptions.EmbeddedFontSource(data: data, baseName: "Noto"),
+        let options = MarkdownPDF.Render.Options(embeddedFonts: .allRoles(
+            MarkdownPDF.Render.Options.EmbeddedFontSource(data: data, baseName: "Noto"),
         ))
         return (options, url.path)
     }
@@ -64,7 +64,7 @@ struct ArabicRenderIntegrationTests {
     )
     func arabicParagraphDrawsJoinedRTL(_ word: String) throws {
         let (options, fontPath) = try Self.notoOptions()
-        let data = try MarkdownPDFRenderer(options: options).render(markdown: word)
+        let data = try MarkdownPDF.Render.Engine(options: options).render(markdown: word)
 
         // hb-shape returns glyphs in visual (RTL) order already; the content stream is
         // emitted in the same visual order.
@@ -114,7 +114,7 @@ struct ArabicRenderIntegrationTests {
     func toUnicodeRecoversArabic() throws {
         let (options, _) = try Self.notoOptions()
         let word = "\u{0645}\u{0631}\u{062D}\u{0628}\u{0627}" // مرحبا
-        let data = try MarkdownPDFRenderer(options: options).render(markdown: word)
+        let data = try MarkdownPDF.Render.Engine(options: options).render(markdown: word)
         let inspector = PDFInspector(data)
         #expect(inspector.text.contains("/ToUnicode"))
         // Every source scalar appears as a bfchar/bfrange Unicode value in the CMap.
@@ -129,8 +129,8 @@ struct ArabicRenderIntegrationTests {
     func hebrewStillRenders() throws {
         // Noto Naskh Arabic has no Hebrew, so use Arial which has both.
         let arial = try SystemFont.arial.data()
-        let opts = PDFOptions(embeddedFonts: .allRoles(PDFOptions.EmbeddedFontSource(data: arial, baseName: "Arial")))
-        let data = try MarkdownPDFRenderer(options: opts).render(markdown: "\u{05E9}\u{05DC}\u{05D5}\u{05DD}") // שלום
+        let opts = MarkdownPDF.Render.Options(embeddedFonts: .allRoles(MarkdownPDF.Render.Options.EmbeddedFontSource(data: arial, baseName: "Arial")))
+        let data = try MarkdownPDF.Render.Engine(options: opts).render(markdown: "\u{05E9}\u{05DC}\u{05D5}\u{05DD}") // שלום
         #expect(!data.isEmpty)
         #expect(PDFInspector(data).text.contains("/ToUnicode"))
     }

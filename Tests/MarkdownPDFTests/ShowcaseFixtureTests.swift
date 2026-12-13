@@ -14,11 +14,11 @@ struct ShowcaseFixtureTests {
     )
     func rendersShowcaseFixtureWithEmbeddedFont(_ fixtureName: String) throws {
         let fontURL = try #require(OpenTrueTypeFontFixture.url)
-        let source = try PDFOptions.EmbeddedFontSource(data: Data(contentsOf: fontURL))
+        let source = try MarkdownPDF.Render.Options.EmbeddedFontSource(data: Data(contentsOf: fontURL))
         let markdown = try String(contentsOf: Self.showcaseDirectory.appendingPathComponent(fixtureName), encoding: .utf8)
 
-        let data = try MarkdownPDFRenderer(
-            options: PDFOptions(
+        let data = try MarkdownPDF.Render.Engine(
+            options: MarkdownPDF.Render.Options(
                 embeddedFonts: .allRoles(source),
                 title: fixtureName,
                 mathTypesetting: .enabled,
@@ -40,13 +40,13 @@ struct ShowcaseFixtureTests {
         // 4 points left of the left margin to 4 points right of the right margin.
         // Chart text is the only text set at the chart label size: each such run
         // lies inside that frame. The count guards against a pass that saw no label.
-        let options = PDFOptions()
+        let options = MarkdownPDF.Render.Options()
         let frame = ChartTickLabelKey.frame(
             pageWidth: options.pageSize.width,
             marginLeft: options.margins.left,
             marginRight: options.margins.right,
         )
-        let labels = try PDFDocumentReader(data: data).pages.flatMap(\.runs).filter {
+        let labels = try MarkdownPDF.Inspect.Reader(data: data).pages.flatMap(\.runs).filter {
             abs($0.fontSize - ChartTickLabelKey.labelSize) < 0.001 && !$0.text.trimmingCharacters(in: .whitespaces).isEmpty
         }
         for label in labels {
@@ -88,7 +88,7 @@ struct ShowcaseFixtureTests {
 
     struct PageFormat: CustomStringConvertible {
         let name: String
-        let size: PDFOptions.PageSize
+        let size: MarkdownPDF.Render.Options.PageSize
         var description: String {
             name
         }
@@ -100,14 +100,14 @@ struct ShowcaseFixtureTests {
     )
     func rendersGrandHandbookAcrossPageFormats(_ format: PageFormat) throws {
         let fontURL = try #require(OpenTrueTypeFontFixture.url)
-        let source = try PDFOptions.EmbeddedFontSource(data: Data(contentsOf: fontURL))
+        let source = try MarkdownPDF.Render.Options.EmbeddedFontSource(data: Data(contentsOf: fontURL))
         let markdown = try String(
             contentsOf: Self.showcaseDirectory.appendingPathComponent("08-grand-handbook.md"),
             encoding: .utf8,
         )
 
-        let data = try MarkdownPDFRenderer(
-            options: PDFOptions(
+        let data = try MarkdownPDF.Render.Engine(
+            options: MarkdownPDF.Render.Options(
                 pageSize: format.size,
                 embeddedFonts: .allRoles(source),
                 title: "Grand handbook \(format.name)",

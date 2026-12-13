@@ -13,7 +13,7 @@ struct ChartLegendTruncationTests {
         ```
         """
 
-        let data = try MarkdownPDFRenderer().render(markdown: markdown)
+        let data = try MarkdownPDF.Render.Engine().render(markdown: markdown)
         let inspector = PDFInspector(data)
 
         // The chart renders rather than falling back to its source.
@@ -33,7 +33,7 @@ struct ChartLegendTruncationTests {
         ```
         """
 
-        let data = try MarkdownPDFRenderer().render(markdown: markdown)
+        let data = try MarkdownPDF.Render.Engine().render(markdown: markdown)
         let inspector = PDFInspector(data)
         #expect(!inspector.text.contains("Unsupported chart"))
         #expect(inspector.hasValidXrefOffsets())
