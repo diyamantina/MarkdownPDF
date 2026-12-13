@@ -14,4 +14,8 @@ MEASURED by `TextRoundTripTests`, 2026-12-14.
   own moves.
 - Hebrew points come back in the order the shaper draws them, canonically equivalent to the source.
 
-UNVERIFIED: what a particular viewer gives when this text is copied.
+MEASURED with PDFKit on macOS: its text of a right-to-left page is the same with and without `/VisualOrder`
+(`VisualOrderPDFKitTests`). It gives plain Arabic as the source and pointed Hebrew canonically equivalent, but moves a
+number that follows Arabic (an open gap, in `issues/`).
+
+UNVERIFIED: what other viewers give when this text is copied.
