@@ -2222,7 +2222,7 @@ struct Layout {
         guard let yFirst = yTicks.first, let yLast = yTicks.last, yLast > yFirst else {
             return .fallback("chart y axis could not be scaled")
         }
-        let widestYLabel = try yTicks.map { try chartTextWidth(formatChartNumber($0)) }.max() ?? 0
+        let widestYLabel = try chartTickLabels(yTicks).map { try chartTextWidth($0) }.max() ?? 0
         let yLabelWidth = max(34, widestYLabel)
         // The y labels end 6 points left of the plot. The column is 68 points at most, unless the widest label would then start left of the chart's
         // frame: the column is as wide as that label needs. The plot gets narrower, and a plot that is too narrow is reported below.
@@ -2307,7 +2307,7 @@ struct Layout {
             return nil
         }
         let positions = ticks.map { plotFrame.left + ($0 - domain.min) / (domain.max - domain.min) * plotFrame.width }
-        let widths = try ticks.map { try chartTextWidth(formatChartNumber($0)) }
+        let widths = try chartTickLabels(ticks).map { try chartTextWidth($0) }
         for index in 1 ..< ticks.count {
             let previousRight = positions[index - 1] + widths[index - 1] / 2
             let currentLeft = positions[index] - widths[index] / 2
@@ -2456,10 +2456,13 @@ struct Layout {
 
         for (seriesIndex, series) in plan.chart.series.enumerated() {
             let color = chartPalette[seriesIndex % chartPalette.count]
-            let points = series.points.map {
+            // A point of a chart with named categories stands over its name, in the middle of the category's band.
+            let points = series.points.enumerated().map { index, point in
                 PDFPageCanvas.Point(
-                    x: chartX($0.x, domain: plan.xDomain, frame: plotFrame),
-                    y: chartY($0.y, domain: plan.yDomain, frame: plotFrame),
+                    x: plan.chart.categories.isEmpty
+                        ? chartX(point.x, domain: plan.xDomain, frame: plotFrame)
+                        : plotFrame.left + (Double(index) + 0.5) * plotFrame.width / Double(plan.chart.categories.count),
+                    y: chartY(point.y, domain: plan.yDomain, frame: plotFrame),
                 )
             }
             currentPage.drawPolyline(points: points, width: 1.2, color: color)
@@ -2523,7 +2526,7 @@ struct Layout {
         plotFrame: ChartFrame,
         topY _: Double,
     ) throws {
-        for tick in plan.yTicks {
+        for (tick, label) in zip(plan.yTicks, chartTickLabels(plan.yTicks)) {
             let tickY = chartY(tick, domain: plan.yDomain, frame: plotFrame)
             currentPage.drawLine(
                 x1: plotFrame.left,
@@ -2534,7 +2537,7 @@ struct Layout {
                 color: MarkdownPDF.Style.Color(red: 0.84, green: 0.86, blue: 0.88),
             )
             try drawChartText(
-                formatChartNumber(tick),
+                label,
                 x: plotFrame.left - 6,
                 y: tickY - chartLabelSize * 0.35,
                 size: chartLabelSize,
@@ -2590,7 +2593,7 @@ struct Layout {
         // A label is centred under its tick and stays inside the chart's frame: one that would pass an end of the frame is moved inward, and a label
         // that then comes too close to a moved one is not drawn (`ExtendedMarkdown.Core.Chart.TickLabelLayout`). Every tick keeps its gridline.
         let centers = ticks.map { chartX($0, domain: domain, frame: plotFrame) }
-        let labels = ticks.map { formatChartNumber($0) }
+        let labels = chartTickLabels(ticks)
         let lefts = try ExtendedMarkdown.Core.Chart.TickLabelLayout.lefts(
             centers: centers,
             widths: labels.map { try chartTextWidth($0) },
@@ -2740,6 +2743,25 @@ struct Layout {
         }
         let padding = max(1, abs(rawMin) * 0.1)
         return (rawMin - padding, rawMax + padding)
+    }
+
+    /// The numbers written along an axis. Each has to read back as the value of its gridline, so when the short form of
+    /// `formatChartNumber` rounds one of them away from it, all of them take as many decimals as the gridlines need.
+    private func chartTickLabels(_ ticks: [Double]) -> [String] {
+        let steps = zip(ticks.dropFirst(), ticks).map { abs($0 - $1) }
+        let slack = (steps.min() ?? 1) * 1e-6
+        let short = ticks.map { formatChartNumber($0) }
+        let isTrue = zip(ticks, short).allSatisfy { tick, label in
+            Double(label).map { abs($0 - tick) <= slack } ?? false
+        }
+        guard !isTrue, ticks.allSatisfy({ abs($0) < 9.2e18 }) else {
+            return short
+        }
+        let decimals = (0 ... 17).first { places in
+            let scale = pow(10, Double(places))
+            return ticks.allSatisfy { abs(($0 * scale).rounded() / scale - $0) <= slack }
+        } ?? 17
+        return ticks.map { abs($0) <= slack ? "0" : String(format: "%.*f", Int32(decimals), $0) }
     }
 
     private func formatChartNumber(_ value: Double) -> String {
