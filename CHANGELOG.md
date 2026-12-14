@@ -31,6 +31,8 @@ Every public type is now nested as `MarkdownPDF.<Area>.<Name>`. There are no ali
 - With math typesetting on, `\boxed` draws a frame and `\textcolor` draws in the named colour, on a line of their own and
   inside a line of text. A formula with either was printed as its source.
 - `structureIssues(in:)` also names every object that nothing reaches from the trailer.
+- Every file the tests render can be checked from its bytes (`scripts/check-written-files.sh`, part of the heavy run):
+  structure, font widths, those of CFF fonts included, and the glyphs each font subset holds against what the pages show.
 
 ### Fixed
 

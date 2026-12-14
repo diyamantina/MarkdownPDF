@@ -30,9 +30,13 @@ enum PDFFontWidthCheck {
                 result.issues.append("\(name): no font program is embedded")
                 continue
             }
-            guard let program = try Program(store.streamData(file)) else {
-                // A bare CFF program keeps its widths in its charstrings. Not read here, and said, not passed.
-                result.issues.append("\(name): unsupported, the program has no hmtx table to compare with")
+            let bytes = try store.streamData(file)
+            let program = Program(bytes)
+            // A bare CFF program has no sfnt tables: its widths are in its charstrings.
+            let bare = program == nil ? CFF(bytes) : nil
+            guard program != nil || bare != nil else {
+                // Neither form. Said, not passed.
+                result.issues.append("\(name): unsupported, no widths can be read from the program")
                 continue
             }
             var glyphs: [UInt8] = []
@@ -48,7 +52,8 @@ enum PDFFontWidthCheck {
                     let cid = first + offset
                     let glyph = glyphs.isEmpty ? cid : (cid * 2 + 1 < glyphs.count ? Int(glyphs[cid * 2]) << 8 | Int(glyphs[cid * 2 + 1]) : 0)
                     let written = try store.resolve(entry).integer("a /W width") ?? -1
-                    let own = program.width(of: glyph)
+                    // In a bare program the CID picks the glyph through the charset.
+                    let own = program?.width(of: glyph) ?? bare?.width(ofCID: cid) ?? -1
                     result.compared += 1
                     if written != own {
                         result.issues.append("\(name): CID \(cid) is written \(written) wide, the font says \(own)")

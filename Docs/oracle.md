@@ -46,7 +46,9 @@ empty, or when a suite named here is not in the test target.
   `LinkURIEncodingTests`, `LinkDestinationFormsTests`, `SourceMetadataTests`, `XMPControlCharacterTests`, and the
   structure check held by `PDFDocumentReaderStructureTests`. `PDFWrittenFileCorpusTests` writes every Markdown document
   of the fixtures four ways and checks each file with that check, the byte inspector, and the widths of each embedded
-  font against the `hmtx` table of the program in the same file.
+  font against the `hmtx` table or the CFF charstrings of the program in the same file, and each font subset against
+  the glyphs the pages show with it (`PDFSubsetGlyphCheck`). `scripts/check-written-files.sh`, part of
+  `scripts/check-heavy.sh`, does the same for every file the other tests render (`PDFKeptFileTests`).
 - **Equivalence**: exact serialized text for object forms; exact offsets and lengths; every reference resolves and every
   object is reached from the trailer; each `/W` width is the font's own, rounded to the thousandth of an em.
 - **Failure report**: the structure check names the object and the fault; a serialization test shows expected and

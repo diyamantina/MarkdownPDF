@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # The heavy run: every gate of the pre-push hook and every test suite, the heavy ones included. A release, a tag, a series of
 # landings or a "verified" claim names a passing run of this script at the exact commit. On a green run at a clean HEAD it
-# writes the heavy-pass record (see scripts/test-suites.sh). Takes about 12 minutes serially on a loaded machine.
+# writes the heavy-pass record (see scripts/test-suites.sh). Takes about 12 minutes serially on a loaded machine, and
+# about 15 more for the walk over every file the tests render.
 
 set -euo pipefail
 
@@ -31,3 +32,5 @@ swift build
 # say there is none (a warning in Sources/ or Tests/ is a finding, issue 89).
 bash scripts/check-warnings.sh --build
 bash scripts/test-suites.sh heavy
+# Every file the tests render, checked from its bytes (issue 69). A second build and a second run of the tests.
+bash scripts/check-written-files.sh

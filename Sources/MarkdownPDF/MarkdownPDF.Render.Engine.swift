@@ -55,7 +55,7 @@ public extension MarkdownPDF.Render {
                 throw MarkdownPDF.Render.Failure.undrawnCharacters(report)
             }
             let data = try renderUnits(prepared.units, colophon: prepared.colophon, options: resolved, startsEachUnitOnNewPage: startsEachSourceOnNewPage)
-            return MarkdownPDF.Render.Output(data: data, report: report)
+            return MarkdownPDF.Render.Output(data: kept(data), report: report)
         }
 
         /// The PDF of one Markdown source. Relative image paths resolve against `assetsBaseURL`, or against the current
@@ -94,12 +94,12 @@ public extension MarkdownPDF.Render {
                 return try renderWithReport(sources: sources, startsEachSourceOnNewPage: startsEachSourceOnNewPage).data
             }
             let prepared = try prepare(sources)
-            return try renderUnits(
+            return try kept(renderUnits(
                 prepared.units,
                 colophon: prepared.colophon,
                 options: resolvedOptions(for: prepared.combined),
                 startsEachUnitOnNewPage: startsEachSourceOnNewPage,
-            )
+            ))
         }
 
         /// The parsed sources, the colophon, and the whole document the options are resolved for.

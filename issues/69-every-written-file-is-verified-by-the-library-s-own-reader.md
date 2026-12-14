@@ -1,11 +1,11 @@
 ---
 number: 69
 title: "Every written file is verified by the library's own reader"
-state: open
+state: closed
 labels: ["before-1.0", "enhancement"]
 assignees: []
 created: 2026-11-24T10:58:22+01:00
-updated: 2026-11-24T13:28:41+01:00
+updated: 2026-12-14T06:00:00+01:00
 host: https://codeberg.org/MarkdownPDFHQ/MarkdownPDF/issues/69
 synced: 2026-11-24T13:28:41+01:00 75a823e0ae5d
 neutralized: 2
@@ -48,3 +48,13 @@ documents are refused when conforming, by name.
 
 Still open: files that other tests write are not walked; a subset is checked by its name, not by which glyphs it holds;
 the widths of CFF fonts are not compared (no corpus file has one).
+
+### 2026-12-14: the three open items
+
+- Files other tests write: `scripts/check-written-files.sh`, part of the heavy run, keeps every file the tests render
+  and walks them (6977 distinct files of 9985 on this day, all sound).
+- Glyphs of a subset: `PDFSubsetGlyphCheck` compares what each embedded subset holds with what the pages show.
+- Widths of CFF fonts: read from the charstrings of the bare program. Faults planted for each are caught.
+
+Limits: a name-keyed CFF face goes out whole, so it has no subset to check. The walk covers files that leave through
+the engine's render calls, not objects a test serializes by itself.

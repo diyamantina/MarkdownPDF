@@ -62,6 +62,10 @@ struct PDFWrittenFileCorpusTests {
             #expect(fonts.names.allSatisfy(Self.isSubsetName), "\(name) \(shape): \(fonts.names)")
             #expect(Set(fonts.names.map { $0.prefix(6) }).count == fonts.names.count, "\(name) \(shape): \(fonts.names)")
             #expect((shape == .base) || fonts.compared > 0, "\(name) \(shape): no width was compared")
+            let glyphs = try PDFSubsetGlyphCheck.check(data)
+            #expect(glyphs.issues == [], "\(name) \(shape)")
+            // Only a document with no text at all would show nothing.
+            #expect((shape == .base) || glyphs.shown > 0, "\(name) \(shape): no shown code was looked up")
         }
         // A conforming file may not hold a missing glyph, so a document the bundled font cannot show is refused. Those
         // are named here: a new refusal is a finding, not a document quietly left out.
@@ -112,6 +116,49 @@ struct PDFWrittenFileFaultTests {
         let issues = try PDFFontWidthCheck.check(damaged).issues
         #expect(issues.count == 1 && issues[0].contains("wide, the font says"), "\(issues)")
         #expect(try PDFFontWidthCheck.check(data).issues == [])
+    }
+
+    @Test("A glyph the font holds and no page shows is caught")
+    func unshownGlyphIsCaught() throws {
+        let data = try Self.sample()
+        let text = String(decoding: data, as: UTF8.self)
+        // The first word of the heading, "Title": its second letter is written over with its first, so `i` is not shown.
+        let shown = try #require(text.firstMatch(of: #/<([0-9A-F]{4})([0-9A-F]{4})([0-9A-F]+)> Tj/#))
+        let damaged = try Self.planted(data, String(shown.0), "<\(shown.1)\(shown.1)\(shown.3)> Tj")
+
+        let issues = try PDFSubsetGlyphCheck.check(damaged).issues
+        #expect(issues.count == 1 && issues[0].contains("outlines nothing shows"), "\(issues)")
+        #expect(try PDFSubsetGlyphCheck.check(data).issues == [])
+    }
+
+    /// A CID-keyed CFF face, which goes out as a bare program.
+    private static func bareCFFSample() throws -> Data {
+        let options = try MarkdownPDF.Render.Options(embeddedFonts: .allRoles(
+            MarkdownPDF.Render.Options.EmbeddedFontSource(data: SystemFont.hiragino.data(), baseName: "Hiragino", faceIndex: 0),
+        ))
+        return try MarkdownPDF.Render.Engine(options: options).render(markdown: "Wide words, \u{6F22}\u{5B57}.")
+    }
+
+    @Test("The widths and glyphs of a bare CFF subset are read from its charstrings", SystemFont.hiragino.installed)
+    func bareCFFIsCompared() throws {
+        let data = try Self.bareCFFSample()
+        let widths = try PDFFontWidthCheck.check(data)
+        #expect(widths.issues == [] && widths.compared > 8, "\(widths)")
+        let glyphs = try PDFSubsetGlyphCheck.check(data)
+        #expect(glyphs.issues == [] && glyphs.shown > 8, "\(glyphs)")
+    }
+
+    @Test("A wrong width of a bare CFF font is caught", SystemFont.hiragino.installed)
+    func wrongCFFWidthIsCaught() throws {
+        let data = try Self.bareCFFSample()
+        let text = String(decoding: data, as: UTF8.self)
+        let widths = try #require(text.firstMatch(of: #//W \[[ ]*[0-9]+ \[[ ]*([0-9]+)/#))
+        let width = String(widths.1)
+        let wrong = width.dropLast() + (width.hasSuffix("1") ? "2" : "1")
+        let damaged = try Self.planted(data, String(widths.0), String(widths.0.dropLast(width.count)) + wrong)
+
+        let issues = try PDFFontWidthCheck.check(damaged).issues
+        #expect(issues.count == 1 && issues[0].contains("wide, the font says"), "\(issues)")
     }
 
     @Test("A reference to no object is caught, and so is the object nothing reaches any more")
