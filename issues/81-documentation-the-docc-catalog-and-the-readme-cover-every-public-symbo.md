@@ -45,3 +45,5 @@ start page. Still open: `cd Packages` and `swift run` in `ResumeTemplate.md`, `R
 
 Later: `scripts/check-documented.swift` counts, from the compiler's symbol list, the public symbols with no comment: 355 of
 559 at its first run. Not yet in a hook. The `cd Packages` commands are gone.
+
+2026-12-14: errors, page sizes, palettes, code themes and element styles documented; 248 of 559 left.

@@ -2,17 +2,28 @@ import Foundation
 import MarkdownPDFNamespace
 
 public extension MarkdownPDF.Render.Options {
+    /// The colours of highlighted code, one for each kind of token.
     struct CodeSyntaxTheme: Equatable, Sendable {
+        /// Code that is none of the kinds below.
         public var text: MarkdownPDF.Style.Color
+        /// Words the language reserves.
         public var keyword: MarkdownPDF.Style.Color
+        /// Names.
         public var identifier: MarkdownPDF.Style.Color
+        /// Text literals.
         public var string: MarkdownPDF.Style.Color
+        /// Number literals.
         public var number: MarkdownPDF.Style.Color
+        /// Comments.
         public var comment: MarkdownPDF.Style.Color
+        /// Operators.
         public var operatorToken: MarkdownPDF.Style.Color
+        /// Brackets, commas and other punctuation.
         public var punctuation: MarkdownPDF.Style.Color
+        /// What the highlighter could not read.
         public var error: MarkdownPDF.Style.Color
 
+        /// A theme from its nine colours.
         public init(
             text: MarkdownPDF.Style.Color,
             keyword: MarkdownPDF.Style.Color,
@@ -35,6 +46,7 @@ public extension MarkdownPDF.Render.Options {
             self.error = error
         }
 
+        /// Colours for a white page.
         public static let `default` = CodeSyntaxTheme(
             text: .black,
             keyword: .sourceCodeKeyword,
@@ -47,6 +59,7 @@ public extension MarkdownPDF.Render.Options {
             error: .black,
         )
 
+        /// Colours from ``Palette/dark``.
         public static let dark = CodeSyntaxTheme(
             text: Palette.dark.foreground,
             keyword: Palette.dark.base0D,
@@ -59,6 +72,7 @@ public extension MarkdownPDF.Render.Options {
             error: Palette.dark.base08,
         )
 
+        /// Greys from ``Palette/print``, for paper.
         public static let print = CodeSyntaxTheme(
             text: Palette.print.foreground,
             keyword: Palette.print.base0D,

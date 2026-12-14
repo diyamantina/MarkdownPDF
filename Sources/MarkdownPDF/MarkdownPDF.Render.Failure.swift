@@ -2,22 +2,36 @@ import Foundation
 @_exported import MarkdownPDFNamespace
 
 public extension MarkdownPDF.Render {
+    /// Why a render stopped. Each case has a description and a suggestion of what to do.
     enum Failure: Error, Equatable, LocalizedError, Sendable {
+        /// An image named by the source could not be read. The value is its path.
         case unreadableImage(String)
+        /// An image is neither JPEG nor PNG. The value is its path.
         case unsupportedImage(String)
+        /// An image has the form of a JPEG or PNG and its data is broken. The value is its path.
         case invalidImage(String)
+        /// The page numbers of the contents or the index still changed after the last layout pass.
         case tableOfContentsDidNotConverge(maxPasses: Int)
+        /// A conformance profile was asked for without a document title.
         case missingConformanceTitle(profile: String)
+        /// A conformance profile was asked for and these font roles have no embedded face.
         case unembeddedBaseFontsForConformance(profile: String, fonts: [String])
+        /// Math typesetting requires an OpenType MATH face and `font` is not one.
         case missingEmbeddedMathFont(font: String)
+        /// Page numbers do not fit in the bottom margin. Both values are in points.
         case pageNumbersNeedBottomMargin(minimum: Double, actual: Double)
+        /// The cover image could not be read. The value is its path.
         case coverImageUnreadable(String)
+        /// The cover image is not a PNG or JPEG that can be decoded. The value says where it came from.
         case coverImageUnsupported(String)
+        /// The colophon was given custom text with nothing in it.
         case colophonTextEmpty
+        /// An index term has nothing between two of its pipes.
         case indexTermEmptyForm(term: String)
         /// The page holds characters that no embedded face draws, and ``MarkdownPDF/Render/Options/undrawnCharacters`` is `.fail`.
         case undrawnCharacters(MarkdownPDF.Render.Report)
 
+        /// What went wrong, in a sentence.
         public var errorDescription: String? {
             switch self {
             case let .unreadableImage(path):
@@ -67,6 +81,7 @@ public extension MarkdownPDF.Render {
             return text
         }
 
+        /// What to do about it.
         public var recoverySuggestion: String? {
             switch self {
             case .unreadableImage:

@@ -2,24 +2,43 @@ import Foundation
 import MarkdownPDFNamespace
 
 public extension MarkdownPDF.Render.Options {
+    /// Sixteen colours a theme draws from: `base00` to `base07` run from the page to the text, `base08` to `base0F`
+    /// are accents.
     struct Palette: Equatable, Sendable {
+        /// The page.
         public var base00: MarkdownPDF.Style.Color
+        /// A surface just off the page.
         public var base01: MarkdownPDF.Style.Color
+        /// A surface further off the page.
         public var base02: MarkdownPDF.Style.Color
+        /// Borders and rules.
         public var base03: MarkdownPDF.Style.Color
+        /// Muted text.
         public var base04: MarkdownPDF.Style.Color
+        /// The third step from the text towards the page.
         public var base05: MarkdownPDF.Style.Color
+        /// The second step from the text towards the page.
         public var base06: MarkdownPDF.Style.Color
+        /// Text.
         public var base07: MarkdownPDF.Style.Color
+        /// The first accent, a red in the palettes given here that have colour.
         public var base08: MarkdownPDF.Style.Color
+        /// The second accent, an orange.
         public var base09: MarkdownPDF.Style.Color
+        /// The third accent, a yellow.
         public var base0A: MarkdownPDF.Style.Color
+        /// The fourth accent, a green.
         public var base0B: MarkdownPDF.Style.Color
+        /// The fifth accent, a cyan or blue.
         public var base0C: MarkdownPDF.Style.Color
+        /// The sixth accent, the colour of links.
         public var base0D: MarkdownPDF.Style.Color
+        /// The seventh accent, a violet.
         public var base0E: MarkdownPDF.Style.Color
+        /// The eighth accent, a brown.
         public var base0F: MarkdownPDF.Style.Color
 
+        /// A palette from its sixteen colours.
         public init(
             base00: MarkdownPDF.Style.Color,
             base01: MarkdownPDF.Style.Color,
@@ -56,38 +75,47 @@ public extension MarkdownPDF.Render.Options {
             self.base0F = base0F
         }
 
+        /// The page colour, ``base00``.
         public var background: MarkdownPDF.Style.Color {
             base00
         }
 
+        /// The text colour, ``base07``.
         public var foreground: MarkdownPDF.Style.Color {
             base07
         }
 
+        /// The colour of muted text, ``base04``.
         public var mutedForeground: MarkdownPDF.Style.Color {
             base04
         }
 
+        /// The colour of borders, ``base03``.
         public var border: MarkdownPDF.Style.Color {
             base03
         }
 
+        /// The fill of a surface just off the page, ``base01``.
         public var surface: MarkdownPDF.Style.Color {
             base01
         }
 
+        /// The fill of a surface further off the page, ``base02``.
         public var raisedSurface: MarkdownPDF.Style.Color {
             base02
         }
 
+        /// The colour of links, ``base0D``.
         public var link: MarkdownPDF.Style.Color {
             base0D
         }
 
+        /// The eight accents, ``base08`` to ``base0F``, in that order.
         public var accents: [MarkdownPDF.Style.Color] {
             [base08, base09, base0A, base0B, base0C, base0D, base0E, base0F]
         }
 
+        /// Dark text on a white page.
         public static let `default` = Palette(
             base00: .white,
             base01: MarkdownPDF.Style.Color(red: 0.98, green: 0.985, blue: 0.99),
@@ -107,6 +135,7 @@ public extension MarkdownPDF.Render.Options {
             base0F: MarkdownPDF.Style.Color(red: 0.55, green: 0.34, blue: 0.29),
         )
 
+        /// Light text on a near black page.
         public static let dark = Palette(
             base00: MarkdownPDF.Style.Color(red: 0.08, green: 0.08, blue: 0.09),
             base01: MarkdownPDF.Style.Color(red: 0.13, green: 0.14, blue: 0.16),
@@ -126,6 +155,7 @@ public extension MarkdownPDF.Render.Options {
             base0F: MarkdownPDF.Style.Color(red: 0.82, green: 0.64, blue: 0.50),
         )
 
+        /// Greys only, for paper.
         public static let print = Palette(
             base00: .white,
             base01: MarkdownPDF.Style.Color(red: 0.98, green: 0.98, blue: 0.98),
