@@ -22,4 +22,5 @@ Every claim carries one of three marks: MEASURED (read in a run, with the test o
 - [mathtypeset-dependency.md](mathtypeset-dependency.md): a fresh clone takes the newest MathTypeset, and how the renders of two revisions are compared and a difference traced to its commit.
 - [chart-answer-key.md](chart-answer-key.md): check a chart against its own axis as a reader sees it, and how the marks are read back.
 - [right-to-left-text.md](right-to-left-text.md): the order Arabic and Hebrew are stored in, and what the reader gives back.
+- [public-documentation.md](public-documentation.md): the gate that keeps every public symbol documented, and what the DocC build warns about.
 - [reader-hostile-files.md](reader-hostile-files.md): what a damaged or hostile file can cost the reader, the bounds, and a test that proved nothing until its control passed.
