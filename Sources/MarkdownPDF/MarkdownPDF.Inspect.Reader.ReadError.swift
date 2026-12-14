@@ -9,6 +9,7 @@ public extension MarkdownPDF.Inspect.Reader {
         /// The file is a PDF, and uses something this reader does not read.
         case unsupported(String)
 
+        /// The reason in a sentence.
         public var description: String {
             switch self {
             case let .malformed(what): "the PDF is malformed: \(what)"

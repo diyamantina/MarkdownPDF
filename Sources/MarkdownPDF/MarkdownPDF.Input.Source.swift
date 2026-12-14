@@ -20,6 +20,7 @@ public extension MarkdownPDF.Input {
         /// diagnostics and is not drawn into the PDF.
         public var name: String?
 
+        /// A source from its text, its image folder and its label.
         public init(markdown: String, assetsBaseURL: URL? = nil, name: String? = nil) {
             self.markdown = markdown
             self.assetsBaseURL = assetsBaseURL

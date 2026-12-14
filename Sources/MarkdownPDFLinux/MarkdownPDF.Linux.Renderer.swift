@@ -5,12 +5,15 @@ import MarkdownPDFNamespace
 public extension MarkdownPDF.Linux {
     /// Portable renderer entry point for Linux-compatible PDF generation.
     struct Renderer: Sendable {
+        /// How every render is made.
         public var options: MarkdownPDF.Render.Options
 
+        /// A renderer with `options`.
         public init(options: MarkdownPDF.Render.Options = MarkdownPDF.Render.Options()) {
             self.options = options
         }
 
+        /// The PDF of one Markdown source, as ``MarkdownPDF/Render/Engine`` makes it.
         public func render(
             markdown: String,
             assetsBaseURL: URL? = nil,

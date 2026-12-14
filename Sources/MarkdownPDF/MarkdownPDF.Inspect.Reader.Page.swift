@@ -8,6 +8,7 @@ public extension MarkdownPDF.Inspect.Reader {
         public var size: MarkdownPDF.Render.Options.PageSize
         /// Every piece of text, in the order it was drawn.
         public var runs: [TextRun]
+        /// The link annotations of the page.
         public var links: [Link]
         /// The text as words, each with its box, in the order they were drawn.
         public var words: [Word]

@@ -11,9 +11,11 @@ public extension MarkdownPDF.Inspect.Reader {
         /// The advance of the text, from the widths the font declares, in points. The
         /// spaces that end the text are part of it.
         public var width: Double
+        /// The font size, in points.
         public var fontSize: Double
         /// The base font name of the font, such as `Helvetica` or `ABCDEF+DejaVuSans`.
         public var fontName: String
+        /// The text shown, in reading order.
         public var text: String
     }
 }

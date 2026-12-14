@@ -22,6 +22,7 @@ public extension MarkdownPDF.Inspect {
     /// document.outline.map(\.title) // ["Title"]
     /// ```
     struct Reader: Sendable {
+        /// The pages, in order.
         public let pages: [Page]
         /// The fonts the pages use, each once, sorted by name.
         public let fonts: [Font]
@@ -37,6 +38,7 @@ public extension MarkdownPDF.Inspect {
         public let keywords: String?
         /// The Info dictionary custom key `/Source` (``MarkdownPDF/Render/Options/sourceURL``), or nil when there is none.
         public let sourceURL: String?
+        /// The entries of the outline, empty when there is none.
         public let outline: [OutlineItem]
         /// The version the header names, such as `1.4` for `%PDF-1.4`.
         public let version: String
@@ -55,6 +57,7 @@ public extension MarkdownPDF.Inspect {
         /// own children. Empty when the document has no structure tree.
         public let structure: [StructureElement]
 
+        /// How many pages there are.
         public var pageCount: Int {
             pages.count
         }

@@ -14,6 +14,7 @@ public extension MarkdownPDF.Render {
         /// What a Mermaid diagram asked for and the engine did not draw as written (see ``DiagramNote``), in the order of the diagrams and their lines.
         public var diagramNotes: [DiagramNote]
 
+        /// A report from its two lists.
         public init(undrawn: [Character] = [], diagramNotes: [DiagramNote] = []) {
             self.undrawn = undrawn
             self.diagramNotes = diagramNotes

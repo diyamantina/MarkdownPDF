@@ -51,3 +51,6 @@ Later: `scripts/check-documented.swift` counts, from the compiler's symbol list,
 Resume types documented the same day.
 
 Render options documented the same day.
+
+Reader, colours, results and renderers documented the same day. The checker no longer counts `extension` blocks of
+another module's type. Every public symbol of the libraries has a comment; the rest of this issue stays open.

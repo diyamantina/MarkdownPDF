@@ -12,6 +12,7 @@ public extension MarkdownPDF.Inspect.Reader {
         public var markedContentCount: Int
         /// The annotations the element holds by object reference, in order.
         public var annotations: [AnnotationReference] = []
+        /// The elements directly under this one, in order.
         public var children: [StructureElement]
 
         /// The element and everything under it, parents before children.

@@ -4,13 +4,16 @@ import Foundation
 import MathTypeset
 
 public extension MarkdownPDF.Render {
+    /// Turns Markdown into the bytes of a PDF.
     struct Engine: Sendable {
+        /// How every render of this engine is made.
         public var options: Options
 
         /// The faces the render takes when the caller embeds none and the document needs them: the bundled ones. A test passes `.disabled` to stand for a
         /// deployment whose resource bundle is absent, which is what the lookup of the bundled faces returns then.
         var bundledFaces: Options.EmbeddedFonts
 
+        /// An engine with `options`.
         public init(options: Options = Options()) {
             self.options = options
             bundledFaces = BundledFonts.dejaVu
@@ -55,6 +58,8 @@ public extension MarkdownPDF.Render {
             return MarkdownPDF.Render.Output(data: data, report: report)
         }
 
+        /// The PDF of one Markdown source. Relative image paths resolve against `assetsBaseURL`, or against the current
+        /// directory when it is nil. Throws ``MarkdownPDF/Render/Failure`` and other errors of reading fonts and images.
         public func render(
             markdown: String,
             assetsBaseURL: URL? = nil,

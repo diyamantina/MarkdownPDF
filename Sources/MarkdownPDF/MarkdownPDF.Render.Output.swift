@@ -8,6 +8,7 @@ public extension MarkdownPDF.Render {
         /// The characters it could not draw from a face.
         public var report: Report
 
+        /// A result from its bytes and report.
         public init(data: Data, report: Report) {
             self.data = data
             self.report = report

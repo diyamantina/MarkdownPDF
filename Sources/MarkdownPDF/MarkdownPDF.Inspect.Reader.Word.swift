@@ -17,6 +17,7 @@ public extension MarkdownPDF.Inspect.Reader {
         public var width: Double
         /// The largest font size in the word.
         public var fontSize: Double
+        /// The characters of the word, in reading order.
         public var text: String
     }
 }

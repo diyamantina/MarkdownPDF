@@ -27,6 +27,11 @@ struct Graph: Decodable {
 
         struct Documentation: Decodable {}
 
+        struct Kind: Decodable {
+            var identifier: String
+        }
+
+        var kind: Kind
         var identifier: Identifier
         var pathComponents: [String]
         var docComment: Documentation?
@@ -59,8 +64,10 @@ var missing = Set<String>()
 for url in graphs {
     let graph = try JSONDecoder().decode(Graph.self, from: Data(contentsOf: url))
     for symbol in graph.symbols {
-        // A symbol the compiler makes up has no place in the sources.
-        guard let location = symbol.location,
+        // A symbol the compiler makes up has no place in the sources. An `extension` of another module's type is not a
+        // symbol of its own: the type is counted where it is declared.
+        guard symbol.kind.identifier != "swift.extension",
+              let location = symbol.location,
               let path = URL(string: location.uri)?.path,
               path.hasPrefix(root + "Sources/"),
               !symbol.identifier.precise.contains("::SYNTHESIZED::")

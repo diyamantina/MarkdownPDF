@@ -12,6 +12,7 @@ public extension MarkdownPDF.Render.Report {
         /// How many times the document writes it.
         public var count: Int
 
+        /// An entry from its parts.
         public init(text: String, codePoints: [UInt32], reason: Reason, count: Int) {
             self.text = text
             self.codePoints = codePoints
