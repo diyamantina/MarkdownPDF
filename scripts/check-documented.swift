@@ -1,10 +1,7 @@
 #!/usr/bin/env swift
 // Lists the public symbols that have no documentation comment, from the compiler's own list of them.
 //
-// Make the list first, then run this from the repository root:
-//
-//     swift package --scratch-path .build dump-symbol-graph --minimum-access-level public
-//     swift scripts/check-documented.swift .build
+// Run it through scripts/check-documented.sh, which makes the list first. The argument is the folder the list is under.
 //
 // Exit 0: every public symbol written in Sources has a comment. Exit 1: they are listed. Exit 2: there is no list.
 
@@ -45,14 +42,11 @@ let modules = ["MarkdownPDF", "MarkdownPDFLinux", "MarkdownPDFMac", "MarkdownPDF
 let root = FileManager.default.currentDirectoryPath + "/"
 let build = CommandLine.arguments.dropFirst().first ?? ".build"
 
-var graphs: [URL] = []
-while let item = (FileManager.default.enumerator(atPath: build)?.allObjects as? [String]) {
-    graphs = item.filter { path in
-        let name = (path as NSString).lastPathComponent
-        return name.hasSuffix(".symbols.json") && modules.contains { name == "\($0).symbols.json" || name.hasPrefix("\($0)@") }
-    }.map { URL(fileURLWithPath: build).appendingPathComponent($0) }
-    break
-}
+let found = FileManager.default.enumerator(atPath: build)?.allObjects as? [String] ?? []
+let graphs = found.filter { path in
+    let name = (path as NSString).lastPathComponent
+    return name.hasSuffix(".symbols.json") && modules.contains { name == "\($0).symbols.json" || name.hasPrefix("\($0)@") }
+}.map { URL(fileURLWithPath: build).appendingPathComponent($0) }
 
 guard !graphs.isEmpty else {
     FileHandle.standardError.write(Data("check-documented: no symbol list under \(build), see the head of this file\n".utf8))

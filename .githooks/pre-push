@@ -25,6 +25,7 @@ bash scripts/check-wasm32.sh --self-test > /dev/null || FAIL=1
 bash scripts/check-wasm32.sh || FAIL=1
 bash scripts/test-test-suites.sh > /dev/null || FAIL=1
 bash scripts/check-warnings.sh --self-test > /dev/null || FAIL=1
+bash scripts/check-documented.sh --self-test > /dev/null || FAIL=1
 
 # Swift gates, only when the package exists.
 if [ -f Package.swift ]; then
@@ -41,6 +42,8 @@ if [ -f Package.swift ]; then
   # The tests that cost under 5 seconds each suite (scripts/heavy-suites.txt lists the rest). The heavy suites run in
   # scripts/check-heavy.sh, which a release or a "verified" claim names; the target of this hook is 60 seconds alone.
   ( swift build && bash scripts/test-suites.sh smoke ) || FAIL=1
+  # Every public symbol keeps its documentation comment.
+  bash scripts/check-documented.sh || FAIL=1
 fi
 
 if [ "$FAIL" -ne 0 ]; then

@@ -54,3 +54,7 @@ Render options documented the same day.
 
 Reader, colours, results and renderers documented the same day. The checker no longer counts `extension` blocks of
 another module's type. Every public symbol of the libraries has a comment; the rest of this issue stays open.
+
+The check runs in the pre-push gate (`scripts/check-documented.sh`, with planted cases). DocC build of the catalogue the
+same day: it succeeds with 38 warnings, links from LongDocuments.md to symbols of `MarkdownPDF` that do not resolve because
+the catalogue's target does not depend on the library.
