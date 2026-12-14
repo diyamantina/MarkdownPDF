@@ -49,3 +49,5 @@ Later: `scripts/check-documented.swift` counts, from the compiler's symbol list,
 2026-12-14: errors, page sizes, palettes, code themes and element styles documented; 248 of 559 left.
 
 Resume types documented the same day.
+
+Render options documented the same day.

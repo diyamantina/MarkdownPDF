@@ -29,8 +29,10 @@ public extension MarkdownPDF.Render.Options {
     /// The same rule applies to every source of a merged render and to a custom
     /// ``MarkdownPDF/Render/Options/Colophon`` text.
     struct IgnoreHTMLComments: Equatable, Sendable {
+        /// Whether comments are removed.
         public var isEnabled: Bool
 
+        /// Removal on or off.
         public init(isEnabled: Bool) {
             self.isEnabled = isEnabled
         }

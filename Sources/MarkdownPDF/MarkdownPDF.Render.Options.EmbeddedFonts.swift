@@ -14,9 +14,13 @@ public extension MarkdownPDF.Render.Options {
     /// left nil fall back to the matching standard PDF base-font role. This API
     /// does not perform macOS font discovery and does not imply iOS support.
     struct EmbeddedFonts: Equatable, Sendable {
+        /// The face of ordinary text.
         public var regular: EmbeddedFontSource?
+        /// The face of bold text.
         public var bold: EmbeddedFontSource?
+        /// The face of italic text.
         public var italic: EmbeddedFontSource?
+        /// The face of code.
         public var monospaced: EmbeddedFontSource?
         /// The face of typeset formulas only, with a MATH table. With none, a document whose formulas need symbols the
         /// base fonts lack (an integral, an infinity, a Greek letter) uses the bundled Latin Modern Math for them.
@@ -25,6 +29,7 @@ public extension MarkdownPDF.Render.Options {
         /// stacked layers in palette colours. With none, an emoji is drawn by the text face or left out under ``MarkdownPDF/Render/Options/omitUndrawableEmoji``.
         public var emoji: EmbeddedFontSource?
 
+        /// The faces given, role by role.
         public init(
             regular: EmbeddedFontSource? = nil,
             bold: EmbeddedFontSource? = nil,
@@ -46,8 +51,10 @@ public extension MarkdownPDF.Render.Options {
             regular == nil && bold == nil && italic == nil && monospaced == nil
         }
 
+        /// No face chosen by the caller.
         public static let disabled = EmbeddedFonts()
 
+        /// One face for every role of text.
         public static func allRoles(_ source: EmbeddedFontSource) -> EmbeddedFonts {
             EmbeddedFonts(
                 regular: source,

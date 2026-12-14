@@ -39,6 +39,7 @@ public extension MarkdownPDF.Render.Options.Index {
         /// The other forms, in order, without duplicates.
         public var variants: [String]
 
+        /// A term from its forms, taken as given.
         public init(heading: String, variants: [String] = []) {
             self.heading = heading
             self.variants = variants

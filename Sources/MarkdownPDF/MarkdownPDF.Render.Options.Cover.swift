@@ -48,6 +48,7 @@ public extension MarkdownPDF.Render.Options {
         /// The picture, or nil when there is no cover.
         public var image: ImageSource?
 
+        /// A cover showing `image`, or none.
         public init(image: ImageSource? = nil) {
             self.image = image
         }

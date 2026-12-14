@@ -27,12 +27,15 @@ public extension MarkdownPDF.Render.Options {
     /// an ordinary level-one heading, so it appears in the outline and in the table
     /// of contents. When no entry is found, no index is written.
     struct Index: Equatable, Sendable {
+        /// Whether an index is written.
         public var isEnabled: Bool
+        /// The heading of the index. The default is "Index".
         public var title: String
         /// Terms to find and list, each a pipe-separated string of forms (see ``Term``).
         /// A string without a pipe is one literal whole word or phrase.
         public var terms: [String]
 
+        /// An index from its parts.
         public init(
             isEnabled: Bool,
             title: String = "Index",
@@ -43,7 +46,9 @@ public extension MarkdownPDF.Render.Options {
             self.terms = terms
         }
 
+        /// No index.
         public static let disabled = Index(isEnabled: false)
+        /// An index of the markers in the text.
         public static let enabled = Index(isEnabled: true)
     }
 }

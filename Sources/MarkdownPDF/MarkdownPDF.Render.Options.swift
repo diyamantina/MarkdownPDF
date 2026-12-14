@@ -2,19 +2,34 @@ import Foundation
 @_exported import MarkdownPDFNamespace
 
 public extension MarkdownPDF.Render {
+    /// Everything that decides how a document is rendered. Each option has a default, and `Options()` is an A4 document
+    /// in the PDF base fonts with every optional part off.
     struct Options: Equatable, Sendable {
+        /// The size of every page. The default is ``PageSize/a4``.
         public var pageSize: PageSize
+        /// The space left free around the page. The default is ``Margins/standard``.
         public var margins: Margins
+        /// The size of body text in points, from which the theme's sizes follow. The default is 11.
         public var baseFontSize: Double
+        /// The names of the faces used where none is embedded. The default is ``FontSet/pdfBase``.
         public var fontSet: FontSet
+        /// Faces carried inside the file. The default is ``EmbeddedFonts/disabled``.
         public var embeddedFonts: EmbeddedFonts
+        /// The document title, required by the conformance profiles. The default is nil.
         public var title: String?
+        /// The generated table of contents. The default is ``TableOfContents/disabled``.
         public var tableOfContents: TableOfContents
+        /// Colouring of fenced code. The default is ``CodeSyntaxHighlighting/disabled``.
         public var codeSyntaxHighlighting: CodeSyntaxHighlighting
+        /// TeX formulas between dollar signs. The default is ``MathTypesetting/disabled``.
         public var mathTypesetting: MathTypesetting
+        /// The colours and styles of the elements. The default is ``Theme/default``.
         public var theme: Theme
+        /// Compression of the streams in the file. The default is ``StreamCompression/disabled``.
         public var streamCompression: StreamCompression
+        /// The logical structure written for assistive technology. The default is ``Tagged/disabled``.
         public var taggedPDF: MarkdownPDF.Render.Options.Tagged
+        /// The standard the file declares it follows. The default is ``Conformance/none``.
         public var conformance: Conformance
 
         /// Leaves out an emoji that no embedded face can draw, with the space that set it apart, instead of drawing the face's
@@ -112,6 +127,7 @@ public extension MarkdownPDF.Render {
         /// packet as `pdf:Keywords`. Trimmed; empty writes nothing. The default is nil.
         public var keywords: String?
 
+        /// Options with the given values and the default for every other.
         public init(
             pageSize: PageSize = .a4,
             margins: Margins = .standard,

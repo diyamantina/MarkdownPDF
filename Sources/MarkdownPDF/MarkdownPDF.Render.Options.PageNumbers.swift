@@ -18,8 +18,11 @@ public extension MarkdownPDF.Render.Options {
     /// ``MarkdownPDF/Render/Options/cover`` is physical page 1 and is not numbered: the page after it
     /// prints ``firstPageNumber``.
     struct PageNumbers: Equatable, Sendable {
+        /// Whether pages are numbered.
         public var isEnabled: Bool
+        /// Where in the bottom margin the number stands.
         public var position: Position
+        /// How the number is written.
         public var format: Format
         /// The printed number of the first page. Defaults to 1.
         public var firstPageNumber: Int
@@ -29,6 +32,7 @@ public extension MarkdownPDF.Render.Options {
         /// cover is never numbered.
         public var skipsFirstPage: Bool
 
+        /// Page numbering from its parts.
         public init(
             isEnabled: Bool,
             position: Position = .bottomCenter,
@@ -43,7 +47,9 @@ public extension MarkdownPDF.Render.Options {
             self.skipsFirstPage = skipsFirstPage
         }
 
+        /// No page numbers.
         public static let disabled = PageNumbers(isEnabled: false)
+        /// Plain numbers, centred at the bottom.
         public static let enabled = PageNumbers(isEnabled: true)
     }
 }

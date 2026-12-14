@@ -16,8 +16,10 @@ public extension MarkdownPDF.Render.Options {
     /// Keeping units together leaves the space they did not fit in empty, so a
     /// document can grow by pages.
     struct KeepTogether: OptionSet, Equatable, Sendable {
+        /// The members as bits.
         public let rawValue: Int
 
+        /// A set from its bits.
         public init(rawValue: Int) {
             self.rawValue = rawValue
         }

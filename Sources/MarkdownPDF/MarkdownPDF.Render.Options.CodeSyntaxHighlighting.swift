@@ -10,13 +10,17 @@ public extension MarkdownPDF.Render.Options {
     /// missing language hints keep the existing plain monospaced rendering.
     /// Mermaid fences keep their separate diagram-rendering path.
     struct CodeSyntaxHighlighting: Equatable, Sendable {
+        /// Whether fenced code is coloured.
         public var isEnabled: Bool
 
+        /// Highlighting on or off.
         public init(isEnabled: Bool) {
             self.isEnabled = isEnabled
         }
 
+        /// Code is drawn in one colour.
         public static let disabled = CodeSyntaxHighlighting(isEnabled: false)
+        /// Code in a language the tokenizer knows is coloured.
         public static let enabled = CodeSyntaxHighlighting(isEnabled: true)
     }
 }

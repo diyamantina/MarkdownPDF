@@ -2,13 +2,20 @@ import Foundation
 import MarkdownPDFNamespace
 
 public extension MarkdownPDF.Render.Options {
+    /// The names written for the faces that are not embedded.
     struct FontSet: Equatable, Sendable {
+        /// The name of the face of ordinary text.
         public var regular: String
+        /// The name of the bold face.
         public var bold: String
+        /// The name of the italic face.
         public var italic: String
+        /// The name of the face of code.
         public var monospaced: String
+        /// The PDF font subtype of the four, such as `Type1`.
         public var subtype: String
 
+        /// A set from its names and subtype.
         public init(
             regular: String,
             bold: String,
@@ -41,6 +48,7 @@ public extension MarkdownPDF.Render.Options {
             subtype: "TrueType",
         )
 
+        /// Helvetica and Courier, which every PDF reader has.
         public static let pdfBase = FontSet(
             regular: "Helvetica",
             bold: "Helvetica-Bold",
@@ -49,6 +57,7 @@ public extension MarkdownPDF.Render.Options {
             subtype: "Type1",
         )
 
+        /// Courier for everything.
         public static let pdfBaseMonospaced = FontSet(
             regular: "Courier",
             bold: "Courier-Bold",

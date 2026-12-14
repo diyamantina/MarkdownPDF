@@ -57,6 +57,7 @@ public extension MarkdownPDF.Render.Options {
         /// the current working directory is used.
         public var assetsBaseURL: URL?
 
+        /// A colophon from its parts.
         public init(isEnabled: Bool, markdown: String? = nil, assetsBaseURL: URL? = nil) {
             self.isEnabled = isEnabled
             self.markdown = markdown
