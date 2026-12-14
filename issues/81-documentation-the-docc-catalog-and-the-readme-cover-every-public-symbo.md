@@ -58,3 +58,7 @@ another module's type. Every public symbol of the libraries has a comment; the r
 The check runs in the pre-push gate (`scripts/check-documented.sh`, with planted cases). DocC build of the catalogue the
 same day: it succeeds with 38 warnings, links from LongDocuments.md to symbols of `MarkdownPDF` that do not resolve because
 the catalogue's target does not depend on the library.
+
+The DocC warnings were removed the same day (names of other targets written as code, not links): all five targets build
+with none. Still open: the catalogue's pages and the doc comments are two separate archives, and there is no page for
+each option.

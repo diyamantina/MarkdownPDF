@@ -13,7 +13,7 @@ public extension MarkdownPDF.Linux {
             self.options = options
         }
 
-        /// The PDF of one Markdown source, as ``MarkdownPDF/Render/Engine`` makes it.
+        /// The PDF of one Markdown source, as `MarkdownPDF.Render.Engine` makes it.
         public func render(
             markdown: String,
             assetsBaseURL: URL? = nil,

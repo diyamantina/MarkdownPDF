@@ -11,9 +11,9 @@ The gate is `scripts/check-documented.sh`; the pre-push hook runs its self-test 
   which is why the script gives one.
 - MEASURED: the `swiftc` inside the Xcode toolchain, run by its own path, ends with "unable to load standard library"
   for lack of an SDK path; `xcrun swiftc` compiles.
-- MEASURED (`swift package generate-documentation --target MarkdownPDFDocumentation`): the build succeeds with 38
-  warnings, links from `LongDocuments.md` to symbols of `MarkdownPDF`. The target depends on nothing, so its catalogue
-  cannot see the library.
-- MEASURED (the same for `--target MarkdownPDF`): the build succeeds with 5 warnings, links in doc comments to
-  `ExtendedMarkdown` symbols under `MarkdownPDF.Input`. That archive holds the doc comments; the catalogue's pages are
-  not in it.
+- MEASURED (`swift package generate-documentation --target NAME` for each of the five targets): a double-backtick link to
+  a symbol of another target does not resolve and is a warning (38 in `LongDocuments.md` of the catalogue target, 5 in
+  `MarkdownPDF` to `ExtendedMarkdown`, 1 in the Linux renderer). Such a name is written as code, in single backticks,
+  with dots. After that all five build with no warning.
+- UNVERIFIED: whether a combined documentation build of several targets would resolve those links. The catalogue's
+  pages are not in the archive of `MarkdownPDF`, which holds its doc comments only.
