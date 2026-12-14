@@ -2,13 +2,17 @@ import Foundation
 import MarkdownPDFNamespace
 
 public extension MarkdownPDF.Resume {
+    /// Turns a resume into Markdown, ready for the renderer.
     struct Template: Sendable {
+        /// How it writes.
         public var options: Options
 
+        /// A template with `options`.
         public init(options: Options = Options()) {
             self.options = options
         }
 
+        /// The Markdown of `document`: the name and contact line, then each part that has something in it.
         public func markdown(for document: MarkdownPDF.Resume.Document) -> String {
             var writer = Writer(options: options)
             writer.render(document)

@@ -2,14 +2,22 @@ import Foundation
 import MarkdownPDFNamespace
 
 public extension MarkdownPDF.Resume.Document {
+    /// A project, on its own or under a position.
     struct Project: Codable, Equatable, Sendable {
+        /// The heading of the project.
         public var name: String
+        /// An address the name links to.
         public var url: String?
+        /// The part played in it, shown after the name.
         public var role: String?
+        /// A paragraph about it.
         public var summary: String?
+        /// Points about it, shown as a list.
         public var highlights: [String]
+        /// The technologies used, shown on one line.
         public var technologies: [String]
 
+        /// A project from its parts.
         public init(
             name: String,
             url: String? = nil,
@@ -26,6 +34,7 @@ public extension MarkdownPDF.Resume.Document {
             self.technologies = technologies
         }
 
+        /// Decodes a project, taking a missing list as empty.
         public init(from decoder: Decoder) throws {
             let container = try decoder.container(keyedBy: CodingKeys.self)
             name = try container.decode(String.self, forKey: .name)

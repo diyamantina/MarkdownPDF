@@ -2,13 +2,20 @@ import Foundation
 import MarkdownPDFNamespace
 
 public extension MarkdownPDF.Resume.Document {
+    /// One entry of a section of your own.
     struct Entry: Codable, Equatable, Sendable {
+        /// The heading of the entry.
         public var title: String
+        /// Shown after the title, in brackets.
         public var subtitle: String?
+        /// An address the title links to.
         public var url: String?
+        /// Points about it, shown as a list.
         public var details: [String]
+        /// The technologies used, shown on one line.
         public var technologies: [String]
 
+        /// An entry from its parts.
         public init(
             title: String,
             subtitle: String? = nil,
@@ -23,6 +30,7 @@ public extension MarkdownPDF.Resume.Document {
             self.technologies = technologies
         }
 
+        /// Decodes an entry, taking a missing list as empty.
         public init(from decoder: Decoder) throws {
             let container = try decoder.container(keyedBy: CodingKeys.self)
             title = try container.decode(String.self, forKey: .title)
