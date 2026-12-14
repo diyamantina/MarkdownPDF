@@ -17,16 +17,16 @@ This catalog is the single source of truth for project documentation: architectu
 Build and exercise the renderer from the package root:
 
 ```sh
-cd Packages
 swift build
 swift test
-swift run markdownpdf input.md output.pdf
 ```
+
+This package holds libraries. The `markdownpdf` command is in the
+[MarkdownPDFCli](https://codeberg.org/MarkdownPdfHQ/MarkdownPDFCli) repository.
 
 The same package builds on macOS and Linux. CI runs style, macOS, and Linux checks. Build this documentation with the Swift-DocC plugin:
 
 ```sh
-cd Packages
 swift package --allow-writing-to-directory ./docs-archive \
   generate-documentation --target MarkdownPDFDocumentation
 ```

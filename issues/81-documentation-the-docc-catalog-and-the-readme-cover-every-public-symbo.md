@@ -36,3 +36,9 @@ Correction after reading the code on 2026-11-24. The documentation target does n
 ### 2026-12-05
 
 Read at `1713f94`: the README contradictions above are still there. Also, the landing page of the documentation catalogue still says `cd Packages` and `swift run markdownpdf`, and this repository has neither.
+
+### 2026-12-14
+
+Fixed: the README contradictions (colour emoji, bundled fonts, iOS, install line) and the commands on the documentation
+start page. Still open: `cd Packages` and `swift run` in `ResumeTemplate.md`, `Rules/Verification.md` and
+`Rules/Documentation.md`; old issue numbers further down the README; the undocumented-symbol check and the rest.

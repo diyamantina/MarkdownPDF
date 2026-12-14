@@ -22,11 +22,10 @@ JavaScript, Python, shell renderers, or C Markdown/PDF libraries.
 > **Text coverage and help wanted.** ASCII and the full WinAnsi (Western
 > European) set render with no embedded font. Content outside WinAnsi selects
 > bundled DejaVu automatically, covering Central European Latin, Cyrillic,
-> Greek, technical symbols, and more. Full Unicode is in progress and
-> **contributions are very welcome**: CJK glyph coverage, per-run multi-font
-> fallback, and color emoji. See
-> [Help Wanted: International Text](#help-wanted-international-text) and epic
-> #210.
+> Greek, technical symbols, and more. Colour emoji are drawn with the bundled
+> Twemoji. Full Unicode is in progress and **contributions are very welcome**:
+> CJK glyph coverage and font fallback for every script. See
+> [Help Wanted: International Text](#help-wanted-international-text).
 
 <p align="center">
   <img src="Docs/images/hero.png" alt="Example pages rendered by MarkdownPDF: multilingual text, native charts, and a mixed-content handbook" width="100%">
@@ -35,9 +34,9 @@ JavaScript, Python, shell renderers, or C Markdown/PDF libraries.
 ## Gallery
 
 Real PDF pages produced by MarkdownPDF, rendered here as images. Output is
-deterministic: the same Markdown produces the same geometry on macOS, Linux, and
-iOS, and embedded fonts travel inside the file so every viewer draws the same
-glyphs. Each document is read back and checked by the package's own reader.
+deterministic: two runs on macOS with the same Markdown and options wrote
+identical files (Linux has not been compared), and embedded fonts travel inside
+the file so every viewer draws the same glyphs. Each document is read back and checked by the package's own reader.
 
 <table>
   <tr>
@@ -159,10 +158,8 @@ fonts remain available through `MarkdownPDF.Render.Options.EmbeddedFonts` for sc
 does not cover.
 
 Not yet handled: base-14 `Symbol`/`ZapfDingbats` pictograph routing, bundled CJK
-glyph coverage, full per-run coverage-driven font fallback, and color emoji.
-Each has a per-item issue and a how-to-contribute note under [Help Wanted: International
-Text](#help-wanted-international-text) and epic
-#210. The guiding
+glyph coverage, and full per-run coverage-driven font fallback. See
+[Help Wanted: International Text](#help-wanted-international-text). The guiding
 principle throughout: render every character the active fonts can represent, and
 degrade visibly and recoverably, never with a silent `?`.
 
@@ -185,6 +182,16 @@ depends on these libraries.
 
 `MarkdownPDFMac` is available only when the package is built on macOS. iOS
 support is not claimed.
+
+## Install
+
+The package follows its own dependencies by branch, so take it by branch too:
+
+```swift
+.package(url: "https://codeberg.org/MarkdownPDFHQ/MarkdownPDF.git", branch: "main"),
+```
+
+and add `.product(name: "MarkdownPDF", package: "MarkdownPDF")` to your target.
 
 ## Quick Start
 
@@ -637,7 +644,8 @@ The catalog landing page groups every article under Topics.
 - No runtime shell-out to another renderer or validator during rendering.
 - No PDFKit, CoreGraphics, WebKit, browser renderers, LaTeX, JavaScript, Python,
   shell renderers, or C Markdown/PDF libraries in implementation.
-- Only the approved DejaVu faces and their exact upstream license are bundled.
+- The bundled fonts are DejaVu, Latin Modern Math and Twemoji, each with its license (see
+  [Bundled fonts and credits](#bundled-fonts-and-credits)).
 - Standard PDF base fonts for WinAnsi-only documents, with content-driven
   subsetted DejaVu for text outside WinAnsi.
 - Apple system font names remain available through
@@ -790,9 +798,7 @@ flowchart TD
 MarkdownPDF renders Western European text with base fonts and automatically
 selects bundled DejaVu for content outside WinAnsi. Any script a custom embedded
 font covers also renders today. Reaching complete international coverage is a
-focused body of work, and external contributions are very welcome. Each item below is a
-self-contained, documented issue under epic
-#210; the design write-up
+focused body of work, and external contributions are very welcome. The design write-up
 is in `Sources/MarkdownPDFDocumentation/MarkdownPDFDocumentation.docc/Research/InternationalTextRendering.md`.
 
 What is shipped:
@@ -804,23 +810,18 @@ What is shipped:
   super- and subscripts.
 - **Custom embedded fonts** render any additional scripts they cover, including
   CJK.
+- **Hebrew and Arabic** are ordered right to left, with Arabic joining and marks
+  and pointed Hebrew, in a font that has the tables for it, as DejaVu does.
+- **Colour emoji**, from the bundled Twemoji.
 
 What is not there yet (help wanted):
 
-- #212 **Per-run coverage-driven
-  font fallback**: route each grapheme to a covering font
-  (including the base-14 `Symbol`/`ZapfDingbats` faces), fall back recoverably,
-  never with a silent `?`. Includes variable-font instancing and TrueType
-  Collection (`.ttc`) face selection.
-- #215 **Chinese and
-  Japanese (CJK)** by default with an embedded font.
-- #213 **Hebrew**: RTL with
-  an embedded font plus GPOS niqqud positioning.
-- #214 **Arabic**: a
-  pure-Swift OpenType GSUB/GPOS shaping engine (contextual joining, ligatures,
-  marks). The largest single piece.
-- #216 **Color emoji**:
-  COLR/CPAL, sbix/CBDT, OpenType-SVG, and grapheme clustering.
+- **Per-run coverage-driven font fallback**: route each grapheme to a covering
+  font (including the base-14 `Symbol`/`ZapfDingbats` faces), fall back
+  recoverably, never with a silent `?`. Includes variable-font instancing and
+  TrueType Collection (`.ttc`) face selection.
+- **Chinese and Japanese (CJK)** by default with an embedded font.
+- **Further scripts**, such as Devanagari and Thai, which are refused today.
 
 The constraint throughout: Pure Swift, Linux-buildable, no C libraries and no
 CoreText in the core. See [CONTRIBUTING.md](CONTRIBUTING.md) to get started.
