@@ -36,3 +36,11 @@ Correction after reading the code on 2026-11-24. No date is written today and no
 ### 2026-12-13
 
 The answer key of #66 is in `Docs/oracle.md`, section 1. This item no longer waits for #66. It still waits for #71.
+
+### 2026-12-14: two runs compared
+
+Measured on one Mac: the whole suite run twice, as separate processes, with `TZ=UTC LANG=en_US` and
+`TZ=Pacific/Kiritimati LANG=tr_TR`, writing its artifacts (`MARKDOWNPDF_ARTIFACT_DIR`): 177 files, 77 of them PDFs, identical
+byte for byte. Separate processes have separate dictionary hash seeds, so an order dependence in what these documents use
+would likely have shown. Still open: Linux, another working directory (the image loader falls back to it), the torture
+document of issue 71, and a planted order dependence as a control.
