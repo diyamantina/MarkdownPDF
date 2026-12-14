@@ -42,3 +42,6 @@ Read at `1713f94`: the README contradictions above are still there. Also, the la
 Fixed: the README contradictions (colour emoji, bundled fonts, iOS, install line) and the commands on the documentation
 start page. Still open: `cd Packages` and `swift run` in `ResumeTemplate.md`, `Rules/Verification.md` and
 `Rules/Documentation.md`; old issue numbers further down the README; the undocumented-symbol check and the rest.
+
+Later: `scripts/check-documented.swift` counts, from the compiler's symbol list, the public symbols with no comment: 355 of
+559 at its first run. Not yet in a hook. The `cd Packages` commands are gone.

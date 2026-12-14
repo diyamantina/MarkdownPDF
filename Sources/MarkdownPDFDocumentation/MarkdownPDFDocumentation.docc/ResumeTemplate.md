@@ -74,7 +74,8 @@ read on paper. The address is always literal text.
 
 ## Use
 
+The command is in the [MarkdownPDFCli](https://codeberg.org/MarkdownPdfHQ/MarkdownPDFCli) repository. In a checkout of it:
+
 ```sh
-cd Packages
-swift run resumepdf Tests/MarkdownPDFResumeTests/Fixtures/democv.json .build/democv-template.pdf
+swift run resumepdf resume.json resume.pdf
 ```

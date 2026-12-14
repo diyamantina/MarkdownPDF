@@ -137,7 +137,6 @@ Reviewers MUST block approval when code drifts from docs. If the column "Update"
 Build from CLI:
 
 ```bash
-cd Packages
 swift package generate-documentation --target {Name}Documentation
 ```
 

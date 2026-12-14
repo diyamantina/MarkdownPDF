@@ -38,7 +38,7 @@ Run, in order, before claiming a change is commit-ready:
 ```bash
 swiftformat . --config .swiftformat
 swiftlint --config .swiftlint.yml
-cd Packages && swift build && swift test
+swift build && swift test
 ```
 Cite each step's outcome. Git hooks may run a subset; that is not a substitute for explicit citation in the response.
 
