@@ -28,7 +28,7 @@ struct PDFInlineFormulaAlternativeTests {
 
     @Test("an inline box formula is a Formula inside the paragraph, with its spoken form", arguments: sources)
     func inlineFormulaCarriesItsSpokenForm(source: String) throws {
-        let spoken = try MathParser().parse(source).linearizedText
+        let spoken = try MathTypeset.Syntax.Parser().parse(source).linearizedText
         #expect(spoken.isEmpty == false)
 
         let document = try read("Before $\(source)$ after.\n")
@@ -49,8 +49,8 @@ struct PDFInlineFormulaAlternativeTests {
 
     @Test("two inline formulas in one paragraph are two Formula elements in reading order")
     func twoFormulasInOrder() throws {
-        let first = try MathParser().parse(#"\frac{a}{b}"#).linearizedText
-        let second = try MathParser().parse(#"\sqrt{c}"#).linearizedText
+        let first = try MathTypeset.Syntax.Parser().parse(#"\frac{a}{b}"#).linearizedText
+        let second = try MathTypeset.Syntax.Parser().parse(#"\sqrt{c}"#).linearizedText
 
         let document = try read("One $\\frac{a}{b}$ and two $\\sqrt{c}$.\n")
 
@@ -61,7 +61,7 @@ struct PDFInlineFormulaAlternativeTests {
     @Test("an inline matrix is drawn as its spoken text, so the paragraph already reads it and no box is tagged")
     func inlineMatrixIsText() throws {
         let source = #"\begin{matrix} a & b \\ c & d \end{matrix}"#
-        let spoken = try MathParser().parse(source).linearizedText
+        let spoken = try MathTypeset.Syntax.Parser().parse(source).linearizedText
 
         let document = try read("Before $\(source)$ after.\n")
 

@@ -181,7 +181,7 @@ struct MathLayoutTests {
 
     @Test("OpenType metrics influence radical and display limit spacing")
     func openTypeMetricsInfluenceRadicalAndDisplayLimitSpacing() throws {
-        let metrics = MathLayoutMetrics.openType(constants: mathConstants(), unitsPerEm: 1000)
+        let metrics = MathTypeset.Layout.Metrics.openType(constants: mathConstants(), unitsPerEm: 1000)
         let radical = try makeLayout(metrics: metrics).layout(
             .radical(radicand: .text("x")),
             size: 10,
@@ -211,8 +211,8 @@ struct MathLayoutTests {
         #expect(abs(limits.depth - 13.27) < 0.0001)
     }
 
-    private func makeLayout(metrics: MathLayoutMetrics = .default) -> MathLayout {
-        MathLayout(
+    private func makeLayout(metrics: MathTypeset.Layout.Metrics = .default) -> MathTypeset.Layout.Engine {
+        MathTypeset.Layout.Engine(
             font: .regular,
             color: .black,
             measureText: { run in Double(run.text.count) * run.size * 0.6 },
@@ -220,8 +220,8 @@ struct MathLayoutTests {
         )
     }
 
-    private func mathConstants() -> TrueTypeMathTable.Constants {
-        var values: [TrueTypeMathTable.Constants.ValueName: TrueTypeMathTable.MathValueRecord] = [:]
+    private func mathConstants() -> MathTypeset.OpenType.Table.Constants {
+        var values: [MathTypeset.OpenType.Table.Constants.ValueName: MathTypeset.OpenType.Table.ValueRecord] = [:]
         values[.axisHeight] = value(150)
         values[.fractionRuleThickness] = value(100)
         values[.fractionNumeratorGapMin] = value(210)
@@ -238,7 +238,7 @@ struct MathLayoutTests {
         values[.upperLimitGapMin] = value(260)
         values[.lowerLimitGapMin] = value(300)
 
-        return TrueTypeMathTable.Constants(
+        return MathTypeset.OpenType.Table.Constants(
             scriptPercentScaleDown: 80,
             scriptScriptPercentScaleDown: 60,
             delimitedSubFormulaMinHeight: 0,
@@ -248,14 +248,14 @@ struct MathLayoutTests {
         )
     }
 
-    private func value(_ value: Int16) -> TrueTypeMathTable.MathValueRecord {
-        TrueTypeMathTable.MathValueRecord(value: value, deviceOffset: 0)
+    private func value(_ value: Int16) -> MathTypeset.OpenType.Table.ValueRecord {
+        MathTypeset.OpenType.Table.ValueRecord(value: value, deviceOffset: 0)
     }
 }
 
-private extension MathBox {
+private extension MathTypeset.Layout.Box {
     typealias RuleElement = (x: Double, y: Double, width: Double, height: Double)
-    typealias TextElement = (run: MathRun, x: Double, y: Double)
+    typealias TextElement = (run: MathTypeset.Layout.Run, x: Double, y: Double)
 
     var ruleElements: [RuleElement] {
         var rules: [RuleElement] = []
@@ -271,7 +271,7 @@ private extension MathBox {
         for element in elements {
             // A variable is drawn as its math italic letter; the tests name it by the letter typed.
             if case let .text(run, x, y) = element,
-               MathLayout.readingText(ofDrawn: run.text).contains(text)
+               MathTypeset.Layout.Engine.readingText(ofDrawn: run.text).contains(text)
             {
                 return (run: run, x: x, y: y)
             }

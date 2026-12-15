@@ -5,7 +5,7 @@ import Testing
 
 /// A display formula in a tagged PDF is a `Formula` structure element whose alternative text is the spoken form of the
 /// formula (PDF/UA-1, 7.7, Matterhorn 17-001 and 17-002; WCAG 2.2, 1.1.1), so that assistive technology reads it instead of skipping a drawing. The
-/// answer key is the library's own linearizer (`MathParser().parse(source).linearizedText`), the very text that is
+/// answer key is the library's own linearizer (`MathTypeset.Syntax.Parser().parse(source).linearizedText`), the very text that is
 /// already written as `/ActualText` over the drawn glyphs, read back through the library's own reader.
 @Suite("Formula alternative text in tagged PDF")
 struct PDFFormulaAlternativeTests {
@@ -24,7 +24,7 @@ struct PDFFormulaAlternativeTests {
 
     @Test("a display formula is a Formula element whose alt is the linearized text", arguments: sources)
     func displayFormulaCarriesItsSpokenForm(source: String) throws {
-        let spoken = try MathParser().parse(source).linearizedText
+        let spoken = try MathTypeset.Syntax.Parser().parse(source).linearizedText
         #expect(spoken.isEmpty == false, "the oracle must have something to say for \(source)")
 
         let elements = try structure(of: "$$\n\(source)\n$$\n")

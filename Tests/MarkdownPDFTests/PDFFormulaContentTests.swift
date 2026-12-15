@@ -68,7 +68,7 @@ struct PDFFormulaContentTests {
 
     @Test("an inline formula is one Formula with the spoken form of the whole, holding what it drew", arguments: sources)
     func oneFormulaHoldsEverything(source: String) throws {
-        let spoken = try MathParser().parse(source).linearizedText
+        let spoken = try MathTypeset.Syntax.Parser().parse(source).linearizedText
         let document = try render("Before $\(source)$ after.\n")
 
         #expect(document.formulas.map(\.alternateText) == [spoken])
@@ -106,7 +106,7 @@ struct PDFFormulaContentTests {
 
     @Test("a formula inside a link stays one Formula")
     func insideALink() throws {
-        let spoken = try MathParser().parse(#"x = \frac{a}{b}"#).linearizedText
+        let spoken = try MathTypeset.Syntax.Parser().parse(#"x = \frac{a}{b}"#).linearizedText
         let document = try render("See [the $x = \\frac{a}{b}$ rule](https://example.org) here.\n")
 
         #expect(document.formulas.map(\.alternateText) == [spoken])

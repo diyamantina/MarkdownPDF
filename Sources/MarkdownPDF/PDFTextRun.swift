@@ -24,7 +24,7 @@ struct PDFTextRun {
     /// radical, or similar 2D construct) rather than as text. The run's `text`
     /// holds the readable linearization used as the box's ActualText for
     /// extraction, and its advance width is the box width.
-    var inlineMathBox: MathBox?
+    var inlineMathBox: MathTypeset.Layout.Box?
 
     /// The inline formula this run is a piece of, if it is one.
     var formula: Formula?
@@ -39,7 +39,7 @@ struct PDFTextRun {
         linkDestination: String? = nil,
         baselineOffset: Double = 0,
         namedDestination: String? = nil,
-        inlineMathBox: MathBox? = nil,
+        inlineMathBox: MathTypeset.Layout.Box? = nil,
         isIndexable: Bool = true,
     ) {
         // Strip the invisible default-ignorable format controls up front (the BOM,

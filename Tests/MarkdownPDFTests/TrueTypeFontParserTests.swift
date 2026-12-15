@@ -104,15 +104,15 @@ struct TrueTypeFontParserTests {
         #expect(math.constants.radicalDegreeBottomRaisePercent == 60)
 
         #expect(math.glyphInfo.italicsCorrections == [
-            TrueTypeMathTable.GlyphValueRecord(
+            MathTypeset.OpenType.Table.GlyphValueRecord(
                 glyphID: 1,
-                value: TrueTypeMathTable.MathValueRecord(value: 37, deviceOffset: 0),
+                value: MathTypeset.OpenType.Table.ValueRecord(value: 37, deviceOffset: 0),
             ),
         ])
         #expect(math.glyphInfo.topAccentAttachments == [
-            TrueTypeMathTable.GlyphValueRecord(
+            MathTypeset.OpenType.Table.GlyphValueRecord(
                 glyphID: 1,
-                value: TrueTypeMathTable.MathValueRecord(value: 250, deviceOffset: 0),
+                value: MathTypeset.OpenType.Table.ValueRecord(value: 250, deviceOffset: 0),
             ),
         ])
         #expect(math.glyphInfo.extendedShapeGlyphIDs == [2])
@@ -129,18 +129,18 @@ struct TrueTypeFontParserTests {
         let vertical = try #require(math.variants.verticalConstructions.first)
         #expect(vertical.glyphID == 2)
         #expect(vertical.variants == [
-            TrueTypeMathTable.GlyphVariant(glyphID: 1, advanceMeasurement: 900),
+            MathTypeset.OpenType.Table.GlyphVariant(glyphID: 1, advanceMeasurement: 900),
         ])
         #expect(vertical.assembly?.italicsCorrection.value == 11)
         #expect(vertical.assembly?.parts == [
-            TrueTypeMathTable.GlyphPart(
+            MathTypeset.OpenType.Table.GlyphPart(
                 glyphID: 1,
                 startConnectorLength: 10,
                 endConnectorLength: 20,
                 fullAdvance: 400,
                 partFlags: 0,
             ),
-            TrueTypeMathTable.GlyphPart(
+            MathTypeset.OpenType.Table.GlyphPart(
                 glyphID: 2,
                 startConnectorLength: 15,
                 endConnectorLength: 15,
@@ -154,7 +154,7 @@ struct TrueTypeFontParserTests {
         #expect(horizontal.glyphID == 1)
         #expect(horizontal.assembly == nil)
         #expect(horizontal.variants == [
-            TrueTypeMathTable.GlyphVariant(glyphID: 2, advanceMeasurement: 800),
+            MathTypeset.OpenType.Table.GlyphVariant(glyphID: 2, advanceMeasurement: 800),
         ])
     }
 
@@ -1168,7 +1168,7 @@ enum SyntheticTrueTypeFont {
         appendInt16(60, to: &data)
         appendUInt16(1500, to: &data)
         appendUInt16(900, to: &data)
-        for (index, _) in TrueTypeMathTable.Constants.ValueName.allCases.enumerated() {
+        for (index, _) in MathTypeset.OpenType.Table.Constants.ValueName.allCases.enumerated() {
             appendMathValue(Int16(100 + index), to: &data)
         }
         appendInt16(60, to: &data)

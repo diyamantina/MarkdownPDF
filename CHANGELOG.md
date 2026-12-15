@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- The formula typesetter, MathTypeset, names its types by area (`MathTypeset.Syntax.Node`, `MathTypeset.Layout.Engine` and so
+  on). This package follows the new names inside; none of its public symbols names a MathTypeset type.
+
 ### Changed (breaking)
 
 Every public type is now nested as `MarkdownPDF.<Area>.<Name>`. There are no aliases for the old names.

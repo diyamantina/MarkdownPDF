@@ -18,7 +18,7 @@ struct TrueTypeFontParser {
         var names: NameTable
         var os2: OS2Metrics
         var post: PostScriptTable
-        var math: TrueTypeMathTable?
+        var math: MathTypeset.OpenType.Table?
         /// The parsed `CFF ` table for an OpenType/CFF (`OTTO`) font, `nil` for a
         /// TrueType (`glyf`) font. Its presence selects the FontFile3 / CIDFontType0
         /// embedding path; the glyf path is taken when this is `nil`.
@@ -210,11 +210,11 @@ struct TrueTypeFontParser {
             embeddingPolicy: embeddingPolicy,
         )
         let post = try parsePostScriptTable(table(named: "post", recordsByTag: recordsByTag, bytes: bytes))
-        let math: TrueTypeMathTable? = if parseMathTable {
+        let math: MathTypeset.OpenType.Table? = if parseMathTable {
             try recordsByTag["MATH"].map { record in
                 let bytes = tableBytes(record, in: bytes)
                 do {
-                    return try TrueTypeMathTableParser(bytes: bytes, numGlyphs: maxp.numGlyphs).parse()
+                    return try MathTypeset.OpenType.Table.Parser(bytes: bytes, numGlyphs: maxp.numGlyphs).parse()
                 } catch let error as TrueTypeFontError {
                     throw error
                 } catch {

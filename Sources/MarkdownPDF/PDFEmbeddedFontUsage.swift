@@ -43,7 +43,7 @@ struct PDFEmbeddedFontUsage: Equatable {
                 // extraction while the visible glyph still signals missing coverage.
                 let toUnicodeMapping = glyph.glyphID == 0
                     ? nil
-                    : PDFToUnicodeCMap.Mapping(code: glyph.pdfCharacterCode, unicode: readsItalicAsTyped ? MathLayout.readingText(ofDrawn: unicode) : unicode)
+                    : PDFToUnicodeCMap.Mapping(code: glyph.pdfCharacterCode, unicode: readsItalicAsTyped ? MathTypeset.Layout.Engine.readingText(ofDrawn: unicode) : unicode)
                 mappedGlyphs.append(
                     MappedGlyph(
                         glyph: TrueTypeGlyphMapper.Glyph(

@@ -1785,9 +1785,9 @@ struct Layout {
         // A formula that parses is a `Formula` element whose alternative text is its spoken (linearized) form, so assistive
         // technology reads it (PDF/UA-1, 7.7, Matterhorn 17-001 and 17-002; WCAG 2.2, 1.1.1). Source that does not parse is
         // drawn as text in a paragraph.
-        let parsedMath: MathParser.ParsedFormula?
+        let parsedMath: MathTypeset.Syntax.Parser.Formula?
         do {
-            parsedMath = try MathParser().parse(math.source)
+            parsedMath = try MathTypeset.Syntax.Parser().parse(math.source)
         } catch {
             parsedMath = nil
         }
@@ -1842,7 +1842,7 @@ struct Layout {
     }
 
     private mutating func drawMathBox(
-        _ box: MathBox,
+        _ box: MathTypeset.Layout.Box,
         x: Double,
         baselineY: Double,
     ) throws {
@@ -4175,7 +4175,7 @@ struct Layout {
     ) throws -> [PDFTextRun] {
         try requireEmbeddedMathFont(for: style(for: .inlineMath))
         do {
-            let parsed = try MathParser().parse(math.source)
+            let parsed = try MathTypeset.Syntax.Parser().parse(math.source)
             let runs = inlineMathRuns(
                 for: parsed.root,
                 size: size,
@@ -4215,11 +4215,11 @@ struct Layout {
 
     /// The glyph rules of the box layout, for the formula parts drawn as running text: the same italics, minus sign and fallback to the
     /// transliteration where the active font lacks a glyph (the base-14 portable profile covers none).
-    private var inlineMathGlyphs: MathLayout {
+    private var inlineMathGlyphs: MathTypeset.Layout.Engine {
         let font = mathFace ?? standardFont(for: style(for: .inlineMath).fontRole)
-        return MathLayout(
-            font: MathFontStyle(font),
-            color: MathColor(style(for: .inlineMath).color),
+        return MathTypeset.Layout.Engine(
+            font: MathTypeset.Style.Font(font),
+            color: MathTypeset.Style.Color(style(for: .inlineMath).color),
             measureText: { _ in 0 },
             symbolStyle: .unicodeWhereCovered,
             symbolCoverage: { embeddedFonts.covers($0, font: font) },
@@ -4227,7 +4227,7 @@ struct Layout {
     }
 
     private func inlineMathRuns(
-        for node: MathNode,
+        for node: MathTypeset.Syntax.Node,
         size: Double,
         inheritedColor: MarkdownPDF.Style.Color,
         underline: Bool,
@@ -4286,7 +4286,7 @@ struct Layout {
                 return [run]
             }
             return [inlineMathTextRun(
-                MathLinearizer().linearize(node),
+                MathTypeset.Speech.Linearizer().linearize(node),
                 size: size,
                 inheritedColor: inheritedColor,
                 underline: underline,
@@ -4295,7 +4295,7 @@ struct Layout {
             )]
         case .matrix, .scaledDelimiter:
             return [inlineMathTextRun(
-                MathLinearizer().linearize(node),
+                MathTypeset.Speech.Linearizer().linearize(node),
                 size: size,
                 inheritedColor: inheritedColor,
                 underline: underline,
@@ -4385,7 +4385,7 @@ struct Layout {
     /// profile lacks an embedded math table), so the caller can fall back to the
     /// readable linearization.
     private func inlineMathBoxRun(
-        for node: MathNode,
+        for node: MathTypeset.Syntax.Node,
         size: Double,
         inheritedColor: MarkdownPDF.Style.Color,
         underline: Bool,
@@ -4401,7 +4401,7 @@ struct Layout {
             return nil
         }
         return PDFTextRun(
-            text: MathLinearizer().linearize(node),
+            text: MathTypeset.Speech.Linearizer().linearize(node),
             font: standardFont(for: mathStyle.fontRole),
             size: boxSize,
             color: inheritedColor == style(for: .body).color ? mathStyle.color : inheritedColor,
@@ -5374,11 +5374,11 @@ struct Layout {
         return try textWidth(Array(runs[..<(end - 1)])) + inkWidth(runs[end - 1])
     }
 
-    private func mathLayout(for style: MarkdownPDF.Render.Options.ElementStyle) throws -> MathLayout {
+    private func mathLayout(for style: MarkdownPDF.Render.Options.ElementStyle) throws -> MathTypeset.Layout.Engine {
         let font = standardFont(for: style.fontRole)
-        var layout = try MathLayout(
-            font: MathFontStyle(font),
-            color: MathColor(style.color),
+        var layout = try MathTypeset.Layout.Engine(
+            font: MathTypeset.Style.Font(font),
+            color: MathTypeset.Style.Color(style.color),
             measureText: { try textWidth(PDFTextRun($0, face: mathFace)) },
             metrics: mathMetrics(for: style),
             // Draw each math symbol with its Unicode glyph when the active font
@@ -5392,7 +5392,7 @@ struct Layout {
         )
         // Where the accents' ink lies is known for the bundled face, so they stand just above their letters.
         if options.embeddedFonts.math == BundledFonts.latinModernMath {
-            layout.accentInk = MathLayout.latinModernAccentInk
+            layout.accentInk = MathTypeset.Layout.Engine.latinModernAccentInk
         }
         return layout
     }
@@ -5402,7 +5402,7 @@ struct Layout {
         embeddedFonts.entry(for: .math) == nil ? nil : .math
     }
 
-    private func mathMetrics(for style: MarkdownPDF.Render.Options.ElementStyle) throws -> MathLayoutMetrics {
+    private func mathMetrics(for style: MarkdownPDF.Render.Options.ElementStyle) throws -> MathTypeset.Layout.Metrics {
         let font = mathFace ?? standardFont(for: style.fontRole)
         if let metrics = embeddedFonts.entry(for: font)?.mathMetrics {
             return metrics
@@ -5706,7 +5706,7 @@ struct Layout {
         case let .text(text), let .code(text):
             text
         case let .inlineMath(math):
-            (try? MathParser().parse(math.source))?.linearizedText ?? math.delimitedSource
+            (try? MathTypeset.Syntax.Parser().parse(math.source))?.linearizedText ?? math.delimitedSource
         case .softBreak, .lineBreak:
             " "
         case let .emphasis(children), let .strong(children), let .strikethrough(children):
@@ -5743,7 +5743,7 @@ struct Layout {
         case let .codeBlock(_, code):
             code
         case let .displayMath(math):
-            (try? MathParser().parse(math.source))?.linearizedText ?? math.delimitedSource
+            (try? MathTypeset.Syntax.Parser().parse(math.source))?.linearizedText ?? math.delimitedSource
         case let .table(table):
             (table.headers + table.rows.flatMap(\.self)).map { plainText($0) }.joined(separator: " ")
         case .thematicBreak, .pageBreak:

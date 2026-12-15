@@ -6,7 +6,7 @@ import MathTypeset
 // MarkdownPDF supplies font measurement and emits the resulting boxes as PDF
 // text and rules.
 
-extension MathFontStyle {
+extension MathTypeset.Style.Font {
     init(_ font: StandardFont) {
         let variant: Variant = switch font {
         case .helvetica: .regular
@@ -28,7 +28,7 @@ extension MathFontStyle {
     }
 }
 
-extension MathColor {
+extension MathTypeset.Style.Color {
     init(_ color: MarkdownPDF.Style.Color) {
         self.init(red: color.red, green: color.green, blue: color.blue)
     }
@@ -41,7 +41,7 @@ extension MathColor {
 extension PDFTextRun {
     /// A run of a typeset formula. With a `face` (the embedded math font) every run of the formula is drawn with it,
     /// whatever its variant: a math font carries its own italic and bold alphabets.
-    init(_ run: MathRun, face: StandardFont? = nil) {
+    init(_ run: MathTypeset.Layout.Run, face: StandardFont? = nil) {
         self.init(
             text: run.text,
             font: face ?? run.font.standardFont,

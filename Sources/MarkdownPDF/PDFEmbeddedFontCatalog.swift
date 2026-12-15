@@ -8,7 +8,7 @@ struct PDFEmbeddedFontCatalog {
         var shaper: OpenTypeShaper
         var arabicShaper: ArabicShaper
         var hebrewShaper: HebrewShaper
-        var mathMetrics: MathLayoutMetrics?
+        var mathMetrics: MathTypeset.Layout.Metrics?
     }
 
     private var entriesByFont: [StandardFont: Entry]
@@ -329,7 +329,7 @@ struct PDFEmbeddedFontCatalog {
             arabicShaper: ArabicShaper(fontData: source.data, metadata: metadata),
             hebrewShaper: HebrewShaper(fontData: source.data, metadata: metadata),
             mathMetrics: metadata.math.map {
-                MathLayoutMetrics.openType(constants: $0.constants, unitsPerEm: metadata.head.unitsPerEm)
+                MathTypeset.Layout.Metrics.openType(constants: $0.constants, unitsPerEm: metadata.head.unitsPerEm)
             },
         )
     }
