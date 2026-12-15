@@ -173,7 +173,10 @@ struct MermaidDiagram: Equatable {
                     let nearestY = min(max(y, bottom + radius), bottom + height - radius)
                     return hypot(x - nearestX, y - nearestY) <= radius
                 case .diamond:
-                    return abs(x - (left + width / 2)) / (width / 2) + abs(y - (bottom + height / 2)) / (height / 2) <= 1
+                    // In named parts: as one expression the Linux compiler gives up type-checking it.
+                    let across: Double = abs(x - (left + width / 2)) / (width / 2)
+                    let up: Double = abs(y - (bottom + height / 2)) / (height / 2)
+                    return across + up <= 1
                 }
             }
 

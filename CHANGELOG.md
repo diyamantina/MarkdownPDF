@@ -36,6 +36,7 @@ Every public type is now nested as `MarkdownPDF.<Area>.<Name>`. There are no ali
 
 ### Fixed
 
+- The package builds on Linux again: one Mermaid expression took the compiler too long to type-check.
 - The reader gave a line of unpointed Hebrew with a space after every letter. Its words and lines are whole.
 - The reader gave Arabic and pointed Hebrew backwards. A file now marks what it draws from right to left (`/VisualOrder`),
   and the reader returns reading order. A file written by an earlier version has no mark and reads as before.
