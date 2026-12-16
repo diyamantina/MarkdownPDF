@@ -3,7 +3,7 @@ title: "The wasm32 build of the engine crashes the Swift 6.3.3 compiler on a dep
 state: open
 labels: ["bug"]
 created: 2026-12-06
-updated: 2026-12-06
+updated: 2026-12-16
 ---
 
 ## What happens
@@ -32,3 +32,8 @@ MacOSX27.2 SDK, a report for the toolchain), and a wasm32 build of the engine as
 
 MEASURED: the root package build with `swift-6.3.3-RELEASE_static-linux-0.1.0` fails the same way, so the Linux test target cannot be built on this
 Mac. The engine as a dependency compiles (`Knowledge/linux-cross-build.md`). No test has run on Linux for 0.20.0.
+
+## The crash goes away with the older macOS SDK (2026-12-16)
+
+MEASURED: with `SDKROOT=/Library/Developer/CommandLineTools/SDKs/MacOSX26.5.sdk` the 6.3.3 compiler reads the manifests without the crash. The
+test target still cannot be built for Linux here: the static Linux SDK has no `Testing` module. Not tried: the wasm32 build with that SDK.
