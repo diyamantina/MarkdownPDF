@@ -1,7 +1,7 @@
 ---
 number: 88
 title: "A document with a list nested 33 levels ends the process: the list layout overflows the stack"
-state: closed
+state: open
 labels: ["before-1.0", "bug"]
 assignees: []
 created: 2026-11-24T15:57:15+01:00
@@ -42,3 +42,9 @@ Fixed in 0.18.6 (commit 93c5990): a quote or list deeper than 16 levels is drawn
 The limit of 16 is in README.md, and a list of 10000 levels written on one line renders (`NestingDepthLargeTests`), so the
 list reaches the depth of the other two cases. Left: the planted fault is a measurement noted in the test file, not a test
 that runs in a child process. The very deep list of one item per line stays at 1000, its input growing with the square.
+
+### 2026-12-16: open again
+
+The file was closed with a part of its own oracle missing: the planted fault (the guard of the layout removed, checked in
+a child process) is a measurement and not a test. The fault itself is fixed; the nesting tests pass again today. Whether
+the corpus of the extraction work has its deep documents back was not checked.

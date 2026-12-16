@@ -15,11 +15,11 @@ neutralized: 2
 
 The checklist of everything that must be closed or decided before MarkdownPDF 1.0 is tagged. Each line is an issue labelled `before-1.0`.
 
-## Status on 2026-12-05
+## Status on 2026-12-16
 
-Read from the files at `1713f94`; nothing was built or run. A box is ticked only when the whole acceptance of its issue is met.
+Read from the issue files. A box is ticked only when the whole acceptance of its issue is met.
 
-25 items: done 2, partly done 14, not started 9 (including the reader fault found on 2026-12-05; on 2026-12-13 only that line, the chart line and the lines of #66, #87 and #88 were read again).
+25 items: done 5, partly done 13, not started 7 (including the reader fault found on 2026-12-05). On 2026-12-16 the tests of #69, #88 and the charts were run again and passed, except the walk over every written file of #69, which last ran on 2026-12-14; the other verdicts follow the notes in their files.
 
 ### Gate
 
@@ -40,11 +40,11 @@ MarkdownPDF goes to 1.0 together with TileDown and MathTypeset. None of the thre
 - [ ] #68 The reader meets hostile files: a corpus of malformed PDFs with exact expected errors (partly done)
 - [x] [The reader recurses without a limit on nested arrays and dictionaries](2026-12-05-the-reader-recurses-without-a-limit-on-nested-arrays-and-dictionaries.md) (done 2026-12-05, closed in its file; this line was out of date)
 - [ ] #88 A document with a list nested 33 levels ends the process (partly done: tested to 10000 levels and the limit is in the README; the planted fault is not a test)
-- [ ] #69 Every written file is verified by the library's own reader (partly done)
+- [x] #69 Every written file is verified by the library's own reader (done 2026-12-14, `9839e6f`)
 - [ ] #70 Text extraction round trip: what is drawn is what the reader extracts (partly done)
 - [ ] #71 A torture test: one adversarial document that uses every feature and every edge at once (not started)
 - [ ] #72 Determinism: the same input and version give byte-identical output on every machine (partly done, waits for #71)
-- [ ] [Bar heights and the positions of line and scatter points have no answer key](2026-12-13-chart-bars-and-points-have-no-answer-key.md) (not started)
+- [x] [Bar heights and the positions of line and scatter points have no answer key](2026-12-13-chart-bars-and-points-have-no-answer-key.md) (done 2026-12-13, `3066572`)
 
 ### Named limits
 
