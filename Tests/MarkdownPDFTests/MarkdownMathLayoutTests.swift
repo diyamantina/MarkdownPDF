@@ -17,11 +17,13 @@ struct MathLayoutTests {
 
         #expect(abs(rule.y + 0.225) < 0.0001)
         #expect(abs(rule.height - 0.45) < 0.0001)
-        #expect(abs(rule.width - 9.32) < 0.0001)
-        #expect(abs(numerator.y - 4.429) < 0.0001)
-        #expect(abs(denominator.y + 8.529) < 0.0001)
-        #expect(abs(box.height - 10.333) < 0.0001)
-        #expect(abs(box.depth - 10.333) < 0.0001)
+        // In a line the parts are scripts, 6.8 large: 4.08 wide, 4.896 high and 1.496 deep. The padding is 2.2 on each side,
+        // and half the rule and the gap are 0.225 + 2.4.
+        #expect(abs(rule.width - 8.48) < 0.0001)
+        #expect(abs(numerator.y - 4.121) < 0.0001)
+        #expect(abs(denominator.y + 7.521) < 0.0001)
+        #expect(abs(box.height - 9.017) < 0.0001)
+        #expect(abs(box.depth - 9.017) < 0.0001)
     }
 
     @Test("Accents position above the base")
@@ -114,9 +116,10 @@ struct MathLayoutTests {
         )
         let radicalRule = try #require(radical.ruleElements.first)
 
-        #expect(abs(radicalRule.y - 7.64) < 0.0001)
+        // The content keeps the size of the text: 7.2 high, then a gap of 0.8 and the rule.
+        #expect(abs(radicalRule.y - 8) < 0.0001)
         #expect(abs(radicalRule.height - 0.45) < 0.0001)
-        #expect(abs(radical.height - 8.09) < 0.0001)
+        #expect(abs(radical.height - 8.45) < 0.0001)
 
         let limits = try layout.layout(
             .scripts(
@@ -150,10 +153,12 @@ struct MathLayoutTests {
 
         #expect(abs(rule.y - 1) < 0.0001)
         #expect(abs(rule.height - 1) < 0.0001)
-        #expect(abs(numerator.y - 6.604) < 0.0001)
-        #expect(abs(denominator.y + 7.504) < 0.0001)
-        #expect(abs(box.height - 12.508) < 0.0001)
-        #expect(abs(box.depth - 9.308) < 0.0001)
+        // Displayed, the parts are as large as the text, 7.2 high and 2.2 deep: 1.5 + 0.5 + 2.8 + 2.2 above the baseline and
+        // 1.5 - 0.5 - 2.6 - 7.2 below it.
+        #expect(abs(numerator.y - 7) < 0.0001)
+        #expect(abs(denominator.y + 8.8) < 0.0001)
+        #expect(abs(box.height - 14.2) < 0.0001)
+        #expect(abs(box.depth - 11) < 0.0001)
     }
 
     @Test("OpenType metrics influence script size and placement")
@@ -189,9 +194,10 @@ struct MathLayoutTests {
         )
         let radicalRule = try #require(radical.ruleElements.first)
 
-        #expect(abs(radicalRule.y - 8.84) < 0.0001)
+        // The content is 7.2 high, then a gap of 2, the rule of 0.8 and 0.7 above it.
+        #expect(abs(radicalRule.y - 9.2) < 0.0001)
         #expect(abs(radicalRule.height - 0.8) < 0.0001)
-        #expect(abs(radical.height - 10.34) < 0.0001)
+        #expect(abs(radical.height - 10.7) < 0.0001)
 
         let limits = try makeLayout(metrics: metrics).layout(
             .scripts(

@@ -28,4 +28,12 @@ on, one SHA-256 for each PDF. 6 differed. The method:
 The causes found: `1e44d96` (an integral keeps its scripts beside it in display style; all 6 files) and `8227291` (the
 linearizer brackets a script base of several atoms; the text of 3 files).
 
-UNVERIFIED: the look of the differing pages has not been judged.
+The look of these pages was judged by the owner on 2026-12-16: the limits of an integral belong above and below the sign in display style, so
+MathTypeset went back to that. Its `Knowledge/approved-looks.md` holds what was approved.
+
+## The sizes of fractions, roots and scripts (2026-12-16)
+
+The parts of a displayed fraction and the content of a root are now as large as the text; those of a fraction in a line are scripts. The owner
+approved the look on a drawn sheet. MEASURED: of 1169 tests, four failed against MathTypeset `f9b8498`, all in `MarkdownMathLayoutTests`,
+because they held the old sizes. Their numbers were worked out again by hand, and the suite `MathLayoutTests` passes. These tests need that
+version of MathTypeset or a newer one.

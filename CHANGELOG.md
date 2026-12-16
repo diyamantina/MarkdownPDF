@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- Formulas have the sizes of TeX: the parts of a displayed fraction and the content of a root are as large as the text, the parts of a
+  fraction in a line are scripts, and scripts have two sizes. Pages with such formulas change.
 - The formula typesetter, MathTypeset, names its types by area (`MathTypeset.Syntax.Node`, `MathTypeset.Layout.Engine` and so
   on). This package follows the new names inside; none of its public symbols names a MathTypeset type.
 
