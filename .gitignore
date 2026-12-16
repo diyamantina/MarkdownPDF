@@ -21,15 +21,13 @@
 #
 # `swift build` writes everything under .build/. .swiftpm/ holds Xcode-
 # integrated SPM settings + per-user resolved manifests. Package.resolved
-# is a lock file: pinning it across the team helps reproducibility but
-# is per-machine when the manifest specifies open ranges; we keep it out
-# to avoid noisy diffs.
+# is tracked here, unlike in the template: the manifest names packages by
+# branch, and without it a fresh clone builds other commits than the ones
+# that were tested.
 **/.build/
 **/.swiftpm/
-**/Package.resolved
 **/Packages/.build/
 **/Packages/.swiftpm/
-**/Packages/Package.resolved
 
 # Xcode workspace & projects
 **/*.xcworkspace/xcshareddata/WorkspaceSettings.xcsettings

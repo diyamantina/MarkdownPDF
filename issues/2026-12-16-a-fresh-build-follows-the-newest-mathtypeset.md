@@ -26,3 +26,8 @@ is the gap. A package that is used by version cannot depend on a branch, so this
 ## Acceptance
 
 A fresh clone of an older commit builds and passes its tests after MathTypeset has moved on.
+
+## Where it stands (2026-12-16)
+
+The first part is done: `Package.resolved` is tracked. MarkdownPDFCli had the same gap and tracks its file too. MathTypeset and
+ExtendedMarkdown name no package by branch, so they need nothing. Open until MathTypeset has its 1.0: the dependency by version.

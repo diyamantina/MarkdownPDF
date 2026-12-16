@@ -2,6 +2,8 @@
 
 ## A fresh clone takes the newest MathTypeset
 
+Until 2026-12-16; since then `Package.resolved` is tracked, and a fresh clone builds the commits named there. To take a newer MathTypeset, run `swift package update MathTypeset`, run the tests and commit the file.
+
 MEASURED on 2026-12-13 (`git check-ignore -v Package.resolved`, and `Package.swift`): the dependency is declared by
 branch `main` and `Package.resolved` is ignored. A fresh clone or a clean build resolves the newest commit of that
 branch, while an older local clone keeps the commit it resolved first. TileDown tracks its resolved file, so it stays on
