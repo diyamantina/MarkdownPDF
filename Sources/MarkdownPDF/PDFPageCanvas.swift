@@ -1,4 +1,5 @@
 import Foundation
+import MathTypeset
 
 final class PDFPageCanvas {
     struct Point: Equatable {
@@ -236,6 +237,21 @@ final class PDFPageCanvas {
             penX += piece.advance
         }
         drawDecorations(for: run, x: x, y: baselineY, width: penX - x)
+    }
+
+    /// A tall bracket of a formula: a ready form as text, a joined one as one filled path over its invisible character, which keeps it readable.
+    func drawMathGlyph(_ glyph: MathTypeset.Layout.Glyph, glyphs: PDFMathGlyphs, fontResource: PDFEmbeddedFontResource, x: Double, y: Double) throws {
+        let color = glyph.color.pdfColor
+        if let mapping = try glyphs.text(of: glyph) {
+            try drawCIDText(mapping: mapping, fontResource: fontResource, fontSize: glyph.size, x: x, y: y, color: color)
+            return
+        }
+        // A face that draws the bracket by another character has none for this one; the text of the formula still names it.
+        if let character = try? glyphs.mapper.map(text: glyph.text, fontSize: glyph.size).shapedText() {
+            // On the line of the bracket, not at its foot: a reader that orders text by its place then finds it in its place.
+            try drawInvisibleCIDText(mapping: character, fontResource: fontResource, fontSize: glyph.size, x: x, y: y + glyphs.line(of: glyph))
+        }
+        drawOutline(glyphs.segments(of: glyph), color: color, scale: 1, x: x, y: y)
     }
 
     /// Text that is in the page and not on it (render mode 3): the glyph is registered with the font and carries its text for extraction, and paints

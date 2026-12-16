@@ -95,6 +95,10 @@ struct PDFEmbeddedFontUsage: Equatable {
         text.unicodeScalars.contains { ($0.value > 0x7F && $0.properties.isEmoji) || $0.value == 0x20E3 }
     }
 
+    private static func isAngleBracket(_ text: String) -> Bool {
+        ["<", ">", "\u{27E8}", "\u{27E9}"].contains(text)
+    }
+
     private static func mergedMappings(
         existing: [PDFToUnicodeCMap.Mapping],
         newMappings: [PDFToUnicodeCMap.Mapping],
@@ -106,6 +110,11 @@ struct PDFEmbeddedFontUsage: Equatable {
                 // Two emoji that the colour face draws with ONE glyph (the kiss and its joined spelling, a flag and its alias) are aliases of one picture: the
                 // glyph keeps the first text, and each emoji carries its own text in its `/ActualText` span, so nothing is lost and nothing collides.
                 if isEmojiText(existing), isEmojiText(mapping.unicode) {
+                    continue
+                }
+                // `\langle` reads as `<` and is drawn with the glyph of U+27E8, which may also stand in the text as itself. A formula
+                // carries its own text in its `/ActualText` span, so the glyph keeps the first one.
+                if isAngleBracket(existing), isAngleBracket(mapping.unicode) {
                     continue
                 }
                 // A glyph shared between a base character and a precomposed sub/superscript that

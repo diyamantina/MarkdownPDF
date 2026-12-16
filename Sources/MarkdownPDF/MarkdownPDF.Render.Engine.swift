@@ -1852,6 +1852,10 @@ struct Layout {
 
         for element in box.elements {
             switch element {
+            case let .glyph(glyph, offsetX, offsetY):
+                // Only a layout that was given the glyphs of the math face makes such an element.
+                guard let entry = embeddedFonts.entry(for: .math), let glyphs = entry.mathGlyphs else { continue }
+                try currentPage.drawMathGlyph(glyph, glyphs: glyphs, fontResource: entry.resource, x: x + offsetX, y: baselineY + offsetY)
             case let .text(run, offsetX, offsetY):
                 try currentPage.drawTextRun(
                     PDFTextRun(run, face: mathFace),
@@ -4274,7 +4278,7 @@ struct Layout {
                 linkDestination: linkDestination,
             )]
         // A colour goes through the box layout as a whole, which colours the rules of its content as well as the text.
-        case .fraction, .radical, .space, .accent, .boxed, .colored:
+        case .fraction, .radical, .space, .accent, .boxed, .colored, .delimited:
             if let run = inlineMathBoxRun(
                 for: node,
                 size: size,
@@ -5390,6 +5394,7 @@ struct Layout {
             symbolStyle: .unicodeWhereCovered,
             symbolCoverage: { embeddedFonts.covers($0, font: mathFace ?? font) },
         )
+        layout.glyphs = embeddedFonts.entry(for: .math)?.mathGlyphs?.source
         // Where the accents' ink lies is known for the bundled face, so they stand just above their letters.
         if options.embeddedFonts.math == BundledFonts.latinModernMath {
             layout.accentInk = MathTypeset.Layout.Engine.latinModernAccentInk

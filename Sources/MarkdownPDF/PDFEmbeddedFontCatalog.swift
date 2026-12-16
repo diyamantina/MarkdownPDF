@@ -9,6 +9,7 @@ struct PDFEmbeddedFontCatalog {
         var arabicShaper: ArabicShaper
         var hebrewShaper: HebrewShaper
         var mathMetrics: MathTypeset.Layout.Metrics?
+        var mathGlyphs: PDFMathGlyphs?
     }
 
     private var entriesByFont: [StandardFont: Entry]
@@ -322,15 +323,17 @@ struct PDFEmbeddedFontCatalog {
             metadata: metadata,
             baseName: source.baseName,
         )
+        let mapper = TrueTypeGlyphMapper(data: source.data, metadata: metadata)
         entries[font] = Entry(
             resource: resource,
-            mapper: TrueTypeGlyphMapper(data: source.data, metadata: metadata),
+            mapper: mapper,
             shaper: OpenTypeShaper(data: source.data, metadata: metadata),
             arabicShaper: ArabicShaper(fontData: source.data, metadata: metadata),
             hebrewShaper: HebrewShaper(fontData: source.data, metadata: metadata),
             mathMetrics: metadata.math.map {
                 MathTypeset.Layout.Metrics.openType(constants: $0.constants, unitsPerEm: metadata.head.unitsPerEm)
             },
+            mathGlyphs: PDFMathGlyphs(mapper: mapper),
         )
     }
 

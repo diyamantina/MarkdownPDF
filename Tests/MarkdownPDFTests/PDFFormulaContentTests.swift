@@ -64,6 +64,10 @@ struct PDFFormulaContentTests {
         // Both.
         #"x = \frac{a}{b}"#,
         #"\sqrt{a} + \sqrt{b}"#,
+        // Brackets in the tall forms of the font, ready and joined.
+        #"\left(\frac{1}{2}\right)"#,
+        #"\begin{bmatrix} 1 \\ 2 \\ 3 \\ 4 \end{bmatrix}"#,
+        #"\Big\{ x \Big\}"#,
     ]
 
     @Test("an inline formula is one Formula with the spoken form of the whole, holding what it drew", arguments: sources)

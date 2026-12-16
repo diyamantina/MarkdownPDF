@@ -137,7 +137,7 @@ struct TrueTypeGlyphMapper {
         return map
     }()
 
-    private func glyph(for scalar: UnicodeScalar, glyphID: UInt16, fontSize: Double) throws -> Glyph {
+    func glyph(for scalar: UnicodeScalar, glyphID: UInt16, fontSize: Double) throws -> Glyph {
         guard glyphID < metadata.maxp.numGlyphs else {
             throw TrueTypeGlyphMappingError.invalidGlyphID(UInt32(glyphID), numGlyphs: metadata.maxp.numGlyphs)
         }
