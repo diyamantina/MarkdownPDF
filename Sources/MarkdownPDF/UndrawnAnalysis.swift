@@ -123,8 +123,8 @@ private extension MarkdownPDF.Input.Inline {
             [text]
         case let .emphasis(children), let .strong(children), let .strikethrough(children):
             children.flatMap(\.drawnTexts)
-        case let .link(children, _, _):
-            children.flatMap(\.drawnTexts)
+        case let .link(children, destination, _):
+            Self.words(ofLink: children, to: destination).flatMap(\.drawnTexts)
         case .image, .inlineMath, .softBreak, .lineBreak, .footnoteReference, .indexMarker:
             []
         }

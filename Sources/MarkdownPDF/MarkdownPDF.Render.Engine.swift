@@ -4193,7 +4193,7 @@ struct Layout {
             ):
                 // Not a link: its words are text like any other.
                 try runs.append(contentsOf: flatten(
-                    children,
+                    MarkdownPDF.Input.Inline.words(ofLink: children, to: destination),
                     font: font,
                     size: size,
                     color: color,
@@ -5860,8 +5860,8 @@ struct Layout {
             " "
         case let .emphasis(children), let .strong(children), let .strikethrough(children):
             plainText(children)
-        case let .link(children, _, _):
-            plainText(children)
+        case let .link(children, destination, _):
+            plainText(MarkdownPDF.Input.Inline.words(ofLink: children, to: destination))
         case let .image(alt, source, _):
             alt.isEmpty ? source : alt
         case let .footnoteReference(label):

@@ -57,12 +57,14 @@ struct LinkAddressTests {
         #expect(reader.pages.first?.text == "a b d")
     }
 
-    @Test("an address in angle brackets is a link when it leads somewhere, and its words stand in any case")
+    @Test("an address in angle brackets is a link when it leads somewhere, and stands as it is written when not")
     func autolink() throws {
         let reader = try read("a <javascript:c> <doc:Article> <https://a.b> <std::vector> <Key:Value> <TEL:1> <my-app://x> <b@c.de> [Open](my-app:1)")
         #expect(reader.links.map(\.target) == [.uri("https://a.b"), .uri("TEL:1"), .uri("my-app://x"), .uri("mailto:b@c.de"), .uri("my-app:1")])
-        #expect(reader.pages.first?.text == "a javascript:c doc:Article https://a.b std::vector Key:Value TEL:1 my-app://x b@c.de Open")
+        #expect(reader.pages.first?.text == "a <javascript:c> <doc:Article> https://a.b <std::vector> <Key:Value> TEL:1 my-app://x b@c.de Open")
         #expect(try colours("a <doc:Article>") == colours("a b"))
+        let outline = try read("# a <std::vector> <https://a.b>").outline
+        #expect(outline.map(\.title) == ["a <std::vector> https://a.b"])
     }
 
     @Test("what would run something is no link in a picture, in angle brackets or by reference, however it is written", arguments: [

@@ -54,7 +54,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Characters written by their names or numbers, `&copy;` or `&#169;`, are the character, in texts, addresses and titles. They stood on the page as they
   were written. `&lt;b&gt;` is the text `<b>` and never a tag.
 - An address that would run something, `javascript:`, `vbscript:` or `data:`, is no link. Its words are drawn as text.
-- An address in angle brackets is a link when a reader can go there: `<https://a.b>`, `<a@b.c>`, `<tel:1>`. `<doc:Article>` and `<std::vector>` are words.
+- An address in angle brackets is a link when a reader can go there: `<https://a.b>`, `<a@b.c>`, `<tel:1>`. `<doc:Article>` and `<std::vector>` stand
+  as they are written.
 - A heading that ends in a word with a number sign, as "C#", keeps the sign, and a mail address in angle brackets is a link to it.
 
 ### Upgrade note
