@@ -130,7 +130,7 @@ public extension MarkdownPDF.Render {
             }
             guard let custom = options.colophon.markdown else {
                 return ColophonContent(
-                    blocks: ColophonDefaultText.blocks(title: options.title, author: options.author),
+                    blocks: ColophonDefaultText.blocks(title: options.title, author: options.author, words: options.wordsToWrite),
                     assetsBaseURL: nil,
                 )
             }
@@ -631,7 +631,7 @@ struct Layout {
         currentPage.addHeadingDestination(
             PDFHeadingDestination(
                 name: Self.coverDestinationName,
-                title: "Cover",
+                title: options.wordsToWrite.cover,
                 level: 1,
                 x: 0,
                 y: options.pageSize.height,
@@ -642,18 +642,18 @@ struct Layout {
 
     private static let coverDestinationName = "mdpdf-cover"
 
-    /// "Cover of Title by Author", with the missing parts left out.
+    /// "Cover of Title by Author" in the words of the document, with the missing parts left out.
     private var coverAlternateDescription: String {
         let title = options.title?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
         let author = options.author?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
-        var text = "Cover"
-        if !title.isEmpty {
-            text += " of \(title)"
+        let words = options.wordsToWrite
+        let pattern = switch (title.isEmpty, author.isEmpty) {
+        case (false, false): words.coverOfTitleByAuthor
+        case (false, true): words.coverOfTitle
+        case (true, false): words.coverByAuthor
+        case (true, true): words.cover
         }
-        if !author.isEmpty {
-            text += " by \(author)"
-        }
-        return text
+        return WordPattern(pattern).filled(["title": title, "author": author])
     }
 
     private static func validateConformance(_ options: MarkdownPDF.Render.Options) throws {
@@ -977,7 +977,7 @@ struct Layout {
         try drawRuns(
             [
                 PDFTextRun(
-                    text: title.isEmpty ? "Table of Contents" : title,
+                    text: title.isEmpty ? options.wordsToWrite.tableOfContents : title,
                     font: standardFont(for: titleStyle.fontRole),
                     size: titleSize,
                     color: titleStyle.color,
@@ -1114,7 +1114,7 @@ struct Layout {
 
             let number = config.firstPageNumber + printedIndex
             let run = PDFTextRun(
-                text: PDFPageLabel.footerText(number, last: lastNumber, format: config.format),
+                text: PDFPageLabel.footerText(number, last: lastNumber, format: config.format, words: options.wordsToWrite),
                 font: font,
                 size: size,
                 color: bodyStyle.color,
@@ -1212,7 +1212,7 @@ struct Layout {
             startNewPage()
         }
         let title = options.index.title.trimmingCharacters(in: .whitespacesAndNewlines)
-        try render(.heading(level: 1, content: [.text(title.isEmpty ? "Index" : title)]))
+        try render(.heading(level: 1, content: [.text(title.isEmpty ? options.wordsToWrite.index : title)]))
 
         let indexElement = beginStructureElement(.index)
         defer { endStructureElement(indexElement) }
@@ -1337,7 +1337,7 @@ struct Layout {
 
         let titleElement = beginStructureElement(.paragraph)
         try drawRuns(
-            [PDFTextRun(text: "Footnotes", font: .helveticaBold, size: titleSize, color: footnoteStyle.color)],
+            [PDFTextRun(text: options.wordsToWrite.footnotes, font: .helveticaBold, size: titleSize, color: footnoteStyle.color)],
             x: options.margins.left,
             y: y,
         )
@@ -1481,7 +1481,7 @@ struct Layout {
         let itemElement = beginStructureElement(.listItem)
         let indent = Self.listIndent + (number != nil && item.checkbox != nil ? Self.boxAfterNumberWidth : 0)
         ensureSpace(leadingBlockHeight(of: item, indent: indent))
-        let state = item.checkbox.map { $0 == .checked ? "done" : "not done" }
+        let state = item.checkbox.map { $0 == .checked ? options.wordsToWrite.done : options.wordsToWrite.notDone }
         if let number {
             let labelElement = beginStructureElement(
                 .listLabel,
@@ -2086,7 +2086,7 @@ struct Layout {
                 ensureSpace(plan.height + 12)
                 let figureElement = beginStructureElement(
                     .figure,
-                    attributes: PDFTaggedContent.Attributes(alternateDescription: "Mermaid diagram"),
+                    attributes: PDFTaggedContent.Attributes(alternateDescription: options.wordsToWrite.diagram),
                 )
                 let marked = beginMarkedContentForCurrentElement()
                 try drawMermaidPlan(plan)
@@ -2147,17 +2147,18 @@ struct Layout {
         if let title = chart.title, !title.isEmpty {
             return title
         }
+        let words = options.wordsToWrite
         return switch chart.kind {
         case .pie:
-            "Pie chart"
+            words.pieChart
         case .doughnut:
-            "Doughnut chart"
+            words.doughnutChart
         case .bar:
-            "Bar chart"
+            words.barChart
         case .line:
-            "Line chart"
+            words.lineChart
         case .scatter:
-            "Scatter chart"
+            words.scatterChart
         }
     }
 
@@ -4002,7 +4003,7 @@ struct Layout {
             guard destination == nil else {
                 return false
             }
-            try drawImagePlaceholder(text: "[Remote image: \(alt.isEmpty ? source : alt)]")
+            try drawImagePlaceholder(text: "[\(options.wordsToWrite.remoteImage): \(alt.isEmpty ? source : alt)]")
             return true
         }
 
@@ -4018,7 +4019,7 @@ struct Layout {
             guard destination == nil else {
                 return false
             }
-            try drawImagePlaceholder(text: "[Image: \(alt.isEmpty ? source : alt)]")
+            try drawImagePlaceholder(text: "[\(options.wordsToWrite.image): \(alt.isEmpty ? source : alt)]")
             return true
         }
 
@@ -4204,7 +4205,7 @@ struct Layout {
                 let imageStyle = style(for: .imagePlaceholder)
                 let label = alt.isEmpty ? source : alt
                 runs.append(PDFTextRun(
-                    text: "[Image: \(label)]",
+                    text: "[\(options.wordsToWrite.image): \(label)]",
                     font: standardFont(for: imageStyle.fontRole),
                     size: size,
                     color: imageStyle.color,

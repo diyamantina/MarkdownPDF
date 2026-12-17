@@ -15,12 +15,17 @@ enum PDFPageLabel {
     }
 
     /// The footer text for `number`, given the printed number of the last page.
-    static func footerText(_ number: Int, last: Int, format: MarkdownPDF.Render.Options.PageNumbers.Format) -> String {
+    static func footerText(
+        _ number: Int,
+        last: Int,
+        format: MarkdownPDF.Render.Options.PageNumbers.Format,
+        words: MarkdownPDF.Render.Options.Words = .english,
+    ) -> String {
         switch format {
         case .plain, .romanLowercase:
             text(number, format: format)
         case .ofTotal:
-            "Page \(number) of \(last)"
+            WordPattern(words.pageOfTotal).filled(["page": "\(number)", "total": "\(last)"])
         }
     }
 

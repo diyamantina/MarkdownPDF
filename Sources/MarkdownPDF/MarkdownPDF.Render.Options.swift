@@ -127,6 +127,11 @@ public extension MarkdownPDF.Render {
         /// packet as `pdf:Keywords`. Trimmed; empty writes nothing. The default is nil.
         public var keywords: String?
 
+        /// The words the library adds: "Footnotes", "Page 1 of 3", what a reader hears for the box of a task. The default is nil: the
+        /// language of the document, ``Tagged/language`` of ``taggedPDF``, chooses them, also when tagging is off. A region falls back to
+        /// its language, and a language without words here gets the English ones.
+        public var words: Words?
+
         /// Options with the given values and the default for every other.
         public init(
             pageSize: PageSize = .a4,
@@ -158,7 +163,9 @@ public extension MarkdownPDF.Render {
             sourceURL: String? = nil,
             subject: String? = nil,
             keywords: String? = nil,
+            words: Words? = nil,
         ) {
+            self.words = words
             self.sourceURL = sourceURL
             self.subject = subject
             self.keywords = keywords

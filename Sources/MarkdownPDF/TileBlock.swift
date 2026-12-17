@@ -60,8 +60,8 @@ enum TileBlock: Equatable {
         }
 
         /// The count as the page writes it.
-        var numbers: String {
-            "\(value) of \(max) (\(percent)%)"
+        func count(in words: MarkdownPDF.Render.Options.Words) -> String {
+            WordPattern(words.progressCount).filled(["value": "\(value)", "max": "\(max)", "percent": "\(percent)"])
         }
     }
 

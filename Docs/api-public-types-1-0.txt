@@ -57,6 +57,7 @@ MarkdownPDF.Render.Options.StreamCompression
 MarkdownPDF.Render.Options.TableOfContents
 MarkdownPDF.Render.Options.Tagged
 MarkdownPDF.Render.Options.Theme
+MarkdownPDF.Render.Options.Words
 MarkdownPDF.Render.Output
 MarkdownPDF.Render.Report
 MarkdownPDF.Render.Report.Character

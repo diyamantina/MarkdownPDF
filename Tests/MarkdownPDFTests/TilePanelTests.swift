@@ -25,7 +25,7 @@ struct TilePanelTests {
     @Test("a callout is a title (Note by default) and an optional body")
     func callout() {
         #expect(tile("callout", "title: Heads up\nbody: Read this *twice*.") == .callout(.init(title: "Heads up", body: "Read this *twice*.")))
-        #expect(tile("callout", "body: Only a body") == .callout(.init(title: "Note", body: "Only a body")))
+        #expect(tile("callout", "body: Only a body") == .callout(.init(title: nil, body: "Only a body")))
         #expect(tile("callout", "title: Only a title") == .callout(.init(title: "Only a title", body: nil)))
     }
 

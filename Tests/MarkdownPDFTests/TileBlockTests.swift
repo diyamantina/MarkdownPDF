@@ -66,7 +66,7 @@ struct TileBlockTests {
         let progress = TileBlock.Progress(value: value, max: max, label: nil, status: .running)
         #expect(progress.hundredths == hundredths)
         #expect(progress.percent == percent)
-        #expect(progress.numbers == text)
+        #expect(progress.count(in: .english) == text)
     }
 
     /// `Int` is 32 bits on WebAssembly (wasm32), where the largest total, 1_000_000_000_000, does not compile as an `Int`. The counts are `Int64` so

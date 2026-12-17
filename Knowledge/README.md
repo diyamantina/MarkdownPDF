@@ -28,4 +28,5 @@ Every claim carries one of three marks: MEASURED (read in a run, with the test o
 - [cff-subset.md](cff-subset.md): how a font with named glyphs becomes a small program without touching the page content, what is refused, and why the work needs a limit of its own.
 - [truetype-subset.md](truetype-subset.md): the nine tables of a TrueType program in a PDF, what the others weighed, and a test that found its text in a font.
 - [numbers-in-page-content.md](numbers-in-page-content.md): a page keeps three decimals of a number, so scale points before writing them; where invisible text under a shape must stand.
+- [words-in-a-language.md](words-in-a-language.md): the words the library adds, how a language chooses them, and the test that finds one left out.
 - [text-under-a-drawing.md](text-under-a-drawing.md): how a sign that is drawn as a shape stays text for every reader, and why a replacement text alone is not enough.

@@ -262,9 +262,10 @@ extension Layout {
         let textHeight = size * 1.4
         let height = textHeight + 4 + barHeight
         ensureSpace(height)
-        let name = progress.label ?? "Progress"
+        let name = progress.label ?? options.wordsToWrite.progress
+        let count = progress.count(in: options.wordsToWrite)
         let figure = beginStructureElement(
-            .figure, attributes: PDFTaggedContent.Attributes(alternateDescription: "\(name): \(progress.numbers)"),
+            .figure, attributes: PDFTaggedContent.Attributes(alternateDescription: "\(name): \(count)"),
         )
         let marked = beginMarkedContentForCurrentElement()
         markBlockQuoteContentDrawn()
@@ -276,7 +277,7 @@ extension Layout {
             try drawRuns([labelRun], x: x, y: baseline)
             x += try inkWidth(ofLine: [labelRun]) + size * 0.3
         }
-        try drawRuns([tileRun(progress.numbers, bold: true, size: size, color: .black)], x: x, y: baseline)
+        try drawRuns([tileRun(count, bold: true, size: size, color: .black)], x: x, y: baseline)
         let trackTop = y - textHeight - 4
         currentPage.drawRectangle(
             x: left, y: trackTop - barHeight, width: contentWidth, height: barHeight,
@@ -399,7 +400,7 @@ extension Layout {
         let padding = 10.0
         let lineHeight = size * 1.35
         let inner = contentWidth - 2 * padding - 4
-        let title = try panelLines(callout.title, bold: true, size: size, width: inner)
+        let title = try panelLines(callout.title ?? options.wordsToWrite.note, bold: true, size: size, width: inner)
         let body = try callout.body.map { try panelLines($0, size: size, width: inner) } ?? []
         let height = 2 * padding + lineHeight * Double(title.count + body.count)
         ensureSpace(height)
@@ -568,12 +569,13 @@ extension Layout {
             y -= titleHeight
         }
         ensureSpace(height)
+        let arrow = WordPattern(options.wordsToWrite.flowArrow)
         let alternative = flow.edges
-            .map { "\(flow.nodes[$0.source].shown) to \(flow.nodes[$0.target].shown)" }
+            .map { arrow.filled(["from": flow.nodes[$0.source].shown, "to": flow.nodes[$0.target].shown]) }
             .joined(separator: "; ")
         let figure = beginStructureElement(
             .figure,
-            attributes: PDFTaggedContent.Attributes(alternateDescription: alternative.isEmpty ? flow.title ?? "Flow" : alternative),
+            attributes: PDFTaggedContent.Attributes(alternateDescription: alternative.isEmpty ? flow.title ?? options.wordsToWrite.flow : alternative),
         )
         let marked = beginMarkedContentForCurrentElement()
         markBlockQuoteContentDrawn()

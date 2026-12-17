@@ -1,6 +1,6 @@
 ---
 title: "The words the writer adds are English in a document of any language"
-state: open
+state: closed
 labels: [enhancement, accessibility]
 created: 2026-12-17
 updated: 2026-12-17
@@ -39,3 +39,15 @@ The spoken form of a formula, which MathTypeset makes, has names in it as well: 
 notation more than English, and a matter of that package.
 
 Severity: medium. It is heard in every tagged document that is not in English and has a task, a chart or a cover. `Footnotes` is also seen.
+
+## Done 2026-12-17
+
+`MarkdownPDF.Render.Options.Words` holds all 29 words and sentences, more than the table above: the footer `Page … of …`, the count of a
+progress tile, the title of a callout, the titles of the contents and the index, and the default colophon add words too. Without words of one's
+own the language of the document chooses, a region falls back to its language, and a language without words gets the English ones. Sentences are
+patterns with named places. `WordsTests` marks every field, reads the files back and finds each mark and no other word.
+
+**The Croatian wording is a draft.** It waits for a reader of the language and may change after this lands.
+
+English on purpose: the notes for the author that stand in place of a chart, a diagram or a tile that cannot be drawn (`Unsupported chart: …`).
+Left for their own steps: a key for `mdpdf`, and the title of a callout on a web page of TileDown, which is "Note" in every language.

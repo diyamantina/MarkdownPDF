@@ -2,7 +2,8 @@
 /// a button is a link written `[Label](url)`.
 extension TileBlock {
     struct Callout: Equatable {
-        var title: String
+        /// Nil when the writer gave none: the page has the word of its language then.
+        var title: String?
         var body: String?
     }
 

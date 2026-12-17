@@ -90,7 +90,7 @@ struct ColophonTests {
         let neither = ColophonDefaultText.blocks(title: nil, author: nil)
         #expect(neither.count == 3)
         #expect(neither[0] == .heading(level: 1, content: [.text("Colophon")]))
-        #expect(neither[1] == .paragraph([.text(ColophonDefaultText.description)]))
+        #expect(neither[1] == .paragraph([.text(MarkdownPDF.Render.Options.Words.english.colophonText)]))
         // White space only counts as missing.
         #expect(ColophonDefaultText.blocks(title: "  \n", author: " ") == neither)
         // Surrounding white space is trimmed.
@@ -123,7 +123,7 @@ struct ColophonTests {
         #expect(last.hasPrefix("Colophon"))
         #expect(last.contains("My Book by Jane Doe."))
         let flattened = last.split(whereSeparator: \.isWhitespace).joined(separator: " ")
-        #expect(flattened.contains(ColophonDefaultText.description))
+        #expect(flattened.contains(MarkdownPDF.Render.Options.Words.english.colophonText))
         #expect(flattened.contains("This edition was typeset with MarkdownPDF, a pure Swift Markdown to PDF renderer written by Mihaela Mihaljevic."))
         #expect(last.contains(Self.url))
     }

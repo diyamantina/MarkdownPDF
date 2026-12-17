@@ -124,7 +124,7 @@ enum TileBlockParser {
         guard title != nil || body != nil else {
             throw Refusal("the callout tile needs a title or a body line")
         }
-        return .init(title: title ?? "Note", body: body)
+        return .init(title: title, body: body)
     }
 
     private static let buttonLines = ["primary", "secondary"]

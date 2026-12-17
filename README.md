@@ -331,6 +331,21 @@ let options = MarkdownPDF.Render.Options(
 )
 ```
 
+The words the library adds ("Footnotes", "Page 1 of 3", what a reader hears for a ticked box) follow the language of the document.
+English and Croatian are built in, and any other language gets the English words. Give your own for the rest:
+
+```swift
+import MarkdownPDF
+
+var words = MarkdownPDF.Render.Options.Words.english
+words.footnotes = "Fußnoten"
+words.pageOfTotal = "Seite {page} von {total}"
+let options = MarkdownPDF.Render.Options(
+    taggedPDF: MarkdownPDF.Render.Options.Tagged(isEnabled: true, language: "de"),
+    words: words, // leave it out and the language chooses
+)
+```
+
 Render several Markdown files as one PDF, each resolving its own images:
 
 ```swift

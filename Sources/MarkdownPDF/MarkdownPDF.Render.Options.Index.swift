@@ -29,7 +29,7 @@ public extension MarkdownPDF.Render.Options {
     struct Index: Equatable, Sendable {
         /// Whether an index is written.
         public var isEnabled: Bool
-        /// The heading of the index. The default is "Index".
+        /// The heading of the index. The default is empty: the word of the language, ``Words/index``.
         public var title: String
         /// Terms to find and list, each a pipe-separated string of forms (see ``Term``).
         /// A string without a pipe is one literal whole word or phrase.
@@ -38,7 +38,7 @@ public extension MarkdownPDF.Render.Options {
         /// An index from its parts.
         public init(
             isEnabled: Bool,
-            title: String = "Index",
+            title: String = "",
             terms: [String] = [],
         ) {
             self.isEnabled = isEnabled

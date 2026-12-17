@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- The words the library adds are in the language of the document: "Footnotes", "Page 1 of 3", "Table of Contents", the colophon, and what a
+  reader hears for a task, a cover, a chart or a diagram. English and Croatian are built in. `Render.Options.words` takes your own for any
+  other language.
+
 ### Fixed
 
 - `*`, `_` and `~~` pair by the rules of CommonMark 0.31.2. `snake_case_name` lost its underscores, `two * three * four` its stars, and
@@ -20,6 +26,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Upgrade note
 
+- `TableOfContents.title` and `Index.title` are empty unless you set them, and the page has the word of its language then. They were "Table of
+  Contents" and "Index"; an English document looks as before.
 - An address with a space is no address: write `%20` for the space, or put the address in angle brackets, `![a](<my file.png>)`.
 
 ### Changed

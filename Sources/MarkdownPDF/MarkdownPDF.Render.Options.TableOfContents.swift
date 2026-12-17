@@ -6,7 +6,7 @@ public extension MarkdownPDF.Render.Options {
     struct TableOfContents: Equatable, Sendable {
         /// Whether contents are written.
         public var isEnabled: Bool
-        /// The heading of the contents. The default is "Table of Contents".
+        /// The heading of the contents. The default is empty: the word of the language, ``Words/tableOfContents``.
         public var title: String
         /// The deepest heading level listed, 1 to 6.
         public var maximumDepth: Int
@@ -14,7 +14,7 @@ public extension MarkdownPDF.Render.Options {
         /// Contents from their parts. A depth outside 1 to 6 is brought within it.
         public init(
             isEnabled: Bool,
-            title: String = "Table of Contents",
+            title: String = "",
             maximumDepth: Int = 6,
         ) {
             self.isEnabled = isEnabled
