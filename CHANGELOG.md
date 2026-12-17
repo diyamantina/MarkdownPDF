@@ -22,12 +22,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Links and pictures are read by the rules of CommonMark 0.31.2. Words in parentheses, as in `[sic](see there)`, are no link any more.
 - The box of a task says its state: `[x]` or `[ ]` is in the text of the page, so it is copied, searched and read, and in a tagged PDF its label
   says "done" or "not done". A numbered task, `1. [x] one`, shows its box; it was left out.
+- A line break is drawn where the writer asks for one, with two spaces or a backslash at the end of a line. The lines ran together, and the
+  backslash stood in the text.
+- A line that goes on with a list item or a quote stays in it without an indent or a `>` of its own. It stood after the list or the quote.
+  A list nested by a tab is nested. Headings of level 4 to 6 no longer need an empty line before them.
 - Links and pictures by reference, `[text][name]` with `[name]: address`, work, and the definition leaves nothing on the page.
 
 ### Upgrade note
 
 - `TableOfContents.title` and `Index.title` are empty unless you set them, and the page has the word of its language then. They were "Table of
   Contents" and "Index"; an English document looks as before.
+- Text right under a list item or a quote, with no empty line between, belongs to it now, as on a web page. Put an empty line before it to
+  keep it apart.
 - An address with a space is no address: write `%20` for the space, or put the address in angle brackets, `![a](<my file.png>)`.
 
 ### Changed
