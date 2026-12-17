@@ -41,7 +41,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - With `ignoreHTMLComments`, a comment after a block of code that a list item or a quote ends, after signs that only look like a fence, or
   after a lone backtick in a heading is removed. It was printed.
 
-- A long tagged document takes the time of its length: one of 8000 list items 5.8 seconds, it was 22. Its pages are the same.
+- A PDF is made about six times as fast, and a long tagged one takes the time of its length: a list of 8000 items takes 0.9 seconds and tagged 1.7, it was
+  5.4 and 22. The files are the same.
 
 ### Upgrade note
 

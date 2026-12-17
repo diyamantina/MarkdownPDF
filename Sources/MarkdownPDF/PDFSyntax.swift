@@ -108,10 +108,11 @@ enum PDFSyntax {
         }
 
         var serialized: String {
-            "<" + bytes.map { byte in
-                String(format: "%02X", locale: PDFSyntax.serializationLocale, byte)
-            }.joined() + ">"
+            let digits = bytes.flatMap { [Self.digits[Int($0 >> 4)], Self.digits[Int($0 & 0xF)]] }
+            return "<" + String(decoding: digits, as: UTF8.self) + ">"
         }
+
+        private static let digits = Swift.Array("0123456789ABCDEF".utf8)
     }
 
     struct Reference: Equatable, Hashable {
@@ -144,9 +145,15 @@ enum PDFSyntax {
             guard rawValue.isFinite else {
                 return "0"
             }
-            let rounded = (rawValue * 1000).rounded() / 1000
-            return String(format: "%.3f", locale: PDFSyntax.serializationLocale, rounded)
-                .replacingOccurrences(of: ".000", with: "")
+            let thousandths = (rawValue * 1000).rounded()
+            // Up to here the number nearest to so many thousandths is printed as just those, so whole numbers are enough. A page holds tens of
+            // thousands of numbers, and a format string is read again for each.
+            guard abs(thousandths) < 1e12 else {
+                return String(format: "%.3f", locale: PDFSyntax.serializationLocale, thousandths / 1000).replacingOccurrences(of: ".000", with: "")
+            }
+            let (whole, part) = UInt64(abs(thousandths)).quotientAndRemainder(dividingBy: 1000)
+            let number = (thousandths.sign == .minus ? "-" : "") + String(whole)
+            return part == 0 ? number : number + "." + String(part + 1000).dropFirst()
         }
     }
 
