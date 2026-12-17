@@ -1037,14 +1037,14 @@ struct PDFVisualLayoutValidationTests {
 
         AfterRemoteImageParagraph follows the remote fallback text.
 
-        Reference-style image syntax is hostile input for the current parser and
-        must stay visible as text instead of disappearing or becoming an image.
+        An image written by reference is drawn like one with its address beside it,
+        and its definition leaves nothing on the page.
 
         ![Reference style regression chart][screenshot-chart]
 
         [screenshot-chart]: local-chart.png "Reference style regression fallback text"
 
-        AfterUnsupportedImageSyntaxParagraph ends the manuscript pressure case.
+        AfterReferenceImageParagraph ends the manuscript pressure case.
         """
         let data = try MarkdownPDF.Render.Engine(
             options: MarkdownPDF.Render.Options(
@@ -1067,7 +1067,7 @@ struct PDFVisualLayoutValidationTests {
             "Screenshot source-code witness PDF structure issues:\n\(inspector.canonicalStructureIssues().joined(separator: "\n"))",
         )
         #expect(imageXObjectCount(in: inspector.text) == 1)
-        #expect(imageDrawOperatorCount(in: streamText) == 2)
+        #expect(imageDrawOperatorCount(in: streamText) == 3)
 
         try PDFValidation.writeTextArtifact(Self.artifactManifest, name: "README.txt")
         try PDFValidation.writeTextArtifact(Self.screenshotSourceCodeRegressionManifest, name: "screenshot-source-code-regressions/README.txt")
@@ -1091,9 +1091,9 @@ struct PDFVisualLayoutValidationTests {
         #expect(normalizedText.contains("ScreenshotQuoteStartToken5"))
         #expect(normalizedText.contains("ScreenshotAfterQuoteHeadingToken5"))
         #expect(normalizedText.contains("[Remote image: Remote regression figure]"))
-        #expect(normalizedText.contains("Reference style regression chart"))
-        #expect(normalizedText.contains("Reference style regression fallback text"))
-        #expect(normalizedText.contains("AfterUnsupportedImageSyntaxParagraph"))
+        #expect(!normalizedText.contains("screenshot-chart]"), "neither the reference nor its definition is left as text")
+        #expect(!normalizedText.contains("Reference style regression fallback text"))
+        #expect(normalizedText.contains("AfterReferenceImageParagraph"))
 
         let layout = try ReaderTextLayout(data: data)
         try PDFValidation.writeTextArtifact(layout.tabSeparated, name: "screenshot-source-code-regressions/words.tsv")
@@ -1118,7 +1118,7 @@ struct PDFVisualLayoutValidationTests {
         let lastCodeEnd = try word("ScreenshotCodeEndToken5", in: layout)
         let lastQuoteStart = try word("ScreenshotQuoteStartToken5", in: layout)
         let afterRemoteImage = try word("AfterRemoteImageParagraph", in: layout)
-        let afterUnsupportedImage = try word("AfterUnsupportedImageSyntaxParagraph", in: layout)
+        let afterReferenceImage = try word("AfterReferenceImageParagraph", in: layout)
 
         expectVerticalGap(after: directCodeEnd, before: directQuoteStart, minimum: 10, context: "direct code block to quote")
         expectVerticalGap(after: directQuoteEnd, before: directHeading, minimum: 8, context: "direct quote to heading")
@@ -1126,7 +1126,7 @@ struct PDFVisualLayoutValidationTests {
         expectVerticalGap(after: firstQuoteEnd, before: firstAfterParagraph, minimum: 4, context: "repeated quote to paragraph")
         expectVerticalGap(after: firstAfterParagraph, before: firstHeading, minimum: 8, context: "repeated paragraph to heading")
         expectVerticalGap(after: lastCodeEnd, before: lastQuoteStart, minimum: 10, context: "last code block to quote")
-        expectVerticalGap(after: afterRemoteImage, before: afterUnsupportedImage, minimum: 10, context: "remote fallback to unsupported image text")
+        expectVerticalGap(after: afterRemoteImage, before: afterReferenceImage, minimum: 10, context: "remote fallback to the end, over the image by reference")
 
         #expect(layout.visibleCharacterCount > 2600)
     }
@@ -1165,7 +1165,7 @@ struct PDFVisualLayoutValidationTests {
             ) != nil,
         )
         #expect(imageXObjectCount(in: "") != 1)
-        #expect(imageDrawOperatorCount(in: "/Im1 Do") != 2)
+        #expect(imageDrawOperatorCount(in: "/Im1 Do") != 3)
 
         let mutatedText = normalizedExtractedText("DirectCodeEndToken DirectQuoteStartToken")
         #expect(!mutatedText.contains("[Remote image: Remote regression figure]"))
@@ -1866,9 +1866,9 @@ struct PDFVisualLayoutValidationTests {
     Screenshot source-code regression witness
 
     Expected image XObjects: 1.
-    Expected image draw operators: 2.
+    Expected image draw operators: 3.
     Expected remote image fallback text: [Remote image: Remote regression figure].
-    Expected unsupported reference-style image behavior: visible text, no image XObject.
+    Expected image by reference: drawn, its definition leaves no text.
     Expected portable block quote strokes: 0.
 
     Required extracted tokens:
@@ -1884,9 +1884,7 @@ struct PDFVisualLayoutValidationTests {
     - ScreenshotCodeEndToken5
     - ScreenshotQuoteStartToken5
     - AfterRemoteImageParagraph
-    - Reference style regression chart
-    - Reference style regression fallback text
-    - AfterUnsupportedImageSyntaxParagraph
+    - AfterReferenceImageParagraph
 
     Required artifacts:
     - screenshot-source-code-regressions.pdf

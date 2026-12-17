@@ -73,9 +73,8 @@ visible fallback text.
 
 ![Crazy remote chart](https://example.com/assets/crazy-remote.png)
 
-Reference-style image syntax is included as hostile input. It is not a renderable
-image feature in the current parser, so the syntax must stay visible text rather
-than disappearing.
+An image written by reference is drawn like one with its address beside it, and its
+definition leaves nothing on the page.
 
 ![Reference style local chart][crazy-chart]
 

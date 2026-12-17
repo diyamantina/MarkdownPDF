@@ -11,6 +11,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - `*`, `_` and `~~` pair by the rules of CommonMark 0.31.2. `snake_case_name` lost its underscores, `two * three * four` its stars, and
   `***both***` was drawn with stars. Markers with a space beside them, as in `** bold **`, no longer make bold: they stay in the text.
+- Links and pictures are read by the rules of CommonMark 0.31.2. A picture inside a link printed its Markdown on the page; it is now the words
+  of the picture, linked to the right address. Words in parentheses, as in `[sic](see there)`, are no link any more.
+- Links and pictures by reference, `[text][name]` with `[name]: address`, work, and the definition leaves nothing on the page.
+
+### Upgrade note
+
+- An address with a space is no address: write `%20` for the space, or put the address in angle brackets, `![a](<my file.png>)`.
 
 ### Changed
 
