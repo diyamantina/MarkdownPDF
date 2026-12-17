@@ -15,6 +15,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   as the text asks. A bracket joined from pieces is one filled shape and reads as one character. Pages with such brackets change.
 - Colour emoji are drawn at the size of their text. Their scale was rounded to three decimals, which made them up to several percent too
   large or too small. Pages with colour emoji change.
+- A PDF with formulas holds the glyphs it shows of the math font and no longer the whole font: a page with one short formula has 3.5 KB
+  and had 736.5. The same holds for every other font of that kind (a CFF font whose glyphs have names). The pages look the same and
+  read the same. A font with a glyph that cannot be rewritten still goes out whole.
+- The hints of a CFF font stay in its subset.
 - The formula typesetter, MathTypeset, names its types by area (`MathTypeset.Syntax.Node`, `MathTypeset.Layout.Engine` and so
   on). This package follows the new names inside; none of its public symbols names a MathTypeset type.
 

@@ -5,8 +5,8 @@ import Testing
 /// End-to-end witness for #49: an OpenType/CFF font (PostScript outlines) embeds and
 /// renders. A CID-keyed CFF (the shape of CJK system fonts) goes out as a
 /// `CIDFontType0` descendant with a `CIDFontType0C` `FontFile3`, addressing glyphs by
-/// the CID its charset assigns; a name-keyed CFF goes out as `CIDFontType0` with an
-/// `OpenType` `FontFile3`. The `/W` width geometry and `/ToUnicode` extraction are
+/// the CID its charset assigns; a name-keyed CFF goes out the same way, its glyph
+/// numbers as CIDs. The `/W` width geometry and `/ToUnicode` extraction are
 /// checked by the shared visual witness. That a rasterizer can draw the glyphs from
 /// the embedded CFF program is not verified: see `rasterWitness` below. Tests that
 /// need a system CFF font skip when it is absent (as no CFF font can be committed to
@@ -15,7 +15,7 @@ import Testing
 struct CFFRenderIntegrationTests {
     // Hiragino Sans GB (Adobe-GB1) is a CID-keyed CFF collection face, the way CJK fonts ship, so it
     // exercises the primary CIDFontType0C path. STIX General is a single-face name-keyed CFF, which
-    // exercises the OpenType FontFile3 path.
+    // becomes such a program when it is subset.
 
     @Test("A CID-keyed CFF is recognized by the parser and addresses glyphs by CID", SystemFont.hiragino.installed)
     func parsesCIDKeyedOpenTypeFont() throws {
@@ -142,7 +142,7 @@ struct CFFRenderIntegrationTests {
                 globalSubrs: program.globalSubrs,
                 localSubrs: program.privateDicts[fd].localSubrs,
             )
-            let output = try desubroutinizer.desubroutinize(program.charStrings[glyphID])
+            let output = try desubroutinizer.desubroutinize(program.charStrings[glyphID]).charstring
             #expect(!output.isEmpty, "glyph \(glyphID) desubroutinized to nothing")
         }
     }
@@ -173,7 +173,7 @@ struct CFFRenderIntegrationTests {
         return codes
     }
 
-    @Test("A name-keyed CFF renders through the OpenType FontFile3 path", SystemFont.stixGeneral.installed)
+    @Test("A name-keyed CFF renders as a CID-keyed subset", SystemFont.stixGeneral.installed)
     func nameKeyedCFFRendersLatin() throws {
         let data = try SystemFont.stixGeneral.data()
         let options = MarkdownPDF.Render.Options(embeddedFonts: .allRoles(
@@ -190,24 +190,24 @@ struct CFFRenderIntegrationTests {
         )
 
         let inspector = PDFInspector(pdf)
-        #expect(inspector.text.contains("/OpenType"))
+        #expect(inspector.text.contains("/CIDFontType0C") && !inspector.text.contains("/OpenType"))
         #expect(inspector.text.contains("/CIDFontType0"))
         #expect(inspector.text.contains("/FontFile3"))
     }
 
-    @Test("A name-keyed CFF face from a collection embeds as OpenType, never Type1C", SystemFont.stixGeneral.installed)
-    func nameKeyedCFFCollectionEmbedsAsOpenType() throws {
+    @Test("A name-keyed CFF face from a collection embeds as a CID-keyed subset, never Type1C", SystemFont.stixGeneral.installed)
+    func nameKeyedCFFCollectionEmbedsAsSubset() throws {
         let stix = try SystemFont.stixGeneral.data()
         // STIX General is a name-keyed CFF sfnt; wrap two copies into a genuine 'ttcf'
-        // collection (distinct per-face directories) so the writer must reconstruct a
-        // standalone single-face sfnt for the selected face and emit it as OpenType. A
-        // bare `Type1C` under a `CIDFontType0` descendant, the old fallback, is a
+        // collection (distinct per-face directories) so the writer must read the tables
+        // of the selected face. `CFFNameKeyedSubsetTests` covers the face that goes out
+        // whole. A bare `Type1C` under a `CIDFontType0` descendant, the old fallback, is a
         // composite/simple mismatch that fails PDF/A and PDF/UA validation.
         let collection = SyntheticTrueTypeFont.makeCollection(faces: [stix, stix])
         let options = MarkdownPDF.Render.Options(embeddedFonts: .allRoles(
             MarkdownPDF.Render.Options.EmbeddedFontSource(data: collection, baseName: "STIXCollection", faceIndex: 1),
         ))
-        // The same sentence the single-face STIX test uses: the reconstructed sfnt
+        // The same sentence the single-face STIX test uses: the face of the collection
         // must lay out and extract as the standalone STIX face does.
         let pdf = try MarkdownPDF.Render.Engine(options: options)
             .render(markdown: "The quick brown fox jumps over 12345.")
@@ -220,7 +220,7 @@ struct CFFRenderIntegrationTests {
         )
 
         let inspector = PDFInspector(pdf)
-        #expect(inspector.text.contains("/OpenType"))
+        #expect(inspector.text.contains("/CIDFontType0C") && !inspector.text.contains("/OpenType"))
         #expect(inspector.text.contains("/CIDFontType0"))
         #expect(inspector.text.contains("/FontFile3"))
         // The spec-invalid `/Type1C` subtype must never appear (`/CIDFontType0C` and

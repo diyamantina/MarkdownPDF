@@ -27,7 +27,7 @@ struct TileFormulaTests {
         let data = try render("```tile \(tile.name)\n\(tile.body)\n```\n")
         let paragraph = try render("Half \(Self.fraction) end.\n")
 
-        #expect(PDFInspector(data).text.contains("LatinModernMath"), "\(tile.name)")
+        #expect(PDFInspector(data).text.contains("+latinmodern-math"), "\(tile.name)")
         #expect(try structureTypes(paragraph).contains("Formula"))
         #expect(try structureTypes(data).contains("Formula"), "\(tile.name)")
         #expect(PDFInspector(data).canonicalStructureIssues().isEmpty)
@@ -38,13 +38,13 @@ struct TileFormulaTests {
     func textFormula() throws {
         let data = try render("```tile callout\ntitle: T\nbody: Sum $\\sum_i x_i \\le \\alpha$ end.\n```\n")
 
-        #expect(PDFInspector(data).text.contains("LatinModernMath"))
+        #expect(PDFInspector(data).text.contains("+latinmodern-math"))
     }
 
     @Test("a tile without a formula, and a code block that looks like one, load no math face")
     func noFormulaNoFace() throws {
         let data = try render("```tile callout\ntitle: It costs $5 and $10.\n```\n\n```\n$\\alpha$\n```\n")
 
-        #expect(!PDFInspector(data).text.contains("LatinModernMath"))
+        #expect(!PDFInspector(data).text.contains("+latinmodern-math"))
     }
 }

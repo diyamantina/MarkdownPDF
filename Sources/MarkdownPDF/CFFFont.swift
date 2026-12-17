@@ -99,11 +99,12 @@ struct CFFFont: Equatable {
         var objects: [Range<Int>] = []
         objects.reserveCapacity(count)
         for index in 0 ..< count {
+            // Checked before they are added: the sum of a place and a damaged offset need not fit in the 32 bits of `Int` on wasm32.
+            guard offsets[index] <= offsets[index + 1], offsets[index + 1] <= reader.count else {
+                throw ParseError.malformed(reason: "INDEX offsets are not monotonic or leave the table")
+            }
             let start = dataBase + offsets[index]
             let end = dataBase + offsets[index + 1]
-            guard offsets[index] <= offsets[index + 1] else {
-                throw ParseError.malformed(reason: "INDEX offsets are not monotonic")
-            }
             try reader.requireRange(offset: start, count: end - start)
             objects.append(start ..< end)
         }

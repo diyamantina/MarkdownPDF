@@ -1,39 +1,45 @@
 import Foundation
 
-/// Rewrites a CID-keyed `CFF ` program down to the glyphs a document uses, so a CJK font
-/// embeds as a few kilobytes instead of the whole multi-megabyte program. The used
+/// Rewrites a `CFF ` program down to the glyphs a document uses, so a CJK font or the math
+/// face embeds as a few kilobytes instead of the whole program. The used
 /// charstrings are desubroutinized (see ``CFFCharstringDesubroutinizer``) so the subset
 /// carries no global or local subroutine INDEXes and needs no subroutine renumbering; the
 /// charset and FDSelect are rebuilt for the compacted glyph ids, preserving each glyph's
 /// original CID and Font DICT so the PDF's CID addressing is unchanged.
 ///
-/// Only CID-keyed CFF is handled: the shape of a CJK OpenType font, and the only CFF the
-/// engine embeds as a bare `CIDFontType0C` program. A name-keyed CFF embeds as a whole
-/// sfnt on a different path and is left to it. Derived from the Adobe CFF specification
-/// (Adobe Tech Note 5176).
+/// The subset of a name-keyed program is CID-keyed too, and the CID of a glyph is its number
+/// in the font. That is what the pages show already: under a `CIDFontType0` the CID of a
+/// name-keyed program is the glyph number (PDF 32000-1, 9.7.4.2). Derived from the Adobe CFF
+/// specification (Adobe Tech Note 5176).
 ///
-/// The subset carries the glyph outlines and the width fields, but omits the hinting
-/// entries (BlueValues, Stem/StdHW/StdVW) and the Top DICT FontBBox: these are spec-legal
-/// to default, do not change which pixels a glyph covers, and only affect grid-fitting at
-/// small sizes. Width fields are read as integers; a font whose `defaultWidthX`/
-/// `nominalWidthX` is a real number would be misread, but the PDF's own `/W` array (from
-/// `hmtx`) drives every advance, so the glyph still advances correctly.
+/// The Private DICTs go over as the font writes them, hints included, without their
+/// subroutines. The Top DICT loses its FontBBox, which may be left out.
 enum CFFSubsetter {
     enum SubsetError: Error, Equatable {
-        case notCIDKeyed
         case unsupportedFontMatrix
+        case unsupportedCharstringType(Int)
+        case unsupportedPaintType(Int)
+        case notSmaller
     }
 
     /// The subset `CFF ` program containing `usedGlyphIDs` (glyph 0, `.notdef`, is always
     /// included). Glyph ids are compacted, so the caller must map its original glyph ids to
     /// the subset's new ids; ``keptGlyphIDs`` returns that ordered mapping.
+    ///
+    /// - Parameter byteLimit: what the program takes whole. A subset that would not be smaller
+    ///   is refused. That bounds the work too: a few bytes of a font can call megabytes of
+    ///   subroutines, for each glyph again.
     static func subset(
         program: CFFFontProgram,
         usedGlyphIDs: Set<Int>,
         postScriptName: String? = nil,
+        byteLimit: Int = .max,
     ) throws -> [UInt8] {
-        guard program.isCIDKeyed else {
-            throw SubsetError.notCIDKeyed
+        guard program.charstringType == 2 else {
+            throw SubsetError.unsupportedCharstringType(program.charstringType)
+        }
+        guard program.paintType == 0 else {
+            throw SubsetError.unsupportedPaintType(program.paintType)
         }
         guard !program.hasExplicitFontMatrix else {
             // The subset re-emits the default FontMatrix only; a font with its own would
@@ -48,24 +54,35 @@ enum CFFSubsetter {
         charStrings.reserveCapacity(kept.count)
         var cids: [Int] = []
         var fds: [Int] = []
+        var bytesRead = 0
         for oldGID in kept {
             let fd = program.fdSelect[oldGID]
             let desubroutinizer = CFFCharstringDesubroutinizer(
                 globalSubrs: program.globalSubrs,
                 localSubrs: program.privateDicts[fd].localSubrs,
             )
-            try charStrings.append(desubroutinizer.desubroutinize(program.charStrings[oldGID]))
-            cids.append(Int(program.charset[oldGID]))
+            let glyph = try desubroutinizer.desubroutinize(program.charStrings[oldGID])
+            bytesRead += glyph.bytesRead
+            guard bytesRead < byteLimit else {
+                throw SubsetError.notSmaller
+            }
+            charStrings.append(glyph.charstring)
+            // The charset of a name-keyed program names the glyphs.
+            cids.append(program.isCIDKeyed ? Int(program.charset[oldGID]) : oldGID)
             fds.append(fd)
         }
 
-        return assemble(
+        let subset = assemble(
             program: program,
             charStrings: charStrings,
             cids: cids,
             fds: fds,
             postScriptName: postScriptName,
         )
+        guard subset.count < byteLimit else {
+            throw SubsetError.notSmaller
+        }
+        return subset
     }
 
     /// The original glyph ids the subset keeps, in the subset's new-id order: glyph 0 first,
@@ -95,8 +112,17 @@ enum CFFSubsetter {
             newStrings.append(bytes)
             return 391 + newStrings.count - 1
         }
-        let registrySID = resolveSID(program.ros.count > 0 ? Int(program.ros[0]) : 0)
-        let orderingSID = resolveSID(program.ros.count > 1 ? Int(program.ros[1]) : 0)
+        let registrySID: Int
+        let orderingSID: Int
+        if program.isCIDKeyed {
+            registrySID = resolveSID(program.ros.count > 0 ? Int(program.ros[0]) : 0)
+            orderingSID = resolveSID(program.ros.count > 1 ? Int(program.ros[1]) : 0)
+        } else {
+            // The system the CIDFont object names as well.
+            newStrings = [Array("Adobe".utf8), Array("Identity".utf8)]
+            registrySID = 391
+            orderingSID = 392
+        }
         let supplement = program.ros.count > 2 ? Int(program.ros[2]) : 0
         let cidCount = (cids.max() ?? 0) + 1
 
@@ -104,7 +130,7 @@ enum CFFSubsetter {
         let charStringsBytes = writeIndex(charStrings)
         let charsetBytes = writeCharset(cids: cids)
         let fdSelectBytes = writeFDSelect(fds: fds)
-        let privateDicts = program.privateDicts.map { writePrivateDict($0) }
+        let privateDicts = program.privateDicts.map(\.entries)
 
         // The Font DICT references its Private DICT by (size, absolute offset); build with a
         // placeholder offset first so the FDArray INDEX size is fixed, then patch.
@@ -219,15 +245,6 @@ enum CFFSubsetter {
         for fd in fds {
             out.append(UInt8(truncatingIfNeeded: fd))
         }
-        return out
-    }
-
-    /// A Private DICT carrying only the two width fields (a subset has no local subrs, so
-    /// no `Subrs` operator); the widths keep the charstrings' width operands meaningful.
-    private static func writePrivateDict(_ privateDict: CFFFontProgram.PrivateDict) -> [UInt8] {
-        var out: [UInt8] = []
-        out += encodeInt(privateDict.defaultWidthX) + [20]
-        out += encodeInt(privateDict.nominalWidthX) + [21]
         return out
     }
 

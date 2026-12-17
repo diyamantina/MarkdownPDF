@@ -14,17 +14,17 @@ struct CFFFontProgram: Equatable {
         case malformed(reason: String)
     }
 
-    /// A Private DICT and its local subroutines, one per Font DICT. `defaultWidthX` and
-    /// `nominalWidthX` decode a charstring's leading width operand, so the subset must
-    /// carry them to keep advances correct.
+    /// A Private DICT and its local subroutines, one per Font DICT.
     struct PrivateDict: Equatable {
-        var defaultWidthX: Int
-        var nominalWidthX: Int
+        /// The entries as the font writes them, without `Subrs`: the hints, and the two widths that the width operand of a charstring counts from.
+        var entries: [UInt8]
         var localSubrs: [[UInt8]]
     }
 
     var isCIDKeyed: Bool
     var charstringType: Int
+    /// 0 for glyphs that are filled, 2 for glyphs that are stroked.
+    var paintType: Int
     /// Glyph id to CID (CID-keyed) or SID (name-keyed); length is the glyph count.
     var charset: [UInt16]
     /// The Registry-Ordering-Supplement operands of a CID-keyed font's `ROS`, needed to
@@ -89,6 +89,7 @@ struct CFFFontProgram: Equatable {
         ros = topDict[.ros] ?? []
         isCIDKeyed = topDict[.ros] != nil
         charstringType = topDict[.charstringType]?.first.map(Int.init) ?? 2
+        paintType = topDict[.paintType]?.first.map(Int.init) ?? 0
 
         guard let charStringsOffset = topDict[.charStrings]?.first.map(Int.init) else {
             throw ParseError.malformed(reason: "the Top DICT has no CharStrings offset")
@@ -156,11 +157,12 @@ struct CFFFontProgram: Equatable {
         var objects: [Range<Int>] = []
         objects.reserveCapacity(count)
         for index in 0 ..< count {
+            // Checked before they are added: the sum of a place and a damaged offset need not fit in the 32 bits of `Int` on wasm32.
+            guard offsets[index] <= offsets[index + 1], offsets[index + 1] <= reader.count else {
+                throw ParseError.malformed(reason: "INDEX offsets are not monotonic or leave the table")
+            }
             let start = dataBase + offsets[index]
             let end = dataBase + offsets[index + 1]
-            guard offsets[index] <= offsets[index + 1] else {
-                throw ParseError.malformed(reason: "INDEX offsets are not monotonic")
-            }
             try reader.requireRange(offset: start, count: end - start)
             objects.append(start ..< end)
         }
@@ -180,6 +182,7 @@ struct CFFFontProgram: Equatable {
     private enum Operator: Hashable {
         case charStrings // 17
         case charset // 15
+        case paintType // 12 5
         case charstringType // 12 6
         case ros // 12 30
         case fontMatrix // 12 7
@@ -187,18 +190,18 @@ struct CFFFontProgram: Equatable {
         case fdSelect // 12 37
         case privateDict // 18
         case subrs // 19 (Private DICT)
-        case defaultWidthX // 20 (Private DICT)
-        case nominalWidthX // 21 (Private DICT)
         case other
     }
 
     private static func parseDictionary(
         reader: TrueTypeByteReader,
         range: Range<Int>,
+        eachEntry: (Operator, Range<Int>) throws -> Void = { _, _ in },
     ) throws -> [Operator: [Int32]] {
         var result: [Operator: [Int32]] = [:]
         var operands: [Int32] = []
         var cursor = range.lowerBound
+        var entryStart = cursor
         while cursor < range.upperBound {
             let byte = try reader.uint8(at: cursor)
             switch byte {
@@ -206,8 +209,12 @@ struct CFFFontProgram: Equatable {
                 let op: Operator
                 if byte == 12 {
                     cursor += 1
+                    guard cursor < range.upperBound else {
+                        throw ParseError.malformed(reason: "a DICT ends inside an operator")
+                    }
                     let second = try reader.uint8(at: cursor)
                     op = switch second {
+                    case 5: .paintType
                     case 6: .charstringType
                     case 7: .fontMatrix
                     case 30: .ros
@@ -221,14 +228,14 @@ struct CFFFontProgram: Equatable {
                     case 17: .charStrings
                     case 18: .privateDict
                     case 19: .subrs
-                    case 20: .defaultWidthX
-                    case 21: .nominalWidthX
                     default: .other
                     }
                 }
                 result[op] = operands
                 operands = []
                 cursor += 1
+                try eachEntry(op, entryStart ..< cursor)
+                entryStart = cursor
             case 28:
                 try operands.append(Int32(reader.int16(at: cursor + 1)))
                 cursor += 3
@@ -286,22 +293,30 @@ struct CFFFontProgram: Equatable {
         guard operands.count == 2 else {
             // No Private DICT (or a malformed operand pair): a font with no hinting still
             // has valid charstrings; default the widths and carry no local subrs.
-            return PrivateDict(defaultWidthX: 0, nominalWidthX: 0, localSubrs: [])
+            return PrivateDict(entries: [], localSubrs: [])
         }
         let size = Int(operands[0])
         let privateOffset = Int(operands[1])
-        let privateRange = privateOffset ..< privateOffset + size
+        guard size >= 0, privateOffset >= 0 else {
+            throw ParseError.malformed(reason: "the Private DICT has a negative size or offset")
+        }
         try reader.requireRange(offset: privateOffset, count: size)
-        let privateDict = try parseDictionary(reader: reader, range: privateRange)
-        let defaultWidthX = privateDict[.defaultWidthX]?.first.map(Int.init) ?? 0
-        let nominalWidthX = privateDict[.nominalWidthX]?.first.map(Int.init) ?? 0
+        var entries: [UInt8] = []
+        let privateDict = try parseDictionary(reader: reader, range: privateOffset ..< privateOffset + size) { key, range in
+            if key != .subrs {
+                try entries.append(contentsOf: reader.bytes(in: range))
+            }
+        }
         var localSubrs: [[UInt8]] = []
         if let subrsOffset = privateDict[.subrs]?.first.map(Int.init) {
             // The Subrs offset is relative to the start of the Private DICT.
+            guard (0 ... reader.count).contains(subrsOffset) else {
+                throw ParseError.malformed(reason: "the Subrs offset \(subrsOffset) leaves the table")
+            }
             let subrIndex = try index(reader: reader, at: privateOffset + subrsOffset)
             localSubrs = try subrIndex.objects.map { try reader.bytes(in: $0) }
         }
-        return PrivateDict(defaultWidthX: defaultWidthX, nominalWidthX: nominalWidthX, localSubrs: localSubrs)
+        return PrivateDict(entries: entries, localSubrs: localSubrs)
     }
 
     private static func parseFDSelect(reader: TrueTypeByteReader, offset: Int, glyphCount: Int) throws -> [Int] {

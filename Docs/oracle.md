@@ -93,7 +93,8 @@ empty, or when a suite named here is not in the test target.
 - **Authority**: fonts built by hand in the tests; charsets recorded from an independent tool for the CFF fixture;
   the published Adobe metrics for base fonts. `TrueTypeFontParserTests`, `TrueTypeFontSubsetterTests`,
   `TrueTypeGlyphMapperTests`, `TrueTypeGlyphOutlineTests`, `CFFFontTests`, `CFFRenderIntegrationTests`,
-  `SingleFaceSFNTAssemblerTests`, `StandardFontWidthTests`, `PDFToUnicodeCMapTests`.
+  `SingleFaceSFNTAssemblerTests`, `StandardFontWidthTests`, `PDFToUnicodeCMapTests`. For the subset of a name-keyed CFF the
+  authority is the whole face, read by the outline interpreter of MathTypeset: `CFFNameKeyedSubsetTests`, every glyph.
 - **Equivalence**: exact glyph ids, widths, outlines, checksums and mappings; two subset builds give the same bytes.
 - **Failure report**: the typed error, or expected and actual ids and widths.
 - **Cases**: handled: the formats above. Unsupported: restricted and bitmap only embedding, unknown cmap formats
@@ -102,7 +103,8 @@ empty, or when a suite named here is not in the test target.
 - **Negative controls**: malformed tables are refused with a typed error; bounded truncation and corruption of CFF
   throws and never crashes.
 - **Parity**: none, no pair of paths is compared.
-- **Open**: on a machine without the macOS fonts those cases are skipped, so the CFF paths are checked on macOS only.
+- **Open**: on a machine without the macOS fonts those cases are skipped, so a CID-keyed CFF is checked on macOS only. The
+  name-keyed one is checked with the bundled math face.
 
 ## 4. Text shaping
 

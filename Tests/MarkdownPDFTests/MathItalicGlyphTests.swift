@@ -25,7 +25,7 @@ struct MathItalicGlyphTests {
         var options = MarkdownPDF.Render.Options()
         options.mathTypesetting = .enabled
         let data = try MarkdownPDF.Render.Engine(options: options).render(markdown: markdown)
-        #expect(String(decoding: data, as: UTF8.self).contains("LatinModernMath") == usesMathFace)
+        #expect(String(decoding: data, as: UTF8.self).contains("+latinmodern-math") == usesMathFace)
     }
 
     @Test("inline Greek reads back as the Greek letter")

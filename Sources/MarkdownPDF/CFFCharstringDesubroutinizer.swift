@@ -10,7 +10,9 @@ import Foundation
 /// Derived from the Adobe Type 2 Charstring Format (Adobe Tech Note 5177). The operand
 /// stack is tracked only enough to read a `callsubr`/`callgsubr` index and to count stem
 /// hints, so `hintmask`/`cntrmask` consume the right number of mask bytes; outline
-/// operators are copied through verbatim.
+/// operators are copied through verbatim. A charstring it cannot follow that way is refused:
+/// one with arithmetic, whose operands are known only by running it, and an `endchar` that
+/// draws two other glyphs of the font.
 struct CFFCharstringDesubroutinizer {
     enum DesubroutinizeError: Error, Equatable {
         case malformed(reason: String)
@@ -20,9 +22,15 @@ struct CFFCharstringDesubroutinizer {
     private let localSubrs: [[UInt8]]
     private let globalBias: Int
     private let localBias: Int
-    /// Type 2 caps subroutine nesting at 10; allow a little slack and reject beyond it so
-    /// a cyclic or adversarial font cannot recurse without bound.
-    private static let maxDepth = 60
+    /// The depth to which Type 2 lets subroutines call each other. A reader may refuse a
+    /// glyph that goes deeper, so its subset must not draw it.
+    private static let maxDepth = 10
+    /// The longest charstring Type 2 allows. A glyph that outgrows it in line is refused.
+    private static let maxLength = 65535
+    /// The bytes one glyph may take to read, its subroutines counted at each call. The
+    /// length alone is no bound: subroutines that each call the next one twice are read
+    /// without end and write nothing.
+    private static let maxBytesRead = 16 * maxLength
 
     init(globalSubrs: [[UInt8]], localSubrs: [[UInt8]]) {
         self.globalSubrs = globalSubrs
@@ -53,6 +61,8 @@ struct CFFCharstringDesubroutinizer {
     private struct PendingOperands {
         var bytes: [[UInt8]] = []
         var values: [Int?] = []
+        /// The bytes read for this glyph.
+        var bytesRead = 0
 
         mutating func push(_ encoded: [UInt8], _ value: Int?) {
             bytes.append(encoded)
@@ -70,7 +80,7 @@ struct CFFCharstringDesubroutinizer {
 
     /// The charstring with all subroutine calls inlined. Throws on a malformed charstring
     /// (truncated operand, out-of-range subroutine, excessive nesting) rather than trapping.
-    func desubroutinize(_ charstring: [UInt8]) throws -> [UInt8] {
+    func desubroutinize(_ charstring: [UInt8]) throws -> (charstring: [UInt8], bytesRead: Int) {
         var output: [UInt8] = []
         var hintCount = 0
         var pending = PendingOperands()
@@ -78,7 +88,10 @@ struct CFFCharstringDesubroutinizer {
         // Trailing operands with no operator to consume them (malformed but harmless):
         // preserve the bytes rather than dropping them.
         pending.flush(into: &output)
-        return output
+        guard output.count <= Self.maxLength else {
+            throw DesubroutinizeError.malformed(reason: "a glyph without subroutines is longer than \(Self.maxLength) bytes")
+        }
+        return (output, pending.bytesRead)
     }
 
     private func expand(
@@ -88,8 +101,12 @@ struct CFFCharstringDesubroutinizer {
         pending: inout PendingOperands,
         depth: Int,
     ) throws {
-        guard depth < Self.maxDepth else {
+        guard depth <= Self.maxDepth else {
             throw DesubroutinizeError.malformed(reason: "subroutine nesting exceeds \(Self.maxDepth)")
+        }
+        pending.bytesRead += charstring.count
+        guard pending.bytesRead <= Self.maxBytesRead else {
+            throw DesubroutinizeError.malformed(reason: "a glyph takes more than \(Self.maxBytesRead) bytes")
         }
         var cursor = 0
         while cursor < charstring.count {
@@ -165,15 +182,29 @@ struct CFFCharstringDesubroutinizer {
                 }
                 output.append(contentsOf: charstring[cursor ..< cursor + maskBytes])
                 cursor += maskBytes
-            case 12: // escape: two-byte operator (flex family, arithmetic)
+            case 12: // escape: two-byte operator
                 guard cursor + 2 <= charstring.count else {
                     throw DesubroutinizeError.malformed(reason: "truncated escape operator")
+                }
+                // The flex family draws, and the obsolete dotsection (0) does nothing. The others
+                // compute operands, so the hints and calls after them cannot be counted here.
+                guard charstring[cursor + 1] == 0 || (34 ... 37).contains(charstring[cursor + 1]) else {
+                    throw DesubroutinizeError.malformed(reason: "arithmetic operator 12 \(charstring[cursor + 1])")
                 }
                 pending.flush(into: &output)
                 output.append(byte)
                 output.append(charstring[cursor + 1])
                 cursor += 2
-            default: // endchar (14) and outline operators (moveto/lineto/curveto)
+            case 14: // endchar
+                // With four operands it draws two other glyphs, named by their codes in the
+                // standard encoding, which a subset keyed by number cannot name.
+                guard pending.values.count < 4 else {
+                    throw DesubroutinizeError.malformed(reason: "a glyph built from two others")
+                }
+                pending.flush(into: &output)
+                output.append(byte)
+                cursor += 1
+            default: // outline operators (moveto/lineto/curveto)
                 pending.flush(into: &output)
                 output.append(byte)
                 cursor += 1

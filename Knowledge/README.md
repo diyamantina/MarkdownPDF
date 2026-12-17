@@ -25,4 +25,5 @@ Every claim carries one of three marks: MEASURED (read in a run, with the test o
 - [right-to-left-text.md](right-to-left-text.md): the order Arabic and Hebrew are stored in, and what the reader gives back.
 - [public-documentation.md](public-documentation.md): the gate that keeps every public symbol documented, and what the DocC build warns about.
 - [reader-hostile-files.md](reader-hostile-files.md): what a damaged or hostile file can cost the reader, the bounds, and a test that proved nothing until its control passed.
+- [cff-subset.md](cff-subset.md): how a font with named glyphs becomes a small program without touching the page content, what is refused, and why the work needs a limit of its own.
 - [numbers-in-page-content.md](numbers-in-page-content.md): a page keeps three decimals of a number, so scale points before writing them; where invisible text under a shape must stand.

@@ -68,7 +68,10 @@ enum PDFSubsetGlyphCheck {
                 map.isEmpty ? code : (code * 2 + 1 < map.count ? Int(map[code * 2]) << 8 | Int(map[code * 2 + 1]) : 0)
             })
             guard let outlines = Outlines(bytes) else {
-                // A name-keyed CFF goes out whole, in its sfnt: there is no subset to check.
+                // A name-keyed CFF the subsetter refuses goes out whole, in its sfnt. Its name may not claim a subset.
+                if name.contains("+") {
+                    result.issues.append("\(name): the name claims a subset, the program is whole")
+                }
                 continue
             }
             if let outside = used.max(), outside >= outlines.count {

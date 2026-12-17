@@ -338,12 +338,9 @@ struct PDFDocumentWriter {
             )
         }
 
-        /// Emits the FontFile3 / CIDFontType0 descendant for an OpenType/CFF font. The
-        /// whole `CFF ` program is embedded verbatim (no charstring subsetting yet, a
-        /// tracked optimization); glyph selection is the CFF's own responsibility, so
-        /// there is no CIDToGIDMap. A CID-keyed CFF is tagged `CIDFontType0C`; a
-        /// name-keyed CFF goes out as an `OpenType` sfnt (reconstructed to a single
-        /// face first if it came from a collection).
+        /// Emits the FontFile3 / CIDFontType0 descendant for an OpenType/CFF font, cut
+        /// down to the glyphs of `usage` where the program can be rewritten. Glyph
+        /// selection is the CFF's own responsibility, so there is no CIDToGIDMap.
         private mutating func addCFFDescendantFont(
             usage: PDFEmbeddedFontUsage,
             resource: PDFEmbeddedFontResource,
@@ -360,37 +357,28 @@ struct PDFDocumentWriter {
             guard start >= 0, end <= program.count, start <= end else {
                 throw PDFEmbeddedFontError.missingCFFTable(resourceName: resource.resourceName)
             }
-            // A CID-keyed CFF is embedded as its bare `CFF ` table (CIDFontType0C):
-            // the viewer maps CID to glyph through the CFF's own charset. A name-keyed
-            // (non-CID) CFF is not a valid CIDFontType0C program, so it goes out as an
-            // OpenType program (the CID is used directly as the glyph index): a
-            // single-face source is embedded whole, and a face inside a collection is
-            // rebuilt into a standalone single-face sfnt first. Emitting the bare CFF
+            // A CFF is subset to the glyphs the document uses, as a bare CID-keyed program
+            // (CIDFontType0C): the viewer maps CID to glyph through its charset. The subset
+            // keeps the CID of each glyph, so the codes on the pages do not change. A font the
+            // subsetter cannot rewrite goes out whole: larger, but always correct.
+            //
+            // Whole, a CID-keyed CFF is such a program already. A name-keyed one is not and
+            // goes out as an OpenType program (the CID is used directly as the glyph index):
+            // a single-face source as it is, and a face inside a collection rebuilt into a
+            // standalone single-face sfnt first. Emitting the bare name-keyed CFF
             // as `Type1C` under a `CIDFontType0` descendant would be a composite/simple
             // mismatch that fails PDF/A and PDF/UA, so it is never done.
             let isCollection = program.starts(with: [0x74, 0x74, 0x63, 0x66]) // 'ttcf'
             let fontFile: PDFFontFile3Stream
             let emittedBaseName: String
-            if cff.isCIDKeyed {
-                // Subset the CID-keyed `CFF ` to the glyphs the document uses; the subset
-                // keeps each glyph's CID (its charset is rebuilt for the compacted ids), so
-                // the PDF's CID addressing is unchanged. A font the subsetter cannot rewrite
-                // falls back to the whole program: larger, but always correct.
-                let wholeCFF = program.subdata(in: (program.startIndex + start) ..< (program.startIndex + end))
-                let subsetBaseName = nextSubsetBaseName(resource.baseName)
-                let subsetCFF = Self.subsetCFF(
-                    wholeCFF,
-                    usage: usage,
-                    postScriptName: subsetBaseName,
-                )
-                fontFile = PDFFontFile3Stream(
-                    fontProgram: subsetCFF ?? wholeCFF,
-                    subtype: .cidFontType0C,
-                    streamCompression: streamCompression,
-                )
-                emittedBaseName = subsetCFF == nil
-                    ? resource.baseName
-                    : subsetBaseName
+            let wholeCFF = program.subdata(in: (program.startIndex + start) ..< (program.startIndex + end))
+            let subsetBaseName = nextSubsetBaseName(resource.baseName)
+            if let subsetCFF = Self.subsetCFF(wholeCFF, usage: usage, postScriptName: subsetBaseName) {
+                fontFile = PDFFontFile3Stream(fontProgram: subsetCFF, subtype: .cidFontType0C, streamCompression: streamCompression)
+                emittedBaseName = subsetBaseName
+            } else if cff.isCIDKeyed {
+                fontFile = PDFFontFile3Stream(fontProgram: wholeCFF, subtype: .cidFontType0C, streamCompression: streamCompression)
+                emittedBaseName = resource.baseName
             } else if !isCollection {
                 fontFile = PDFFontFile3Stream(fontProgram: program, subtype: .openType, streamCompression: streamCompression)
                 emittedBaseName = resource.baseName
@@ -439,7 +427,7 @@ struct PDFDocumentWriter {
             return "\(String(decoding: tagBytes, as: UTF8.self))+\(baseName)"
         }
 
-        /// The CID-keyed `CFF ` program subset to the glyphs `usage` draws, or nil when the
+        /// The `CFF ` program subset to the glyphs `usage` draws, or nil when the
         /// font cannot be parsed or subset (the caller then embeds the whole program). The
         /// subset preserves each glyph's CID, so no PDF-side glyph remapping is needed.
         private static func subsetCFF(
@@ -447,7 +435,7 @@ struct PDFDocumentWriter {
             usage: PDFEmbeddedFontUsage,
             postScriptName: String,
         ) -> Data? {
-            guard let program = try? CFFFontProgram(bytes: [UInt8](wholeCFF)), program.isCIDKeyed else {
+            guard let program = try? CFFFontProgram(bytes: [UInt8](wholeCFF)) else {
                 return nil
             }
             let usedGlyphIDs = Set(usage.glyphs.map { Int($0.glyphID) })
@@ -455,6 +443,7 @@ struct PDFDocumentWriter {
                 program: program,
                 usedGlyphIDs: usedGlyphIDs,
                 postScriptName: postScriptName,
+                byteLimit: wholeCFF.count,
             ) else {
                 return nil
             }
