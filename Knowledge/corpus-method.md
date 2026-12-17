@@ -27,3 +27,5 @@ The second fault was not caught by the first version of the corpus, whose genera
 
 - DOCUMENTED (the test file header): the corpus covers the options of its 5 sets only; an option outside them is not compared.
 - UNVERIFIED: that the output is equal on a second machine. The two runs of step 2 ran on one machine.
+- MEASURED: a run that waits for another with `while pgrep -f NAME` finds the NAME in its own command line and waits for ever. Wait for the process number, or for
+  a file the other run writes at its end.

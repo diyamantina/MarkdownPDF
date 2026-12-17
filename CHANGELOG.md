@@ -24,6 +24,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- A comment or a tag inside a line keeps its stars, underlines and backticks: `<!-- func append<T>(_ value: T) -->`. They were read as emphasis or code and
+  lost. A tag may go over the end of a line.
 - A note that only another note refers to is drawn, after the others. It was on no page.
 - `*`, `_` and `~~` pair by the rules of CommonMark 0.31.2. `snake_case_name` lost its underscores, `two * three * four` its stars, and
   `***both***` was drawn with stars. Markers with a space beside them, as in `** bold **`, no longer make bold: they stay in the text.

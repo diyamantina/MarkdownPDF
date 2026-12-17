@@ -1,6 +1,6 @@
 ---
 title: "Emphasis is read inside an HTML comment that stands in a line"
-state: open
+state: closed
 labels: [bug]
 created: 2026-12-17
 updated: 2026-12-17
@@ -29,3 +29,9 @@ The inside of a comment is drawn as it is written: CommonMark reads it as raw HT
 ## Acceptance
 
 A test with the line above: the drawn words are the written ones. The same in a table cell and a heading. With the option on, nothing is drawn.
+
+## Done
+
+The reader takes a comment, a tag and the other raw HTML of a line whole (ExtendedMarkdown). Held there by `RawHTMLTests` and here, on the page, by
+`CommentInALineTests`. In 12515 documents ten got underlines, backticks or a backslash back, the five pages of `CompatibilitySpan` among them, and none lost a
+letter.
