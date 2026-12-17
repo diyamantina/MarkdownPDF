@@ -1,6 +1,6 @@
 ---
 title: "A paragraph after a table is drawn over the table's bottom border: no gap"
-state: open
+state: closed
 labels: ["bug"]
 assignees: []
 created: 2026-12-17
@@ -45,3 +45,11 @@ A paragraph holding the single character U+2800 between the table and the text. 
 ## What done looks like
 
 A test that renders a table followed by a paragraph and holds the gap between the table's bottom border and the top of the text to the value the layout gives the other blocks (read from the same layout rule, not a number made up), for each kind of block that can follow a table; an exact picture or a measured box, not a look.
+
+## Cause and mend, 2026-12-17
+
+After a table the layout went 12 points down, whatever the size of the text. That is the place of the next line's baseline, not of its top, so
+the letters took the gap: 3.75 points were left at 11 points, and at 20 points the letters stood 3 points over the border. Code blocks had the
+same fault and were mended with a rule: the space after the box equals the space before it. Tables now follow that rule, 16.89 points at a text
+size of 11, above and below. It holds for every block that can follow: paragraph, lists, headings, code, quote, formula, HTML, picture, a second
+table. Held by `TableSpacingTests`, measured in the content stream.

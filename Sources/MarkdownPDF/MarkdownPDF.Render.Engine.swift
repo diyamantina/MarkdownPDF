@@ -921,7 +921,9 @@ struct Layout {
                 startNewPage()
             }
         case .thematicBreak:
-            ensureSpace(18)
+            // From the rule to the next baseline, so it has to grow with the letters: 18 points for a text of 11.
+            let distance = options.baseFontSize * 18 / 11
+            ensureSpace(distance)
             markBlockQuoteContentDrawn()
             let artifact = beginArtifactIfTagged()
             defer { endMarkedContentIfNeeded(artifact) }
@@ -933,7 +935,7 @@ struct Layout {
                 width: 0.75,
                 color: style(for: .thematicBreak).borderColor ?? style(for: .thematicBreak).color,
             )
-            y -= 18
+            y -= distance
         case let .html(html):
             let element = beginStructureElement(.paragraph)
             defer { endStructureElement(element) }
@@ -1801,7 +1803,7 @@ struct Layout {
             }
         }
 
-        y -= codeBlockFollowingGap
+        y -= boxFollowingGap
     }
 
     private mutating func renderDisplayMath(_ math: MarkdownPDF.Input.Math) throws {
@@ -3734,7 +3736,7 @@ struct Layout {
             )
         }
 
-        y -= 12
+        y -= boxFollowingGap
     }
 
     private func tableColumnCount(_ table: MarkdownPDF.Input.Block.Table) -> Int {
@@ -5895,7 +5897,7 @@ struct Layout {
         6
     }
 
-    /// How far the cursor drops below a code block's bottom edge.
+    /// How far the cursor drops below the bottom edge of a code block or a table.
     ///
     /// The cursor is the next line's baseline, so the glyphs rise an ascender
     /// (`0.75 * size`, the same top-of-line-box convention block quotes use) above
@@ -5904,7 +5906,7 @@ struct Layout {
     /// which is the previous paragraph's trailing spacing plus its line height less
     /// the descender (`0.25 * size`). Space after the box then equals the space
     /// before it.
-    private var codeBlockFollowingGap: Double {
+    private var boxFollowingGap: Double {
         let role: MarkdownPDF.Render.Options.ElementRole = listDepth > 0 ? .list : .paragraph
         let size = fontSize(for: role)
         let visibleGapAbove = paragraphSpacing + bodyLineHeight - size * 0.25

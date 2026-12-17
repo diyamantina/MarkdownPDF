@@ -27,6 +27,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - A line that goes on with a list item or a quote stays in it without an indent or a `>` of its own. It stood after the list or the quote.
   A list nested by a tab is nested. Headings of level 4 to 6 no longer need an empty line before them.
 - Links and pictures by reference, `[text][name]` with `[name]: address`, work, and the definition leaves nothing on the page.
+- The text after a table has the same space above it as the text before has below. It stood close under the table, and at large sizes, as on a
+  slide, the letters were drawn over its border. Every PDF with a table changes by this.
+- The text after a rule, `***`, keeps clear of it at large sizes. At the usual 11 points nothing moves.
 - A rule may be written with spaces, `* * *`. It was drawn as a list in a list.
 - A heading marked by a line of `=` or `-` below it may have several lines, and one sign is enough.
 - A year or a version at the start of a wrapped line, as in "iOS" and below it "12. It was new", stays in its sentence. It began a list.

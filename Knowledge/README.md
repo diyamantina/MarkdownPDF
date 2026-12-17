@@ -30,3 +30,4 @@ Every claim carries one of three marks: MEASURED (read in a run, with the test o
 - [numbers-in-page-content.md](numbers-in-page-content.md): a page keeps three decimals of a number, so scale points before writing them; where invisible text under a shape must stand.
 - [words-in-a-language.md](words-in-a-language.md): the words the library adds, how a language chooses them, and the test that finds one left out.
 - [text-under-a-drawing.md](text-under-a-drawing.md): how a sign that is drawn as a shape stays text for every reader, and why a replacement text alone is not enough.
+- [space-after-a-box.md](space-after-a-box.md): why a fixed number of points after a table or a rule puts large letters over it, and the rule that holds at every size.
