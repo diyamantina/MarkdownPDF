@@ -4188,7 +4188,9 @@ struct Layout {
                 ))
             case let .strikethrough(children):
                 try runs.append(contentsOf: flatten(children, font: font, size: size, color: color, underline: underline, strikethrough: true, linkDestination: linkDestination))
-            case let .link(children, destination, _) where !destination.isEmpty && destination.linkAddress == nil:
+            case let .link(children, destination, _) where !destination.isEmpty && (
+                destination.linkAddress == nil || children == [.text(destination)] && !destination.leadsSomewhereByItself
+            ):
                 // Not a link: its words are text like any other.
                 try runs.append(contentsOf: flatten(
                     children,

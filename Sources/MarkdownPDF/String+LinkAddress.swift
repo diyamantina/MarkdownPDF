@@ -20,6 +20,18 @@ extension String {
         }
         return self
     }
+
+    /// Whether an address that stands for itself, as `<https://a.b>` does, leads somewhere a reader of PDF files can go.
+    ///
+    /// Any word of two letters and a colon makes such an address in CommonMark, so `<doc:Article>`, `<std::vector>` and `<Key:Value>` in a sentence are
+    /// some. They are words here. An address with "//" is always a link, and so is one that has words of its own, `[Open](my-app:1)`: its writer asked
+    /// for it.
+    var leadsSomewhereByItself: Bool {
+        guard let colon = firstIndex(of: ":") else {
+            return true
+        }
+        return self[colon...].hasPrefix("://") || ["mailto", "tel", "sms", "facetime", "xmpp", "geo", "magnet"].contains(self[..<colon].lowercased())
+    }
 }
 
 private extension Unicode.Scalar {

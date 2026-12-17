@@ -57,11 +57,24 @@ struct LinkAddressTests {
         #expect(reader.pages.first?.text == "a b d")
     }
 
-    @Test("an address in angle brackets stands as it was written")
+    @Test("an address in angle brackets is a link when it leads somewhere, and its words stand in any case")
     func autolink() throws {
-        let reader = try read("a <javascript:c> <doc:Article> <https://a.b>")
-        #expect(reader.links.map(\.target) == [.uri("doc:Article"), .uri("https://a.b")])
-        #expect(reader.pages.first?.text == "a javascript:c doc:Article https://a.b")
+        let reader = try read("a <javascript:c> <doc:Article> <https://a.b> <std::vector> <Key:Value> <TEL:1> <my-app://x> <b@c.de> [Open](my-app:1)")
+        #expect(reader.links.map(\.target) == [.uri("https://a.b"), .uri("TEL:1"), .uri("my-app://x"), .uri("mailto:b@c.de"), .uri("my-app:1")])
+        #expect(reader.pages.first?.text == "a javascript:c doc:Article https://a.b std::vector Key:Value TEL:1 my-app://x b@c.de Open")
+        #expect(try colours("a <doc:Article>") == colours("a b"))
+    }
+
+    @Test("what would run something is no link in a picture, in angle brackets or by reference, however it is written", arguments: [
+        "javascript&colon;c", "javascript&#58;c", "javascript&#x3A;c", "javascript&#x3a;c", "&#106;avascript:c", "&#x6A;avascript:c", "java&Tab;script:c", "java&#10;script:c",
+    ])
+    func forms(_ address: String) throws {
+        for markdown in ["[b](\(address))", "[b](<\(address)>)", "[![b](p.png)](\(address))", "![b](\(address))", "<\(address)>", "[b]\n\n[b]: \(address)"] {
+            for tagged in [true, false] {
+                #expect(try read("a \(markdown)", tagged: tagged).links.isEmpty, "\(markdown)")
+                #expect(try !String(decoding: pdf("a \(markdown)", tagged: tagged), as: UTF8.self).contains("/URI"), "\(markdown)")
+            }
+        }
     }
 
     @Test("tiles and pictures follow the same rule")
