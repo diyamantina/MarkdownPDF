@@ -27,6 +27,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - A line that goes on with a list item or a quote stays in it without an indent or a `>` of its own. It stood after the list or the quote.
   A list nested by a tab is nested. Headings of level 4 to 6 no longer need an empty line before them.
 - Links and pictures by reference, `[text][name]` with `[name]: address`, work, and the definition leaves nothing on the page.
+- A rule may be written with spaces, `* * *`. It was drawn as a list in a list.
+- A heading marked by a line of `=` or `-` below it may have several lines, and one sign is enough.
+- A year or a version at the start of a wrapped line, as in "iOS" and below it "12. It was new", stays in its sentence. It began a list.
+- A list item may be empty, and `-` followed by `+` begins another list, as does `1.` followed by `1)`.
+- A block of code fenced by four backticks can show three. The inner fence ended it, and the rest was read as Markdown. The indent of the fence
+  is no part of the code.
+- With `ignoreHTMLComments`, a comment after a block of code that a list item or a quote ends, after signs that only look like a fence, or
+  after a lone backtick in a heading is removed. It was printed.
 
 ### Upgrade note
 
@@ -34,6 +42,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   Contents" and "Index"; an English document looks as before.
 - Text right under a list item or a quote, with no empty line between, belongs to it now, as on a web page. Put an empty line before it to
   keep it apart.
+- A list right under a line of text needs an empty line before it when it starts with another number than 1 or stands four columns in. Without
+  one it is text of the line above, as on a web page.
 - An address with a space is no address: write `%20` for the space, or put the address in angle brackets, `![a](<my file.png>)`.
 
 ### Changed
