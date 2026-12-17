@@ -63,6 +63,25 @@ public extension MarkdownPDF.Render {
             }
         }
 
+        /// Advice for what the report holds, and for nothing else.
+        private static func undrawnSuggestion(_ report: MarkdownPDF.Render.Report) -> String {
+            var advice: [String] = []
+            if !report.undrawn.isEmpty {
+                advice.append("Ship the resource bundle MarkdownPDF_MarkdownPDF.bundle beside the executable, or give the faces in PDFOptions(embeddedFonts:).")
+            }
+            if !report.diagramNotes.isEmpty {
+                advice.append("Correct the named lines of the diagram.")
+            }
+            let reasons = Set(report.lostNotes.map(\.reason))
+            if reasons.contains(.labelIsTaken) {
+                advice.append("Give the second note a label of its own, and the reference that belongs to it the same.")
+            }
+            if reasons.contains(.notReferenced) {
+                advice.append("Refer to the note in the text, or take it out.")
+            }
+            return (advice + ["Or leave PDFOptions.undrawnCharacters at .report and read the list."]).joined(separator: " ")
+        }
+
         private static func undrawnDescription(_ report: MarkdownPDF.Render.Report) -> String {
             let shown = report.undrawn.prefix(8).map { entry in
                 "\(entry.text) (" + entry.codePoints.map { "U+" + String($0, radix: 16, uppercase: true) }.joined(separator: " ") + ")"
@@ -111,8 +130,8 @@ public extension MarkdownPDF.Render {
                 "Give PDFOptions.Colophon some Markdown text, or leave the text nil for the default colophon."
             case .indexTermEmptyForm:
                 "Remove the stray pipe, or write a literal pipe as \\| inside a form."
-            case .undrawnCharacters:
-                "Ship the resource bundle MarkdownPDF_MarkdownPDF.bundle beside the executable, give the faces in PDFOptions(embeddedFonts:), or leave PDFOptions.undrawnCharacters at .report and read the list."
+            case let .undrawnCharacters(report):
+                Self.undrawnSuggestion(report)
             case .missingEmbeddedMathFont:
                 "Pass PDFOptions(embeddedFonts:) with TrueType math-font data that contains an OpenType MATH table, or use PDFOptions.MathTypesetting.enabled for fallback rendering."
             }

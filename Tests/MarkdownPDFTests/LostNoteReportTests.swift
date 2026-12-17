@@ -79,6 +79,24 @@ struct LostNoteReportTests {
         #expect(try MarkdownPDF.Render.Engine().renderWithReport(markdown: twoNotesNumberedFour).data == plain)
     }
 
+    @Test("the advice is for what is in the report")
+    func advice() throws {
+        func advice(_ report: MarkdownPDF.Render.Report) throws -> String {
+            try #require(MarkdownPDF.Render.Failure.undrawnCharacters(report).recoverySuggestion)
+        }
+        let taken = LostNote(reason: .labelIsTaken, label: "4", source: 1, position: 2, opening: "a")
+        let alone = LostNote(reason: .notReferenced, label: "5", source: 1, position: 3, opening: "b")
+        let read = "Or leave PDFOptions.undrawnCharacters at .report and read the list."
+        #expect(try advice(.init(lostNotes: [taken]))
+            == "Give the second note a label of its own, and the reference that belongs to it the same. \(read)")
+        #expect(try advice(.init(lostNotes: [alone])) == "Refer to the note in the text, or take it out. \(read)")
+        let character = MarkdownPDF.Render.Report.Character(text: "\u{2713}", codePoints: [0x2713], reason: .noEmbeddedFace, count: 1)
+        let fonts = try advice(.init(undrawn: [character]))
+        #expect(fonts.hasPrefix("Ship the resource bundle"))
+        #expect(!fonts.contains("note"))
+        #expect(try advice(.init(undrawn: [character], lostNotes: [taken, alone])).contains("take it out"))
+    }
+
     @Test("a render that is told to fail says which note")
     func fails() throws {
         var options = MarkdownPDF.Render.Options()
