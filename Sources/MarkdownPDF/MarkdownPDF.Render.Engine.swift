@@ -318,6 +318,17 @@ private struct FootnoteResolver {
             }
         }
 
+        // A note can refer to another one. Those that only a note refers to come after the rest, in the order they are read.
+        var next = 0
+        while next < orderedKeys.count {
+            let key = orderedKeys[next]
+            next += 1
+            let scoped = FootnoteResolver(namespace: String(key.prefix { $0 != ":" }) + ":")
+            for block in definitions[key] ?? [] {
+                scoped.collectReferences(in: block, definitions: definitions, seen: &seen, orderedKeys: &orderedKeys)
+            }
+        }
+
         let footnotes = orderedKeys.enumerated().compactMap { index, key -> ResolvedFootnote? in
             guard let blocks = definitions[key] else {
                 return nil

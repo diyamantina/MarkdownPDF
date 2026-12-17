@@ -15,7 +15,10 @@ Until the later paragraphs of a note belonged to the note, they were drawn in th
 
 Severity: high. The writer made the mistake, but a text must not disappear in silence.
 
-A note that nothing refers to, or that only another note refers to, is not drawn either, and nothing said so.
+A note that nothing refers to is not drawn either, and nothing said so. One that only another note refers to is drawn since
+`2026-12-17-a-note-that-only-a-note-refers-to-is-not-drawn.md`.
+
+Counted in 12515 documents: two have such notes, both proposals of Swift evolution (0431 and 0483).
 
 ## Decided
 

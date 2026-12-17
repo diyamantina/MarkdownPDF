@@ -51,7 +51,18 @@ struct LostNoteReportTests {
         #expect(try lost("a[^N]\n\n[^n]: One.\n\n[^N]: Two.").map(\.opening) == ["Two."])
     }
 
-    @Test("a note that nothing refers to", arguments: ["Text.\n\n[^a]: Alone.", "Text.[^b]\n\n[^b]: See.[^a]\n\n[^a]: Alone."])
+    @Test("a note that only another note refers to is drawn, with the next number, and the two can refer to each other")
+    func referredToByANote() throws {
+        let output = try MarkdownPDF.Render.Engine().renderWithReport(markdown: "Text.[^b] More.[^c]\n\n[^b]: See.[^a]\n\n[^a]: Alone.[^b]\n\n[^c]: Last.")
+        #expect(output.report.lostNotes.isEmpty)
+        let text = try MarkdownPDF.Inspect.Reader(data: output.data).pages.map(\.text).joined(separator: "\n")
+        let places = ["See.", "Last.", "Alone."].map { text.range(of: $0)?.lowerBound }
+        #expect(places.allSatisfy { $0 != nil })
+        #expect(places.compactMap(\.self) == places.compactMap(\.self).sorted())
+        #expect(text.contains("3."))
+    }
+
+    @Test("a note that nothing refers to, or only itself", arguments: ["Text.\n\n[^a]: Alone.", "Text.\n\n[^a]: Alone.[^a]"])
     func notReferenced(markdown: String) throws {
         let notes = try lost(markdown)
         #expect(notes.map(\.reason) == [.notReferenced])
