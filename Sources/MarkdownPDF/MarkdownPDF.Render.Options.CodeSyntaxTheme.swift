@@ -1,4 +1,5 @@
 import Foundation
+import MarkdownPDFCode
 import MarkdownPDFNamespace
 
 public extension MarkdownPDF.Render.Options {

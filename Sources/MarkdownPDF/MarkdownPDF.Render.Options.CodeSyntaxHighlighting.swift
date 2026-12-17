@@ -1,4 +1,5 @@
 import Foundation
+import MarkdownPDFCode
 import MarkdownPDFNamespace
 
 public extension MarkdownPDF.Render.Options {
@@ -19,7 +20,7 @@ public extension MarkdownPDF.Render.Options {
 
         /// The languages that are coloured: the names a fence may have, the first of each being its own.
         public static var languages: [[String]] {
-            MarkdownPDF.Code.Language.names
+            MarkdownPDF.Code.languages
         }
 
         /// Code is drawn in one colour.

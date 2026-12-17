@@ -36,6 +36,5 @@ the PDF export of TileDown, which never sets it. CSS, Markdown, Objective-C, JSX
 
 ## Still open
 
-- `set(value) { }` and `willSet(value) { }` in Swift have the colour of a call. `get { }`, `set { }` and `didSet { }` are right.
 - `mdpdf` and the PDF export of TileDown do not colour by default yet.
-- The lexer as a product of its own, so that a web page and a PDF colour the same words.
+- The web pages of TileDown take the words from `MarkdownPDFCode`, which is a product of its own now.

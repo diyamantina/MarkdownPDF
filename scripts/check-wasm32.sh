@@ -11,7 +11,7 @@
 #                                             chart above 2^31; each must exit 0 and write a PDF. STACK_BYTES=65536 (set for --build too)
 #                                             is the negative control: the nested inputs must then fail.
 #
-# The scan finds a decimal literal of 2147483648 or more in Sources/MarkdownPDF that is not typed on its line (`Int64`, `UInt64`,
+# The scan finds a decimal literal of 2147483648 or more in Sources/MarkdownPDF or Sources/MarkdownPDFCode that is not typed on its line (`Int64`, `UInt64`,
 # `Double`, `Float`, `CGFloat`) and carries no `wasm32-ok:` comment saying why it is safe. It does not read hexadecimal literals
 # (there is none that large today; the build finds one) and it cannot see an overflow that happens while the program runs: the
 # build proves that every literal compiles, nothing proves that no large Double is converted to `Int`. The Double to `Int`
@@ -62,7 +62,7 @@ scan() {
 
 scan_sources() {
     local files=()
-    while IFS= read -r f; do files+=("$f"); done < <(find Sources/MarkdownPDF -name '*.swift' | sort)
+    while IFS= read -r f; do files+=("$f"); done < <(find Sources/MarkdownPDF Sources/MarkdownPDFCode -name '*.swift' | sort)
     scan "${files[@]}"
 }
 
@@ -204,6 +204,6 @@ case "${1:-}" in
     --self-test) self_test ;;
     --build) scan_sources; build ;;
     --run) run ;;
-    "") scan_sources && echo "check-wasm32: no literal above 2147483647 in Sources/MarkdownPDF without a type or a reason" ;;
+    "") scan_sources && echo "check-wasm32: no literal above 2147483647 in Sources/MarkdownPDF and Sources/MarkdownPDFCode without a type or a reason" ;;
     *) echo "usage: scripts/check-wasm32.sh [--self-test|--build|--run]" >&2; exit 2 ;;
 esac

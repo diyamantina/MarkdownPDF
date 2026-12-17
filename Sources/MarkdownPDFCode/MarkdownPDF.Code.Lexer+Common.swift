@@ -355,11 +355,18 @@ extension MarkdownPDF.Code.Lexer {
         return next > end && (self[next].isWordStart || self[next].isOne(of: "@([`"))
     }
 
-    /// Whether `get` or `set` stands where an accessor does: before a block, the end of one, or another accessor.
+    /// Whether `get` or `set` stands where an accessor does: before a block, the end of one, or another accessor. One that receives a value may name it
+    /// first, as in `set(value) { }`.
     private func isAccessor(at end: Int) -> Bool {
         let next = blankEnd(from: end)
         if next == bytes.count || self[next].isOne(of: "{}") {
             return true
+        }
+        if next == end, self[next].isOne(of: "("), text(end - 3 ..< end).lowercased() == "set" {
+            let name = blankEnd(from: next + 1)
+            let close = blankEnd(from: wordEnd(from: name))
+            let block = close < bytes.count && self[close].isOne(of: ")") ? blankEnd(from: close + 1) : bytes.count
+            return block < bytes.count && self[block].isOne(of: "{")
         }
         guard next > end, self[next].isWordStart else {
             return false

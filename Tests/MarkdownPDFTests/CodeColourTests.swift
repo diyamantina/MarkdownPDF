@@ -1,5 +1,6 @@
 import Foundation
 @testable import MarkdownPDF
+@testable import MarkdownPDFCode
 import Testing
 
 /// Coloured code on the page: the letters, their places and their colours.

@@ -173,6 +173,7 @@ word is lost. The Markdown parser has its own limit of 32 levels, past which the
 | `MarkdownPDF` | Library | Portable layout engine and direct PDF byte writer; reads Markdown with the ExtendedMarkdown package. |
 | `MarkdownPDFLinux` | Library | Linux-facing entry point for the portable renderer. |
 | `MarkdownPDFMac` | Library | macOS-only entry point. It currently delegates to the portable renderer. |
+| `MarkdownPDFCode` | Library | Source code cut into words of one kind each, for a page or a PDF. Uses nothing of the other products. |
 | `MarkdownPDFResume` | Library | Structured resume JSON to Markdown template. |
 
 This package ships libraries only. The `markdownpdf` and `resumepdf`

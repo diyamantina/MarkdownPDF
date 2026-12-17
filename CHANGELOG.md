@@ -16,6 +16,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   YAML, HTML, CSS, SQL, Markdown, C and its relatives, JavaScript with JSX, Python, and differences. Keywords are also heavier and comments slanted, so a
   page printed in grey can be read. `CodeSyntaxHighlighting.languages` lists every name. `CodeSyntaxTheme` has six more colours: types, functions,
   properties, attributes, and lines added or taken away.
+- `MarkdownPDFCode` is a library of its own for the words of source code: `MarkdownPDF.Code.pieces(of:language:)` cuts a source into pieces of one kind
+  each, for a web page or anything else that colours code.
 
 ### Fixed
 

@@ -35,6 +35,10 @@ let package = Package(
             targets: ["MarkdownPDF"],
         ),
         .library(
+            name: "MarkdownPDFCode",
+            targets: ["MarkdownPDFCode"],
+        ),
+        .library(
             name: "MarkdownPDFLinux",
             targets: ["MarkdownPDFLinux"],
         ),
@@ -53,8 +57,13 @@ let package = Package(
             name: "MarkdownPDFNamespace",
         ),
         .target(
+            name: "MarkdownPDFCode",
+            dependencies: ["MarkdownPDFNamespace"],
+        ),
+        .target(
             name: "MarkdownPDF",
             dependencies: [
+                "MarkdownPDFCode",
                 "MarkdownPDFNamespace",
                 .product(name: "MathTypeset", package: "MathTypeset"),
                 .product(name: "ExtendedMarkdown", package: "ExtendedMarkdown"),
@@ -76,6 +85,7 @@ let package = Package(
             name: "MarkdownPDFTests",
             dependencies: [
                 "MarkdownPDF",
+                "MarkdownPDFCode",
                 "MarkdownPDFLinux",
                 .product(name: "MathTypeset", package: "MathTypeset"),
             ] + macTestDependencies,

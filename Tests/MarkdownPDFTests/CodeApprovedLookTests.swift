@@ -1,5 +1,6 @@
 import Foundation
 @testable import MarkdownPDF
+@testable import MarkdownPDFCode
 import Testing
 
 /// The look of code that was judged by eye on 17 December 2026 and found good. A change here is a change of that look: it needs the same eye again, on a page

@@ -1,5 +1,6 @@
 import Foundation
 @testable import MarkdownPDF
+@testable import MarkdownPDFCode
 import Testing
 
 /// The pieces a source is cut into, by hand for each language.
@@ -21,6 +22,7 @@ struct CodeLexerTests {
     @Test("keywords", arguments: [
         ("swift", "public struct A: some View { let a = try await b() }", ["public", "struct", "some", "let", "try", "await"]),
         ("swift", "var a: Int { get async throws { 1 } set { b.set(1) } }", ["var", "get", "async", "throws", "set"]),
+        ("swift", "var a: Int { didSet(old) { } willSet ( b ) { } set(new) { } }; set(a); set.insert(1); get(a) { }; offset(a) { }", ["var", "didSet", "set"]),
         ("swift", "lazy override func f(in a: B, for: C) { x.default; .init(in: 1); open(a); let package = P() }", ["lazy", "override", "func", "init", "let"]),
         ("swift", "switch a { case .in: break\ndefault: return `default` }", ["switch", "case", "break", "default", "return"]),
         ("swift", "switch a { case is B, is C: f(is: 1) }; func f(is value: Int, in _: C) {}", ["switch", "case", "is", "is", "func"]),

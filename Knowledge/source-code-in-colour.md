@@ -1,6 +1,6 @@
 # Source code in colour
 
-How the lexer in `Sources/MarkdownPDF/Code` is made, and what drawing its pieces taught.
+How the lexer in `Sources/MarkdownPDFCode` is made, and what drawing its pieces taught.
 
 ## Rules it keeps
 
@@ -8,6 +8,11 @@ How the lexer in `Sources/MarkdownPDF/Code` is made, and what drawing its pieces
   28355 real files, 181 MB, without a gap (17 December 2026).
 - The time grows with the length. A search that may run to the end and fail is made once and remembered (`missing`, `unpaired`). MEASURED: `CodeLexerTests.time`.
 - A language is taken from the fence and never guessed. The lexer is no parser: it looks one word ahead at most.
+
+## A product of its own
+
+`MarkdownPDFCode` holds the lexer and needs nothing but the namespace target, so a program that makes web pages can colour the same words without the engine.
+`MarkdownPDF.Code.pieces(of:language:)` is its one function. The colours stay with whoever draws: `CodeSyntaxTheme` here, a style sheet on a page.
 
 ## What it does not know
 

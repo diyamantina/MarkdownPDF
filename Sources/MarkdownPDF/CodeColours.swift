@@ -1,27 +1,31 @@
+import MarkdownPDFCode
+
 /// The colours of a block of code, laid over lines that are already broken.
 struct CodeColours {
-    private let language: MarkdownPDF.Code.Language
+    private let language: String?
     private let theme: MarkdownPDF.Render.Options.CodeSyntaxTheme
 
     /// Nil when the block names no language that is known, or when code is not coloured.
     init?(info: String?, options: MarkdownPDF.Render.Options) {
-        guard options.codeSyntaxHighlighting.isEnabled, let language = MarkdownPDF.Code.Language(hint: info) else {
+        guard options.codeSyntaxHighlighting.isEnabled, MarkdownPDF.Code.knows(info) else {
             return nil
         }
-        self.language = language
+        language = info
         theme = options.theme.codeSyntax
     }
 
     /// The drawn lines of each source line, coloured, one after the other. The text of every line stays what it is.
     func applied(to lines: [[[PDFTextRun]]], source: [String]) -> [[PDFTextRun]] {
-        var pieces = MarkdownPDF.Code.Lexer.pieces(of: source.joined(separator: "\n"), in: language)[...]
+        var pieces = (MarkdownPDF.Code.pieces(of: source.joined(separator: "\n"), language: language) ?? [])[...]
         var start = 0
         var coloured: [[PDFTextRun]] = []
         for (line, drawn) in zip(source, lines) {
             var place = line.utf8.startIndex
+            // What the rest of the line does not have. Remembered, so that a line is walked once for each such sign.
+            var absent: Set<Unicode.Scalar> = []
             for runs in drawn {
                 coloured.append(runs.flatMap { run in
-                    self.runs(of: run, in: line, from: &place, lineStart: start, pieces: &pieces)
+                    self.runs(of: run, in: line, from: &place, absent: &absent, lineStart: start, pieces: &pieces)
                 })
             }
             start += line.utf8.count + 1
@@ -34,18 +38,21 @@ struct CodeColours {
         of run: PDFTextRun,
         in line: String,
         from place: inout String.Index,
+        absent: inout Set<Unicode.Scalar>,
         lineStart: Int,
         pieces: inout ArraySlice<MarkdownPDF.Code.Piece>,
     ) -> [PDFTextRun] {
         var parts: [(text: String.UnicodeScalarView, look: Look)] = []
         for scalar in run.text.unicodeScalars {
-            var found = place
+            var found = absent.contains(scalar) ? line.unicodeScalars.endIndex : place
             while found < line.unicodeScalars.endIndex, line.unicodeScalars[found] != scalar {
                 found = line.unicodeScalars.index(after: found)
             }
             // A sign the line does not have keeps the kind before it, and the place.
             if found < line.unicodeScalars.endIndex {
                 place = found
+            } else {
+                absent.insert(scalar)
             }
             let offset = lineStart + line.utf8.distance(from: line.utf8.startIndex, to: place)
             while let piece = pieces.first, piece.range.upperBound <= offset {

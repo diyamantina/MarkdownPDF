@@ -38,7 +38,7 @@ struct Graph: Decodable {
     var symbols: [Symbol]
 }
 
-let modules = ["MarkdownPDF", "MarkdownPDFLinux", "MarkdownPDFMac", "MarkdownPDFNamespace", "MarkdownPDFResume"]
+let modules = ["MarkdownPDF", "MarkdownPDFCode", "MarkdownPDFLinux", "MarkdownPDFMac", "MarkdownPDFNamespace", "MarkdownPDFResume"]
 let root = FileManager.default.currentDirectoryPath + "/"
 let build = CommandLine.arguments.dropFirst().first ?? ".build"
 
