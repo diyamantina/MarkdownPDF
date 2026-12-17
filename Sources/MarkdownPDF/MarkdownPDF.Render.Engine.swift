@@ -1583,11 +1583,9 @@ struct Layout {
     /// ``renderList(items:start:)`` indents `margins.left` by 24 after the marker.
     private mutating func leadingBlockHeight(of item: MarkdownPDF.Input.Block.ListItem) -> Double {
         guard case let .paragraph(content)? = item.blocks.first,
-              content.count == 1,
-              case let .image(_, source, _) = content[0],
-              !source.hasPrefix("http://"),
-              !source.hasPrefix("https://"),
-              let image = try? loadImage(source: source)
+              let picture = StandaloneImage(content),
+              !picture.isRemote,
+              let image = try? loadImage(source: picture.source)
         else {
             return bodyLineHeight
         }
@@ -3934,17 +3932,53 @@ struct Layout {
         }
     }
 
+    /// A picture that is all its paragraph holds, or all that the one link of its paragraph holds.
+    private struct StandaloneImage {
+        var alt: String
+        var source: String
+        var title: String?
+        /// The address of the link around the picture; nil without a link, and for a link that leads nowhere.
+        var destination: String?
+
+        init?(_ content: [MarkdownPDF.Input.Inline]) {
+            guard content.count == 1 else {
+                return nil
+            }
+            switch content[0] {
+            case let .image(alt, source, title):
+                (self.alt, self.source, self.title) = (alt, source, title)
+            case let .link(children, destination, _):
+                guard children.count == 1, case let .image(alt, source, title) = children[0] else {
+                    return nil
+                }
+                (self.alt, self.source, self.title) = (alt, source, title)
+                self.destination = destination.isEmpty ? nil : destination
+            default:
+                return nil
+            }
+        }
+
+        var isRemote: Bool {
+            source.hasPrefix("http://") || source.hasPrefix("https://")
+        }
+    }
+
+    /// Draws the picture a paragraph consists of. False when there is none, and when a link holds one that cannot be drawn: the words
+    /// of that picture are then the text of the link, as any text is drawn.
     private mutating func renderStandaloneImage(_ content: [MarkdownPDF.Input.Inline]) throws -> Bool {
-        guard content.count == 1,
-              case let .image(alt, source, title) = content[0]
-        else {
+        guard let picture = StandaloneImage(content) else {
             return false
         }
+        let (alt, source, destination) = (picture.alt, picture.source, picture.destination)
         // A picture with no text and the title `decorative` is decoration: an artifact in a tagged PDF, so that
-        // assistive technology skips it (WCAG 2.2, 1.1.1; PDF/UA-1, 7.3). Any text, or any other title, keeps it a figure.
-        let isDecorative = alt.isEmpty && title == Self.decorativeImageTitle
+        // assistive technology skips it (WCAG 2.2, 1.1.1; PDF/UA-1, 7.3). Any text, or any other title, keeps it a figure, and so does
+        // a link: it must say where it leads.
+        let isDecorative = alt.isEmpty && picture.title == Self.decorativeImageTitle && destination == nil
 
-        if source.hasPrefix("http://") || source.hasPrefix("https://") {
+        if picture.isRemote {
+            guard destination == nil else {
+                return false
+            }
             try drawImagePlaceholder(text: "[Remote image: \(alt.isEmpty ? source : alt)]")
             return true
         }
@@ -3958,6 +3992,9 @@ struct Layout {
             // format such as SVG) must not fail the whole document. Degrade to a
             // visible placeholder, the same way a remote image does, and keep
             // rendering. See issue #211.
+            guard destination == nil else {
+                return false
+            }
             try drawImagePlaceholder(text: "[Image: \(alt.isEmpty ? source : alt)]")
             return true
         }
@@ -3985,10 +4022,13 @@ struct Layout {
             y -= drawHeight
             return true
         }
+        // Around a linked picture stand the elements of any link in a text: a paragraph, and in it the link, which holds the figure and
+        // the reference to the annotation (ISO 32000-1, 14.8.4.4.2).
+        let linkElements = destination == nil ? [] : [beginStructureElement(.paragraph), beginStructureElement(.link)]
         let figureElement = beginStructureElement(
             .figure,
             attributes: PDFTaggedContent.Attributes(
-                alternateDescription: alt.isEmpty ? source : alt,
+                alternateDescription: alt.isEmpty ? destination ?? source : alt,
             ),
         )
         let marked = beginMarkedContentForCurrentElement()
@@ -4001,6 +4041,13 @@ struct Layout {
         )
         endMarkedContentIfNeeded(marked)
         endStructureElement(figureElement)
+        if let destination {
+            let annotation = currentPage.addLink(
+                PDFLinkAnnotation(x: options.margins.left, y: y - drawHeight, width: drawWidth, height: drawHeight, destination: destination),
+            )
+            addLinkReference(annotation, onPage: currentPageIndex)
+        }
+        linkElements.reversed().forEach { endStructureElement($0) }
         y -= drawHeight
         return true
     }
@@ -4118,6 +4165,17 @@ struct Layout {
                     underline: linkStyle.underline,
                     strikethrough: strikethrough,
                     linkDestination: destination,
+                ))
+            case let .image(alt, _, _) where linkDestination != nil && !alt.isEmpty:
+                // A link is named by the words of its picture, so they are its text, as a web page shows them when the picture is missing.
+                try runs.append(contentsOf: flatten(
+                    [.text(alt)],
+                    font: font,
+                    size: size,
+                    color: color,
+                    underline: underline,
+                    strikethrough: strikethrough,
+                    linkDestination: linkDestination,
                 ))
             case let .image(alt, source, _):
                 let imageStyle = style(for: .imagePlaceholder)

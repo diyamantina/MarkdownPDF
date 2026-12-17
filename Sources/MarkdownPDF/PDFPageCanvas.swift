@@ -34,6 +34,12 @@ final class PDFPageCanvas {
         return first
     }
 
+    /// Adds a link over an area with no text of its own, such as a picture. Returns its index in the list of the page.
+    func addLink(_ annotation: PDFLinkAnnotation) -> Int {
+        linkAnnotations.append(annotation)
+        return linkAnnotations.count - 1
+    }
+
     /// Adds the active area of the annotation at `line`, the last one, to the annotation at `index`, an earlier line of the same link,
     /// as one more quadrilateral, widens its rectangle to hold both, and removes the later annotation (ISO 32000-1, 14.8.4.4.2: the link
     /// element holds one object reference, and the annotation names the area of each line in `/QuadPoints`).
