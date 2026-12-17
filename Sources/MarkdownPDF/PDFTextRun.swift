@@ -8,7 +8,11 @@ struct PDFTextRun {
     var color: MarkdownPDF.Style.Color
     var underline: Bool
     var strikethrough: Bool
-    var linkDestination: String?
+    /// Where the run leads. What ``Swift/String/linkAddress`` does not allow never gets here, whoever sets it.
+    var linkDestination: String? {
+        didSet { linkDestination = linkDestination?.linkAddress }
+    }
+
     var baselineOffset: Double
     var namedDestination: String?
 
@@ -62,7 +66,7 @@ struct PDFTextRun {
         self.color = color
         self.underline = underline
         self.strikethrough = strikethrough
-        self.linkDestination = linkDestination
+        self.linkDestination = linkDestination?.linkAddress
         self.baselineOffset = baselineOffset
         self.namedDestination = namedDestination
         self.inlineMathBox = inlineMathBox

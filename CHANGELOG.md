@@ -51,6 +51,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   left to right. No reader of Hebrew or Arabic has looked at the pages yet.
 - A mark of direction, such as U+200F, no longer stops a document with Hebrew or Arabic in it, and is not drawn in any other.
 
+- Characters written by their names or numbers, `&copy;` or `&#169;`, are the character, in texts, addresses and titles. They stood on the page as they
+  were written. `&lt;b&gt;` is the text `<b>` and never a tag.
+- An address that would run something, `javascript:`, `vbscript:` or `data:`, is no link. Its words are drawn as text.
+- A heading that ends in a word with a number sign, as "C#", keeps the sign, and a mail address in angle brackets is a link to it.
+
 ### Upgrade note
 
 - `TableOfContents.title` and `Index.title` are empty unless you set them, and the page has the word of its language then. They were "Table of

@@ -3985,7 +3985,7 @@ struct Layout {
                     return nil
                 }
                 (self.alt, self.source, self.title) = (alt, source, title)
-                self.destination = destination.isEmpty ? nil : destination
+                self.destination = destination.linkAddress
             default:
                 return nil
             }
@@ -4188,6 +4188,17 @@ struct Layout {
                 ))
             case let .strikethrough(children):
                 try runs.append(contentsOf: flatten(children, font: font, size: size, color: color, underline: underline, strikethrough: true, linkDestination: linkDestination))
+            case let .link(children, destination, _) where !destination.isEmpty && destination.linkAddress == nil:
+                // Not a link: its words are text like any other.
+                try runs.append(contentsOf: flatten(
+                    children,
+                    font: font,
+                    size: size,
+                    color: color,
+                    underline: underline,
+                    strikethrough: strikethrough,
+                    linkDestination: linkDestination,
+                ))
             case let .link(children, destination, _):
                 let linkStyle = style(for: .link)
                 try runs.append(contentsOf: flatten(

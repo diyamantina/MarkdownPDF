@@ -215,7 +215,7 @@ enum TileBlockParser {
                 switch line.key {
                 case "badge", "eyebrow": cards[cards.count - 1].badge = nonEmpty(line.value)
                 case "body": cards[cards.count - 1].body = nonEmpty(line.value)
-                case "link": cards[cards.count - 1].link = nonEmpty(line.value)
+                case "link": cards[cards.count - 1].link = nonEmpty(line.value)?.linkAddress
                 default: break
                 }
             default:

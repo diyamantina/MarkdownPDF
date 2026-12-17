@@ -1,9 +1,9 @@
 ---
 title: "The CommonMark examples are not run as a set"
-state: open
+state: closed
 labels: ["gap"]
 created: 2026-12-13
-updated: 2026-12-13
+updated: 2026-12-17
 ---
 
 ## What happens
@@ -22,3 +22,8 @@ records that the library's answer key depends on it.
 
 The reference is the example list of the specification. Planted fault: a changed block rule must move examples out of
 the matching class.
+
+## Done 2026-12-17
+
+`ExtendedMarkdown` runs all 652 examples of CommonMark 0.31.2 in `SpecificationTests`: 574 read the same, and 78 differ, each under its reason. The table of
+the reasons is `Knowledge/specification-examples.md` there.
