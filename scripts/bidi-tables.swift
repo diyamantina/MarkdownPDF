@@ -95,11 +95,13 @@ guard CommandLine.arguments.count == 2 else {
     FileHandle.standardError.write(Data("usage: swift scripts/bidi-tables.swift FOLDER\n".utf8))
     exit(2)
 }
+
 guard let release = try lines("DerivedBidiClass.txt").first?.split(separator: "-").last?.dropLast(4),
       try lines("BidiBrackets.txt").first?.contains(release) == true, try lines("BidiMirroring.txt").first?.contains(release) == true
 else {
     throw Failure(description: "the three files are not of one release")
 }
+
 let ranges = try classes()
 let brackets = try pairs("BidiBrackets.txt")
 let mirrored = try pairs("BidiMirroring.txt")
