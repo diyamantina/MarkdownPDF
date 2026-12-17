@@ -20,6 +20,7 @@ How the lexer in `Sources/MarkdownPDFCode` is made, and what drawing its pieces 
 - Code inside a text stands out in Swift (`\( )`), JavaScript and Kotlin (`${ }`), and shell. Raw strings of Swift (`\#( )`), and the braces of Python, C# and Ruby do not.
 - Swift: 713390 keywords were coloured in the real files. 26249 words that could be keywords were left plain: 18844 labels before a colon, 4422 members behind a dot, and
   2983 others, which are first words of a double label, `in line: String`. MEASURED. Eight of those were wrong, `is B` in `case is A, is B:`, and were mended.
+- Swift: `set(a) { }` as a call with a closure behind it is coloured as the accessor `set(value) { }`, and `willSet` the same. The words alone do not tell them apart.
 
 ## Drawing
 
