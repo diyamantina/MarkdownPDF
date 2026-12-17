@@ -36,6 +36,8 @@ struct MathTallBracketTests {
         (#"\left.\frac{1}{2}\right|"#, "frac(1,2)|"),
         (#"\begin{pmatrix}1\\2\\3\end{pmatrix}"#, "(1;2;3)"),
         (#"\Bigg( 1 \Bigg)"#, "(1)"),
+        (#"\left(a\middle|\frac{1}{2}\right)"#, "(a|frac(1,2))"),
+        (#"\left\{a\middle|b\middle|\frac{1}{2}\right\}"#, "{a|b|frac(1,2)}"),
     ])
     func once(formula: String, wanted: String) throws {
         #expect(try readBack("$$\n\(formula)\n$$") == wanted)

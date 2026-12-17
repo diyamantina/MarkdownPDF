@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- `\middle` between `\left` and `\right` draws a bracket as tall as the outer two. A formula with it was shown as its source.
 - The words the library adds are in the language of the document: "Footnotes", "Page 1 of 3", "Table of Contents", the colophon, and what a
   reader hears for a task, a cover, a chart or a diagram. English and Croatian are built in. `Render.Options.words` takes your own for any
   other language.
