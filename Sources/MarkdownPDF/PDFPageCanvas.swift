@@ -275,10 +275,11 @@ final class PDFPageCanvas {
         ])
     }
 
-    /// A glyph outline (font units) filled in `color`, scaled by `scale` and placed with its origin at `x`, `y`.
+    /// A glyph outline filled in `color`, scaled by `scale` and placed with its origin at `x`, `y`. The points are scaled here and the matrix only
+    /// places them: a page keeps three decimals of a number, too few for the scale from font units to points.
     private func drawOutline(_ segments: [TrueTypeGlyphOutline.Segment], color: MarkdownPDF.Style.Color, alpha: Int = 255, scale: Double, x: Double, y: Double) {
         guard !segments.isEmpty else { return }
-        var operators: [PDFContentStream.Operator] = [.saveGraphicsState, .setFillColor(color), .concatenateMatrix(a: scale, b: 0, c: 0, d: scale, e: x, f: y)]
+        var operators: [PDFContentStream.Operator] = [.saveGraphicsState, .setFillColor(color), .concatenateMatrix(a: 1, b: 0, c: 0, d: 1, e: x, f: y)]
         // A layer with an alpha below 255 (a shadow, a highlight) is filled under a graphics state with that fill alpha; alpha 0 paints nothing.
         if alpha <= 0 {
             return
@@ -289,9 +290,12 @@ final class PDFPageCanvas {
         }
         for segment in segments {
             switch segment {
-            case let .move(point): operators.append(.moveTo(x: point.x, y: point.y))
-            case let .line(point): operators.append(.lineTo(x: point.x, y: point.y))
-            case let .curve(c1, c2, end): operators.append(.curveTo(x1: c1.x, y1: c1.y, x2: c2.x, y2: c2.y, x3: end.x, y3: end.y))
+            case let .move(point): operators.append(.moveTo(x: point.x * scale, y: point.y * scale))
+            case let .line(point): operators.append(.lineTo(x: point.x * scale, y: point.y * scale))
+            case let .curve(c1, c2, end):
+                operators.append(.curveTo(
+                    x1: c1.x * scale, y1: c1.y * scale, x2: c2.x * scale, y2: c2.y * scale, x3: end.x * scale, y3: end.y * scale,
+                ))
             case .close: operators.append(.closePath)
             }
         }

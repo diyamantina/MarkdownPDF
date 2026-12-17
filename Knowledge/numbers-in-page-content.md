@@ -5,7 +5,8 @@
   too tall on the page.
 - Scale the points before they are written and let the matrix carry only the place, as `PDFMathGlyphs.segments(of:)` does.
   Then the error is at most half a thousandth of a point for each coordinate. Held by `MathTallBracketTests`.
-- Colour emoji still go through the rounded scale: `issues/2026-12-17-colour-emoji-are-drawn-at-a-rounded-size.md`.
+- Colour emoji went through the rounded scale too, and a point was up to 0.54 points off at 24 points. `drawOutline` now scales the points
+  itself, for every caller. Held by `EmojiSizeTests`.
 
 ## Text under a drawn shape
 

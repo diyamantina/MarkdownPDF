@@ -13,6 +13,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   fraction in a line are scripts, and scripts have two sizes. Pages with such formulas change.
 - Tall brackets in formulas grow with what stands between them and are drawn with the tall forms of the font, so their strokes are as thick
   as the text asks. A bracket joined from pieces is one filled shape and reads as one character. Pages with such brackets change.
+- Colour emoji are drawn at the size of their text. Their scale was rounded to three decimals, which made them up to several percent too
+  large or too small. Pages with colour emoji change.
 - The formula typesetter, MathTypeset, names its types by area (`MathTypeset.Syntax.Node`, `MathTypeset.Layout.Engine` and so
   on). This package follows the new names inside; none of its public symbols names a MathTypeset type.
 

@@ -1,6 +1,6 @@
 ---
 title: "Colour emoji are drawn at a rounded size, up to several percent off"
-state: open
+state: closed
 labels: ["bug"]
 created: 2026-12-17
 updated: 2026-12-17
@@ -21,6 +21,12 @@ drawn page. Brackets now pass their points already scaled. The size of an emoji 
 
 Scale the points before they are written, as `PDFMathGlyphs.segments(of:)` does, and leave the matrix to the place only.
 The bytes of every document with a colour emoji change, so a drawn page is looked at before it lands.
+
+## Mended, 2026-12-17
+
+The points are scaled before they are written, for every caller. `EmojiSizeTests` holds each drawn point against the face, at 8, 11
+and 24 points; before, a point was up to 0.54 points off. A drawn page was looked at before and after. The test page grew from 557.4 to
+557.8 KB, compressed from 314.3 to 317.2 KB, because the coordinates now have decimals.
 
 ## Acceptance
 
