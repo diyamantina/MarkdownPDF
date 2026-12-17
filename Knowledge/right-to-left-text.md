@@ -40,6 +40,15 @@ DOCUMENTED: Unicode Standard Annex 9 for Unicode 17. MEASURED 2026-12-17 by `Bid
 The levels belong to the paragraph, only the order is made for each line (L1, L2). `wrappedLines` breaks the paragraph and then asks for the levels of all its
 lines at once; each run carries those of its text in `bidiLevels`. A run whose text is changed afterwards has none, and its line is then ordered by itself.
 
+A control that nobody closes reaches to the end of the paragraph, so the lines after it can look odd: in a left to right paragraph, an open U+2067 makes every
+further line run from right to left. That is not a fault to mend. DOCUMENTED, Unicode Standard Annex 9, revision 52: X8 ends embeddings, overrides and
+isolates at the end of each paragraph; an isolate ends before that only at its matching U+2069 (X6a), an embedding or override at its U+202C (X7) or at the
+U+2069 of the isolate it stands in. No rule ends one at a line: section 3.4 finds the levels first, breaks the lines, and does L1 to L4 for each line. The fault
+was the opposite, a control that ended with its line. Held by `BidiOverLinesTests`.
+
+The same holds without controls: between two numbers after a Hebrew word the comma belongs to the stretch from right to left, also when the line breaks behind it
+(N1 counts a number as right to left).
+
 ## The side of a list, a quote and a note
 
 `BidiParagraphOrdering.direction(of:)` gives blocks one side: that of the first letter with a direction in them. Code, formulas and charts decide nothing,

@@ -54,6 +54,17 @@ struct BidiOverLinesTests {
         #expect(BidiParagraphOrdering().order(read[1], direction: .leftToRight).visualRuns.map(\.displayText).joined() == "cccccccc, 34 \u{5D1}\u{5D0} e")
     }
 
+    /// X8: what nobody closes ends with the paragraph, not with the line.
+    @Test("an isolate that nobody closes holds every line to the end of the paragraph, and the next paragraph is free of it")
+    func unclosed() throws {
+        let read = ["aaaaaaa \u{2067}bbbb 12 ", "cccccccc, 34 \u{5D0}\u{5D1} e"]
+        #expect(expected(read)[1] == "e \u{5D1}\u{5D0} cccccccc, 34")
+        let drawn = try lines(read.joined() + "\n\nf \u{5D0} g")
+        try #require(drawn.count == 3)
+        same(Array(drawn.prefix(2)), expected(read))
+        same([drawn[2]], ["f \u{5D0} g"])
+    }
+
     @Test("a line the writer ends goes on as well")
     func forced() throws {
         try same(lines("\u{202E}aaa bbb\\\nccc ddd\u{202C}"), ["bbb aaa", "ddd ccc"])
