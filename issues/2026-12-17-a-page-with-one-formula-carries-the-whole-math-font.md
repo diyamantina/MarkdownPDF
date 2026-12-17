@@ -40,8 +40,8 @@ The subset is a CID-keyed program in which the CID of a glyph is its number in t
 
 MEASURED with mdpdf on five pages, before and after: the pictures at 300 dpi are the same in every pixel, the reader gives the
 same text, and only the name of the font differs (it has its subset prefix). The pictures were drawn by the interpreter of PureDraw.
-Afterwards, with both font subsets in place, Core Graphics drew eight pages, and each is the same in every pixel as the page with the
-whole fonts. The text was read by PDFKit. No other reader was seen: before a release a page is opened in one and looked at by eye.
+Afterwards Core Graphics drew eight pages, with this change and the nine tables of a TrueType subset in place, and each is the same in
+every pixel as before the two. The text was read by PDFKit. No other reader was seen: before a release a page is opened in one and looked at by eye.
 
 | Page | Before | After | After, compressed |
 |---|---:|---:|---:|
