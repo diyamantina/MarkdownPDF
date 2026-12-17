@@ -52,7 +52,9 @@ The same holds without controls: between two numbers after a Hebrew word the com
 ## The side of a list, a quote and a note
 
 `BidiParagraphOrdering.direction(of:)` gives blocks one side: that of the first letter with a direction in them. Code, formulas and charts decide nothing,
-because they run from left to right whatever is around them. A whole list is asked, not an item, so that its marks stand below each other. MEASURED by
+because they run from left to right whatever is around them. A whole list has one side, so that its marks stand below each other: `direction(ofItems:)` takes
+that of most of its items, each asked by its own first letter. Items without one do not count, and with as many on each side the first letter decides. The first
+letter alone sent an English list of three to the right because it began with a Hebrew word, its marks far from its text. MEASURED by
 `RightToLeftListTests`: a list in Hebrew is the mirror of the same list in English to a hundredth of a point, nested ones too.
 
 The mark of an item is drawn by a function of its own, not by the one that calls itself for nested lists: what that one keeps on the stack is there once for each

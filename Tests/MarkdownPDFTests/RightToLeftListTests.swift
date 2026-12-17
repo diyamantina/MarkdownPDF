@@ -62,7 +62,39 @@ struct RightToLeftListTests {
         }
     }
 
-    @Test("one list has one side, that of its first letter")
+    /// Where the marks of the list stand: true for the right. An item is asked by its own first letter.
+    @Test("one list has one side, that of most of its items", arguments: [
+        // An English list whose first item begins with a Hebrew word, and its mirror.
+        ("- \u{5D0} is a word\n- the word \u{5D0}\n- a word", false), ("- a \u{5D0}\n- \u{5D0} a\n- \u{5D0}", true),
+        ("- a\n- b\n- \u{5D0}", false), ("- \u{5D0}\n- a\n- \u{628}", true),
+        // As many on each side: the first letter.
+        ("- \u{5D0}\n- a\n- b\n- \u{5D0}", true), ("- a\n- \u{5D0}\n- \u{5D0}\n- b", false),
+        // Items without a letter that has a direction do not count.
+        ("- 1\n- 2\n- 3\n- `a`\n- \u{5D0}\n- \u{5D0}", true), ("- 1\n- 2", false), ("- 1\n- \u{5D0}\n- a", true),
+        // An item with no text of its own has the letters of what it holds.
+        ("- > \u{5D0}\n- > \u{5D0}\n- a", true),
+    ])
+    func most(_ markdown: String, _ isRight: Bool) throws {
+        let marks = try lines(markdown).flatMap { $0.filter { $0.text == "\u{2022}" } }
+        #expect(marks.count == markdown.split(separator: "\n").count)
+        #expect(marks.allSatisfy { ($0.x > Self.page / 2) == isRight })
+    }
+
+    @Test("a list in a list has a side of its own, and does not vote in the outer one more than once")
+    func nested() throws {
+        let marks = try lines("- a\n  - \u{5D0}\n  - \u{5D0}\n  - \u{5D0}\n- b").flatMap { $0.filter { $0.text == "\u{2022}" || $0.text == "\u{25E6}" } }
+        #expect(marks.map { $0.x > Self.page / 2 } == [false, true, true, true, false])
+    }
+
+    @Test("in a list at the left an item keeps 24 points between its mark and its English text")
+    func gap() throws {
+        let line = try #require(lines("- \u{5D0} a\n- bcd\n- e").first { $0.contains { $0.text.contains("bcd") } })
+        let mark = try #require(line.first)
+        let text = try #require(line.first { $0.text.contains("bcd") })
+        #expect(abs(text.x - mark.x - 24) < 0.01)
+    }
+
+    @Test("with one item on each side the first letter decides")
     func side() throws {
         for (markdown, isRight) in [
             ("- \u{5D0}\n- a", true), ("- a\n- \u{5D0}", false), ("- 1\n- \u{5D0}", true), ("- **\u{5D0}** a", true), ("- `a`", false), ("- $a$ \u{5D0}", true),

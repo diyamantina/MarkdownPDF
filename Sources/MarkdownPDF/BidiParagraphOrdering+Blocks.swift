@@ -4,9 +4,24 @@ import Foundation
 extension BidiParagraphOrdering {
     /// The direction of blocks: that of the first paragraph, heading or cell in them that holds a letter with a direction, from left to
     /// right when none does.
-    ///
-    /// A loop and not a recursion: it is asked for at every level of a nested document, where the stack is already in use.
     func direction(of blocks: [MarkdownPDF.Input.Block]) -> Direction {
+        firstDirection(in: blocks) ?? .leftToRight
+    }
+
+    /// The one side of a list: that of most of its items, each asked by its own first letter. Items without such a letter do not count,
+    /// and with as many on each side the first letter of the list decides. The first letter alone would send a whole English list to the
+    /// right, its marks far from its text, because it begins with a Hebrew word.
+    func direction(ofItems items: [MarkdownPDF.Input.Block.ListItem]) -> Direction {
+        let sides = items.compactMap { firstDirection(in: $0.blocks) }
+        let balance = sides.reduce(0) { $0 + ($1 == .rightToLeft ? 1 : -1) }
+        if balance == 0 {
+            return sides.first ?? .leftToRight
+        }
+        return balance > 0 ? .rightToLeft : .leftToRight
+    }
+
+    /// A loop and not a recursion: it is asked for at every level of a nested document, where the stack is already in use.
+    private func firstDirection(in blocks: [MarkdownPDF.Input.Block]) -> Direction? {
         var waiting = Array(blocks.reversed())
         while let block = waiting.popLast() {
             switch block {
@@ -31,7 +46,7 @@ extension BidiParagraphOrdering {
                 continue
             }
         }
-        return .leftToRight
+        return nil
     }
 
     private func direction(ofInlines content: [MarkdownPDF.Input.Inline]) -> Direction? {

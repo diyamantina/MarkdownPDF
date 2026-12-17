@@ -1488,7 +1488,7 @@ struct Layout {
         defer { endStructureElement(listElement) }
 
         // One side for the whole list, so that its marks stand below each other.
-        let direction = BidiParagraphOrdering().direction(of: items.flatMap(\.blocks))
+        let direction = BidiParagraphOrdering().direction(ofItems: items)
         var number = start ?? 0
         listDepth += 1
         defer { listDepth -= 1 }

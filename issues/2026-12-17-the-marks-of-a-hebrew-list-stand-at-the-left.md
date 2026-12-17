@@ -20,7 +20,7 @@ the right. For tables the choice is written down: a web page turns the columns o
 
 ## Done
 
-Lists, quotes and footnotes take the side of the first letter in them that has a direction, and one list has one side. The full stop after a number stands at
+Quotes and footnotes take the side of the first letter in them that has a direction, and a list that of most of its items. The full stop after a number stands at
 its left. Held by `RightToLeftListTests`.
 
 Decided for tables: the columns keep the order they are written in, as on a web page that is not marked as a whole.
