@@ -49,13 +49,6 @@ struct BidiConformanceTests {
 
     @Test("every sequence of classes")
     func classes() throws {
-        let names: [Substring: MarkdownPDF.Bidi.Class] = [
-            "L": .leftToRight, "R": .rightToLeft, "AL": .arabicLetter, "EN": .europeanNumber, "ES": .europeanSeparator, "ET": .europeanTerminator,
-            "AN": .arabicNumber, "CS": .commonSeparator, "NSM": .nonspacingMark, "BN": .boundaryNeutral, "B": .paragraphSeparator, "S": .segmentSeparator,
-            "WS": .whitespace, "ON": .otherNeutral, "LRE": .leftToRightEmbedding, "LRO": .leftToRightOverride, "RLE": .rightToLeftEmbedding,
-            "RLO": .rightToLeftOverride, "PDF": .popDirectionalFormat, "LRI": .leftToRightIsolate, "RLI": .rightToLeftIsolate, "FSI": .firstStrongIsolate,
-            "PDI": .popDirectionalIsolate,
-        ]
         var passed = 0
         var failed: [String] = []
         var expected: (levels: [UInt8?], order: [Int]) = ([], [])
@@ -66,7 +59,7 @@ struct BidiConformanceTests {
                 expected.order = numbers(line.dropFirst(9).trimmingCharacters(in: .whitespaces))
             } else if !line.hasPrefix("@") {
                 let fields = line.split(separator: ";")
-                let classes = try fields[0].split(separator: " ").map { try #require(names[$0]) }
+                let classes = try fields[0].split(separator: " ").map { try #require(BidiSampleTests.classes[$0]) }
                 let set = try #require(Int(fields[1].trimmingCharacters(in: .whitespaces)))
                 for (bit, direction) in [(1, nil), (2, 0), (4, 1)] as [(Int, UInt8?)] where set & bit != 0 {
                     let result = Levels(classes: classes, direction: direction)

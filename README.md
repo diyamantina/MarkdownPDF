@@ -826,7 +826,8 @@ What is shipped:
 - **Custom embedded fonts** render any additional scripts they cover, including
   CJK.
 - **Hebrew and Arabic** are ordered right to left, with Arabic joining and marks
-  and pointed Hebrew, in a font that has the tables for it, as DejaVu does.
+  and pointed Hebrew, in a font that has the tables for it, as DejaVu does. The bullets of such a list and the bar of such a quote still stand at
+  the left, and no reader of these languages has looked at the pages yet.
 - **Colour emoji**, from the bundled Twemoji.
 
 What is not there yet (help wanted):

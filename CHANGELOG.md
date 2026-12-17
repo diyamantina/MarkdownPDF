@@ -47,6 +47,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - A line with Hebrew or Arabic and something else in it has the right order. "1,234" in a Hebrew sentence was drawn as "234,1" and "hello world" as
   "world hello"; a line with bold text, a link, code or a formula was not ordered at all. The whole algorithm of Unicode 17 is in place (UAX 9), and
   each line of a paragraph has the direction of the paragraph. Lines of code are ordered as well. Documents without such letters are the same.
+  What is missing: the bullet or number of an item in Hebrew or Arabic and the bar of a quote still stand at the left, and the columns of a table run from
+  left to right. No reader of Hebrew or Arabic has looked at the pages yet.
 - A mark of direction, such as U+200F, no longer stops a document with Hebrew or Arabic in it, and is not drawn in any other.
 
 ### Upgrade note

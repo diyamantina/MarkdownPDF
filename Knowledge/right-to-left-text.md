@@ -35,7 +35,12 @@ DOCUMENTED: Unicode Standard Annex 9 for Unicode 17. MEASURED 2026-12-17 by `Bid
 - A formula is one object (U+FFFC) for the order. Its parts stand from left to right.
 - In a line of code a quote and `//` between two Hebrew words run with them. That is the algorithm, not a fault, and editors show the same.
 
-To run the conformance files:
+`BidiSampleTests` runs 73 lines of the two files with every test run. MEASURED 2026-12-17: 35 faults were planted in `Levels` and `Bracket`, one at a time,
+for the rules P2, X2 to X10, BD13, BD16, W1 to W7, N0 to N2, L1 and L2. Each turns at least one line of the sample red, most five or more; the limit of 63
+brackets, from below and from above, is held by one line each, because the files have no more. Only `BidiTest.txt` catches a fault in W1, W5, P2 or the isolates of L1:
+`BidiCharacterTest.txt` is nearly all brackets, so one of the files is not enough.
+
+To run the whole conformance files:
 
 ```sh
 for file in BidiTest BidiCharacterTest; do curl -O https://www.unicode.org/Public/17.0.0/ucd/$file.txt; done
