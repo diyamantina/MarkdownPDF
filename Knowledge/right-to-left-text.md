@@ -35,6 +35,17 @@ DOCUMENTED: Unicode Standard Annex 9 for Unicode 17. MEASURED 2026-12-17 by `Bid
 - A formula is one object (U+FFFC) for the order. Its parts stand from left to right.
 - In a line of code a quote and `//` between two Hebrew words run with them. That is the algorithm, not a fault, and editors show the same.
 
+## The side of a list, a quote and a note
+
+`BidiParagraphOrdering.direction(of:)` gives blocks one side: that of the first letter with a direction in them. Code, formulas and charts decide nothing,
+because they run from left to right whatever is around them. A whole list is asked, not an item, so that its marks stand below each other. MEASURED by
+`RightToLeftListTests`: a list in Hebrew is the mirror of the same list in English to a hundredth of a point, nested ones too.
+
+The mark of an item is drawn by a function of its own, not by the one that calls itself for nested lists: what that one keeps on the stack is there once for each
+level.
+
+## The conformance files
+
 `BidiSampleTests` runs 73 lines of the two files with every test run. MEASURED 2026-12-17: 35 faults were planted in `Levels` and `Bracket`, one at a time,
 for the rules P2, X2 to X10, BD13, BD16, W1 to W7, N0 to N2, L1 and L2. Each turns at least one line of the sample red, most five or more; the limit of 63
 brackets, from below and from above, is held by one line each, because the files have no more. Only `BidiTest.txt` catches a fault in W1, W5, P2 or the isolates of L1:

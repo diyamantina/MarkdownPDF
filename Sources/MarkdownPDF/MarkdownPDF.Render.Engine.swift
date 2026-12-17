@@ -863,60 +863,7 @@ struct Layout {
                 y -= paragraphSpacing
             }
         case let .blockQuote(blocks):
-            let element = beginStructureElement(.blockQuote)
-            defer { endStructureElement(element) }
-            containerDepth += 1
-            defer { containerDepth -= 1 }
-            ensureSpace(24)
-            let savedLeft = options.margins.left
-            indentLeftMargin(by: 14)
-            y -= blockQuoteTopSpacing
-
-            let quoteStyle = style(for: .blockQuote)
-            // The origin is provisional. `y` is the first line's baseline, so the
-            // rule starts an ascender above it, at the top of that line's box.
-            // If the first block breaks the page before drawing, `startNewPage`
-            // moves this origin to the new page. See `BlockQuoteFrame`.
-            blockQuoteFrames.append(BlockQuoteFrame(
-                page: currentPageIndex,
-                top: min(pageTopY, y + fontSize(for: .paragraph) * 0.75),
-            ))
-            let frame: BlockQuoteFrame
-            do {
-                for nested in blocks {
-                    try render(nested)
-                }
-                frame = blockQuoteFrames.removeLast()
-            } catch {
-                blockQuoteFrames.removeLast()
-                throw error
-            }
-
-            // `y` already carries the last block's trailing spacing, which can
-            // legally dip below the bottom margin without forcing a page break.
-            let bottomY = max(y + paragraphSpacing, options.margins.bottom)
-            // The fill is inserted under the page's content; the rule is appended
-            // over it.
-            drawBlockQuoteBackground(
-                color: quoteStyle.backgroundColor,
-                x: savedLeft,
-                width: options.pageSize.width - options.margins.right - savedLeft,
-                firstPage: frame.page,
-                topY: frame.top,
-                lastPage: currentPageIndex,
-                bottomY: bottomY,
-            )
-            drawBlockQuoteRule(
-                color: quoteStyle.borderColor,
-                x: savedLeft + 3,
-                firstPage: frame.page,
-                topY: frame.top,
-                lastPage: currentPageIndex,
-                bottomY: bottomY,
-            )
-
-            y -= blockQuoteBottomSpacing
-            options.margins.left = savedLeft
+            try renderBlockQuote(blocks)
         case let .unorderedList(items):
             try renderList(items: items, start: nil)
         case let .orderedList(start, items):
@@ -1384,7 +1331,8 @@ struct Layout {
         let size = fontSize(for: .footnote)
         let lineHeight = size * footnoteStyle.lineHeightMultiplier
         let labelWidth = max(22, size * 2.2)
-        let bodyX = options.margins.left + labelWidth
+        let direction = BidiParagraphOrdering().direction(of: footnote.blocks)
+        let bodyX = options.margins.left + (direction == .rightToLeft ? 0 : labelWidth)
         let bodyWidth = max(1, contentWidth - labelWidth)
         let blocks = footnote.blocks.isEmpty ? [.paragraph([])] : footnote.blocks
         let firstRuns = try flatten(
@@ -1398,20 +1346,16 @@ struct Layout {
         ensureSpace(lineHeight)
         addNamedDestination(footnote.definitionDestinationName, x: options.margins.left, y: y + size)
         let element = beginStructureElement(.paragraph)
-        try drawRuns(
-            [
-                PDFTextRun(
-                    text: "\(footnote.number).",
-                    font: standardFont(for: footnoteStyle.fontRole),
-                    size: size,
-                    color: linkStyle.color,
-                    underline: linkStyle.underline,
-                    linkDestination: "#\(footnote.referenceDestinationName)",
-                ),
-            ],
-            x: options.margins.left,
-            y: y,
-            applyBidi: false,
+        try drawLabel(
+            PDFTextRun(
+                text: "\(footnote.number).",
+                font: standardFont(for: footnoteStyle.fontRole),
+                size: size,
+                color: linkStyle.color,
+                underline: linkStyle.underline,
+                linkDestination: "#\(footnote.referenceDestinationName)",
+            ),
+            direction: direction,
         )
         if let firstLine = firstLines.first {
             try drawRuns(firstLine, x: bodyX, y: y, maxWidth: bodyWidth)
@@ -1470,6 +1414,67 @@ struct Layout {
         }
     }
 
+    private mutating func renderBlockQuote(_ blocks: [MarkdownPDF.Input.Block]) throws {
+        let element = beginStructureElement(.blockQuote)
+        defer { endStructureElement(element) }
+        containerDepth += 1
+        defer { containerDepth -= 1 }
+        ensureSpace(24)
+        let outerMargins = options.margins
+        let direction = BidiParagraphOrdering().direction(of: blocks)
+        indentMargin(by: 14, direction: direction)
+        y -= blockQuoteTopSpacing
+
+        // The origin is provisional. `y` is the first line's baseline, so the
+        // rule starts an ascender above it, at the top of that line's box.
+        // If the first block breaks the page before drawing, `startNewPage`
+        // moves this origin to the new page. See `BlockQuoteFrame`.
+        blockQuoteFrames.append(BlockQuoteFrame(
+            page: currentPageIndex,
+            top: min(pageTopY, y + fontSize(for: .paragraph) * 0.75),
+        ))
+        let frame: BlockQuoteFrame
+        do {
+            for nested in blocks {
+                try render(nested)
+            }
+            frame = blockQuoteFrames.removeLast()
+        } catch {
+            blockQuoteFrames.removeLast()
+            throw error
+        }
+        options.margins = outerMargins
+        drawBlockQuoteBorder(of: frame, direction: direction)
+        y -= blockQuoteBottomSpacing
+    }
+
+    /// Draws the background and the rule of a quote that has just ended. The margins are again those around it.
+    private mutating func drawBlockQuoteBorder(of frame: BlockQuoteFrame, direction: Direction) {
+        let quoteStyle = style(for: .blockQuote)
+        // `y` already carries the last block's trailing spacing, which can
+        // legally dip below the bottom margin without forcing a page break.
+        let bottomY = max(y + paragraphSpacing, options.margins.bottom)
+        // The fill is inserted under the page's content; the rule is appended
+        // over it.
+        drawBlockQuoteBackground(
+            color: quoteStyle.backgroundColor,
+            x: options.margins.left,
+            width: contentWidth,
+            firstPage: frame.page,
+            topY: frame.top,
+            lastPage: currentPageIndex,
+            bottomY: bottomY,
+        )
+        drawBlockQuoteRule(
+            color: quoteStyle.borderColor,
+            x: direction == .rightToLeft ? options.margins.left + contentWidth - 3 : options.margins.left + 3,
+            firstPage: frame.page,
+            topY: frame.top,
+            lastPage: currentPageIndex,
+            bottomY: bottomY,
+        )
+    }
+
     private mutating func renderList(
         items: [MarkdownPDF.Input.Block.ListItem],
         start: Int?,
@@ -1482,6 +1487,8 @@ struct Layout {
         )
         defer { endStructureElement(listElement) }
 
+        // One side for the whole list, so that its marks stand below each other.
+        let direction = BidiParagraphOrdering().direction(of: items.flatMap(\.blocks))
         var number = start ?? 0
         listDepth += 1
         defer { listDepth -= 1 }
@@ -1490,26 +1497,44 @@ struct Layout {
             let label = start == nil ? nil : number
             if keepsItems {
                 try keepTogether { layout in
-                    try layout.renderListItem(item, number: label)
+                    try layout.renderListItem(item, number: label, direction: direction)
                 }
             } else {
-                try renderListItem(item, number: label)
+                try renderListItem(item, number: label, direction: direction)
             }
             number += 1
         }
         y -= listTrailingSpacing
     }
 
-    /// How far the text of a list item stands from the left of its marker, and how much further when a box follows the number.
+    /// How far the text of a list item stands from the edge its marker stands at, and how much further when a box follows the number.
     private static let listIndent = 24.0
     private static let boxAfterNumberWidth = 18.0
+    private static let boxWidth = 16.0
 
     /// Draws one list item: its marker, then its blocks, indented. `number` is the
     /// label of an ordered item, nil for a bullet or a task. A numbered task has both, the number first.
-    private mutating func renderListItem(_ item: MarkdownPDF.Input.Block.ListItem, number: Int?) throws {
+    private mutating func renderListItem(_ item: MarkdownPDF.Input.Block.ListItem, number: Int?, direction: Direction) throws {
         let itemElement = beginStructureElement(.listItem)
         let indent = Self.listIndent + (number != nil && item.checkbox != nil ? Self.boxAfterNumberWidth : 0)
         ensureSpace(leadingBlockHeight(of: item, indent: indent))
+        try drawListMarker(of: item, number: number, direction: direction)
+        containerDepth += 1
+        defer { containerDepth -= 1 }
+        let outerMargins = options.margins
+        indentMargin(by: indent, direction: direction)
+        let bodyElement = beginStructureElement(.listBody)
+        for block in item.blocks {
+            try render(block)
+        }
+        endStructureElement(bodyElement)
+        options.margins = outerMargins
+        endStructureElement(itemElement)
+    }
+
+    /// Draws the number, the box or the bullet of an item. Not in ``renderListItem(_:number:direction:)``, which calls itself through the
+    /// blocks of the item: what it keeps on the stack is there once for every level of a nested list.
+    private mutating func drawListMarker(of item: MarkdownPDF.Input.Block.ListItem, number: Int?, direction: Direction) throws {
         let state = item.checkbox.map { $0 == .checked ? options.wordsToWrite.done : options.wordsToWrite.notDone }
         if let number {
             let labelElement = beginStructureElement(
@@ -1517,21 +1542,17 @@ struct Layout {
                 attributes: PDFTaggedContent.Attributes(alternateDescription: state.map { "\(number). \($0)" }),
             )
             let markerStyle = style(for: .listMarker)
-            try drawRuns(
-                [
-                    PDFTextRun(
-                        text: "\(number).",
-                        font: standardFont(for: markerStyle.fontRole),
-                        size: fontSize(for: .listMarker),
-                        color: markerStyle.color,
-                    ),
-                ],
-                x: options.margins.left,
-                y: y,
-                applyBidi: false,
+            try drawLabel(
+                PDFTextRun(
+                    text: "\(number).",
+                    font: standardFont(for: markerStyle.fontRole),
+                    size: fontSize(for: .listMarker),
+                    color: markerStyle.color,
+                ),
+                direction: direction,
             )
             if let checkbox = item.checkbox {
-                try drawTaskCheckbox(checkbox, x: options.margins.left + Self.listIndent, baselineY: y)
+                try drawTaskCheckbox(checkbox, offset: Self.listIndent, direction: direction, baselineY: y)
             }
             endStructureElement(labelElement)
         } else if let checkbox = item.checkbox {
@@ -1539,7 +1560,7 @@ struct Layout {
                 .listLabel,
                 attributes: PDFTaggedContent.Attributes(alternateDescription: state),
             )
-            try drawTaskCheckbox(checkbox, x: options.margins.left, baselineY: y)
+            try drawTaskCheckbox(checkbox, offset: 0, direction: direction, baselineY: y)
             endStructureElement(labelElement)
         } else {
             // Unordered item. Draw the bullet through the same `.listMarker`
@@ -1548,33 +1569,18 @@ struct Layout {
             let markerFont = standardFont(for: markerStyle.fontRole)
             if let marker = unorderedMarkerText(for: markerFont) {
                 let labelElement = beginStructureElement(.listLabel)
-                try drawRuns(
-                    [
-                        PDFTextRun(
-                            text: marker,
-                            font: markerFont,
-                            size: fontSize(for: .listMarker),
-                            color: markerStyle.color,
-                        ),
-                    ],
-                    x: options.margins.left,
-                    y: y,
-                    applyBidi: false,
+                try drawLabel(
+                    PDFTextRun(
+                        text: marker,
+                        font: markerFont,
+                        size: fontSize(for: .listMarker),
+                        color: markerStyle.color,
+                    ),
+                    direction: direction,
                 )
                 endStructureElement(labelElement)
             }
         }
-        containerDepth += 1
-        defer { containerDepth -= 1 }
-        let savedLeft = options.margins.left
-        indentLeftMargin(by: indent)
-        let bodyElement = beginStructureElement(.listBody)
-        for block in item.blocks {
-            try render(block)
-        }
-        endStructureElement(bodyElement)
-        options.margins.left = savedLeft
-        endStructureElement(itemElement)
     }
 
     /// The unordered-list marker the font bound to `font` can actually draw, or
@@ -1680,7 +1686,7 @@ struct Layout {
         }
     }
 
-    /// Strokes a block quote's left rule down every page the quote occupies.
+    /// Strokes a block quote's rule, at the side its text begins at, down every page the quote occupies.
     ///
     /// Drawn after the quote's content rather than before it, which is safe: the
     /// rule sits in the 14pt gutter the quote opened, so it can never paint over
@@ -1744,12 +1750,14 @@ struct Layout {
     /// spoken text then tells a done task from an open one. A face that lacks these characters leaves the box without text.
     private mutating func drawTaskCheckbox(
         _ checkbox: MarkdownPDF.Input.Block.ListItem.Checkbox,
-        x: Double,
+        offset: Double,
+        direction: Direction,
         baselineY: Double,
     ) throws {
         markBlockQuoteContentDrawn()
+        let x = direction == .rightToLeft ? options.margins.left + contentWidth - offset - Self.boxWidth : options.margins.left + offset
         let size = max(7, options.baseFontSize * 0.72)
-        let boxX = x + max(0, (16 - size) / 2)
+        let boxX = x + max(0, (Self.boxWidth - size) / 2)
         let boxY = baselineY - size * 0.2
         let markerColor = style(for: .listMarker).color
         let marked = beginMarkedContentForCurrentElement()
@@ -5973,7 +5981,7 @@ struct Layout {
     /// several characters, enough to keep wrapping sane at any nesting depth.
     private static let minimumIndentedContentWidth: Double = 72
 
-    /// Indents the left margin for a nested container, but never so far that the
+    /// Indents the margin a nested container begins at, the left or the right, but never so far that the
     /// content column would drop below ``minimumIndentedContentWidth``.
     ///
     /// List items (`24`) and block quotes (`14`) both indent through here. Placing
@@ -5983,9 +5991,12 @@ struct Layout {
     /// exists to prevent. Past the clamp, further nesting of either kind stops
     /// indenting and content stays at the deepest usable column. The caller saves
     /// and restores the previous margin, so the clamp only bounds the descent.
-    private mutating func indentLeftMargin(by amount: Double) {
-        let deepest = options.pageSize.width - options.margins.right - Self.minimumIndentedContentWidth
-        options.margins.left = min(options.margins.left + amount, max(options.margins.left, deepest))
+    private mutating func indentMargin(by amount: Double, direction: Direction) {
+        let indent = min(amount, max(0, contentWidth - Self.minimumIndentedContentWidth))
+        switch direction {
+        case .leftToRight: options.margins.left += indent
+        case .rightToLeft: options.margins.right += indent
+        }
     }
 
     var contentWidth: Double {
