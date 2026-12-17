@@ -29,6 +29,10 @@ struct PDFTextRun {
     /// The inline formula this run is a piece of, if it is one.
     var formula: Formula?
 
+    /// The direction of the paragraph the run is of, when the paragraph holds text from right to left. Each of its lines has this one, whatever
+    /// the line begins with.
+    var paragraphDirection: BidiParagraphOrdering.Direction?
+
     init(
         text: String,
         font: StandardFont,

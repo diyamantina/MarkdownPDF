@@ -4,8 +4,8 @@ import Testing
 @Suite("Bidi paragraph ordering")
 struct BidiParagraphOrderingTests {
     @Test("Keeps LTR paragraphs in logical order")
-    func keepsLeftToRightParagraphsInLogicalOrder() throws {
-        let paragraph = try BidiParagraphOrdering().order("Alpha 123 beta")
+    func keepsLeftToRightParagraphsInLogicalOrder() {
+        let paragraph = BidiParagraphOrdering().order("Alpha 123 beta")
 
         #expect(paragraph.baseDirection == .leftToRight)
         #expect(paragraph.visualRuns == [
@@ -20,8 +20,8 @@ struct BidiParagraphOrderingTests {
     }
 
     @Test("Reverses RTL paragraph runs for visual order")
-    func reversesRightToLeftParagraphRunsForVisualOrder() throws {
-        let paragraph = try BidiParagraphOrdering().order(
+    func reversesRightToLeftParagraphRunsForVisualOrder() {
+        let paragraph = BidiParagraphOrdering().order(
             BidiFixtureText.hebrewABC + " " + BidiFixtureText.hebrewDE,
         )
 
@@ -38,8 +38,8 @@ struct BidiParagraphOrderingTests {
     }
 
     @Test("Orders mixed LTR and RTL runs in an LTR paragraph")
-    func ordersMixedRunsInLeftToRightParagraph() throws {
-        let paragraph = try BidiParagraphOrdering().order("abc " + BidiFixtureText.hebrewAB + " def")
+    func ordersMixedRunsInLeftToRightParagraph() {
+        let paragraph = BidiParagraphOrdering().order("abc " + BidiFixtureText.hebrewAB + " def")
 
         #expect(paragraph.baseDirection == .leftToRight)
         #expect(paragraph.visualRuns == [
@@ -68,8 +68,8 @@ struct BidiParagraphOrderingTests {
     }
 
     @Test("Keeps numbers LTR inside an RTL paragraph")
-    func keepsNumbersLeftToRightInsideRightToLeftParagraph() throws {
-        let paragraph = try BidiParagraphOrdering().order(BidiFixtureText.hebrewAB + " 123 " + BidiFixtureText.hebrewGD)
+    func keepsNumbersLeftToRightInsideRightToLeftParagraph() {
+        let paragraph = BidiParagraphOrdering().order(BidiFixtureText.hebrewAB + " 123 " + BidiFixtureText.hebrewGD)
 
         #expect(paragraph.baseDirection == .rightToLeft)
         #expect(paragraph.visualRuns == [
@@ -98,8 +98,8 @@ struct BidiParagraphOrderingTests {
     }
 
     @Test("Keeps Arabic-Indic numbers LTR inside an RTL paragraph")
-    func keepsArabicIndicNumbersLeftToRightInsideRightToLeftParagraph() throws {
-        let paragraph = try BidiParagraphOrdering().order(
+    func keepsArabicIndicNumbersLeftToRightInsideRightToLeftParagraph() {
+        let paragraph = BidiParagraphOrdering().order(
             BidiFixtureText.hebrewAB + " " + BidiFixtureText.arabicIndic12 + " " + BidiFixtureText.hebrewGD,
         )
 
@@ -130,8 +130,8 @@ struct BidiParagraphOrderingTests {
     }
 
     @Test("Mirrors paired punctuation in RTL visual runs")
-    func mirrorsPairedPunctuationInRightToLeftVisualRuns() throws {
-        let paragraph = try BidiParagraphOrdering().order(BidiFixtureText.hebrewAB + " (123) " + BidiFixtureText.hebrewGD)
+    func mirrorsPairedPunctuationInRightToLeftVisualRuns() {
+        let paragraph = BidiParagraphOrdering().order(BidiFixtureText.hebrewAB + " (123) " + BidiFixtureText.hebrewGD)
 
         #expect(paragraph.baseDirection == .rightToLeft)
         #expect(paragraph.visualRuns.map(\.displayText).joined() == BidiFixtureText.hebrewGDVisual + " (123) " + BidiFixtureText.hebrewABVisual)
@@ -146,41 +146,52 @@ struct BidiParagraphOrderingTests {
         #expect(!ordering.containsRightToLeftText("CODE 123"))
     }
 
-    @Test("Rejects explicit bidi formatting controls")
-    func rejectsExplicitBidiFormattingControls() throws {
-        let controls: [UInt32] = [
-            0x061C,
-            0x200E,
-            0x200F,
-            0x202A,
-            0x202B,
-            0x202C,
-            0x202D,
-            0x202E,
-            0x2066,
-            0x2067,
-            0x2068,
-            0x2069,
-        ]
+    /// The line as it stands on the page, from left to right.
+    private func drawn(_ text: String) -> String {
+        BidiParagraphOrdering().order(text).visualRuns.map(\.displayText).joined()
+    }
 
-        for value in controls {
-            guard let control = UnicodeScalar(value) else {
-                Issue.record("Invalid bidi control fixture")
-                continue
-            }
+    @Test("what stands between two words of one direction goes with them", arguments: [
+        // Two Hebrew words in an English sentence, two English ones in a Hebrew sentence.
+        ("see \u{5D0}\u{5D1} \u{5D2}\u{5D3} now", "see \u{5D3}\u{5D2} \u{5D1}\u{5D0} now"),
+        ("\u{5D0}\u{5D1} hello world \u{5D2}\u{5D3}", "\u{5D3}\u{5D2} hello world \u{5D1}\u{5D0}"),
+        ("\u{5D0} (b c) \u{5D2}", "\u{5D2} (b c) \u{5D0}"), ("a (\u{5D0} \u{5D1}) c", "a (\u{5D1} \u{5D0}) c"),
+        ("\u{5D0} \u{AB}\u{5D1}\u{BB}", "\u{AB}\u{5D1}\u{BB} \u{5D0}"),
+        ("\u{5D0}.", ".\u{5D0}"), ("a \u{5D0}.", "a \u{5D0}."),
+    ])
+    func between(_ text: String, _ expected: String) {
+        #expect(drawn(text) == expected)
+    }
 
-            do {
-                _ = try BidiParagraphOrdering().order("abc\(String(control))def")
-                Issue.record("Expected unsupported bidi control error")
-            } catch let error as BidiParagraphOrdering.ValidationError {
-                guard case let .unsupportedBidiControl(scalar, scalarOffset) = error else {
-                    Issue.record("Unexpected bidi error")
-                    return
-                }
-                #expect(scalar.value == value)
-                #expect(scalarOffset == 3)
-            }
-        }
+    @Test("a number keeps its digits and signs in their order", arguments: [
+        ("\u{5D0} 1,234 \u{5D1}", "\u{5D1} 1,234 \u{5D0}"), ("\u{5D0} 1,234.50 \u{5D1}", "\u{5D1} 1,234.50 \u{5D0}"), ("\u{5D0} 12:30 \u{5D1}", "\u{5D1} 12:30 \u{5D0}"),
+        ("\u{5D0} 50% \u{5D1}", "\u{5D1} 50% \u{5D0}"), ("\u{5D0} $50 \u{5D1}", "\u{5D1} $50 \u{5D0}"), ("\u{628} 1,234 \u{628}", "\u{628} 1,234 \u{628}"),
+        ("\u{628} \u{661}\u{66B}\u{662} \u{628}", "\u{628} \u{661}\u{66B}\u{662} \u{628}"), ("a \u{5D0} 1 2", "a 2 1 \u{5D0}"),
+        // Two numbers are two parts, and the line reads them from the right.
+        ("\u{5D0} 1 2 \u{5D1}", "\u{5D1} 2 1 \u{5D0}"),
+    ])
+    func numbers(_ text: String, _ expected: String) {
+        #expect(drawn(text) == expected)
+    }
+
+    @Test("a control orders the line and is not drawn", arguments: [
+        // A mark after the point puts it to the left of an English word in a Hebrew line.
+        ("\u{5D0} b.", ".b \u{5D0}"), ("\u{5D0} b.\u{200E}", "b. \u{5D0}"), ("a \u{5D0}!\u{200F} b", "a !\u{5D0} b"),
+        ("\u{202E}abc\u{202C}", "cba"), ("\u{2067}a \u{5D0}\u{2069}", "\u{5D0} a"), ("\u{2068}\u{5D0}\u{2069} 1", "\u{5D0} 1"), ("a\u{200E}b", "ab"), ("\u{200F}", ""),
+        // One that is never closed holds to the end of the line.
+        ("\u{202B}a \u{5D0}", "\u{5D0} a"),
+    ])
+    func controls(_ text: String, _ expected: String) {
+        #expect(drawn(text) == expected)
+    }
+
+    @Test("what is read is the text without its controls, each part where it stands")
+    func source() {
+        let runs = BidiParagraphOrdering().order("a\u{200E}b \u{5D0}\u{5B8}\u{5D1}").visualRuns
+        #expect(runs.map(\.sourceText) == ["ab ", "\u{5D0}\u{5B8}\u{5D1}"])
+        #expect(runs.map(\.sourceScalarRange) == [0 ..< 4, 4 ..< 7])
+        // A mark stays on its letter.
+        #expect(runs.map(\.displayText) == ["ab ", "\u{5D1}\u{5D0}\u{5B8}"])
     }
 }
 

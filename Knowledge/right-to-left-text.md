@@ -19,3 +19,27 @@ MEASURED with PDFKit on macOS: its text of a right-to-left page is the same with
 number that follows Arabic (an open gap, in `issues/`).
 
 UNVERIFIED: what other viewers give when this text is copied.
+
+## The order of a line of two directions
+
+DOCUMENTED: Unicode Standard Annex 9 for Unicode 17. MEASURED 2026-12-17 by `BidiConformanceTests` and `BidiLineTests`.
+
+- `MarkdownPDF.Bidi.Levels` gives every scalar its level, `BidiParagraphOrdering` makes runs of them, and `Layout.placedRuns` gives each piece of a line
+  its place. The pieces are drawn in the order they are read, so the structure of a tagged document and its links do not know of the places.
+- A space or a sign has no direction of its own. Between two parts of one direction it goes with them, else with the paragraph (N1, N2). An order that gives
+  it to the paragraph always looks right for one word and turns two words round.
+- The comma of "1,234" belongs to the number only between two digits of the same kind, and digits after an Arabic letter are Arabic ones (W2, W4).
+- The direction of a paragraph is found once, where it is wrapped, and travels with its runs. A line must not find its own.
+- A bracket has the code of the character that was written and the glyph of the other one, so copied text is right. Each such glyph needs a code of
+  its own in the font: `Bidi.mirroredNumber`. A list of only the ASCII ones stopped the document at a «.
+- A formula is one object (U+FFFC) for the order. Its parts stand from left to right.
+- In a line of code a quote and `//` between two Hebrew words run with them. That is the algorithm, not a fault, and editors show the same.
+
+To run the conformance files:
+
+```sh
+for file in BidiTest BidiCharacterTest; do curl -O https://www.unicode.org/Public/17.0.0/ucd/$file.txt; done
+BIDI_CONFORMANCE=$PWD swift test --filter BidiConformanceTests
+```
+
+For another release of Unicode, get its `DerivedBidiClass.txt`, `BidiBrackets.txt` and `BidiMirroring.txt` and run `scripts/bidi-tables.swift`.

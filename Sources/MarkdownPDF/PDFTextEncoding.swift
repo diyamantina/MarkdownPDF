@@ -34,9 +34,9 @@ enum PDFTextEncoding {
     /// default-ignorable for *glyph* purposes but are still semantically
     /// load-bearing, because dropping those changes meaning, not just appearance:
     /// - the explicit bidi controls (U+061C, U+200E/200F, U+202A...U+202E,
-    ///   U+2066...U+2069) drive paragraph ordering; `BidiParagraphOrdering` owns
-    ///   them and refuses text it cannot order rather than reorder it wrongly, so
-    ///   stripping them here would silently produce UBA-divergent visual order;
+    ///   U+2066...U+2069) drive paragraph ordering; `BidiParagraphOrdering` orders
+    ///   the line by them and leaves them out of what is drawn, so stripping them
+    ///   here would silently produce another order;
     /// - the line and paragraph separators (U+2028/U+2029) are Zl/Zp word
     ///   boundaries, not default-ignorable, so deleting one fuses the words it
     ///   split;

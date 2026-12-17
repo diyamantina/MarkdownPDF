@@ -43,6 +43,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - A PDF is made about six times as fast, and a long tagged one takes the time of its length: a list of 8000 items takes 0.9 seconds and tagged 1.7, it was
   5.4 and 22. The files are the same.
+- A line with Hebrew or Arabic and something else in it has the right order. "1,234" in a Hebrew sentence was drawn as "234,1" and "hello world" as
+  "world hello"; a line with bold text, a link, code or a formula was not ordered at all. The whole algorithm of Unicode 17 is in place (UAX 9), and
+  each line of a paragraph has the direction of the paragraph. Lines of code are ordered as well. Documents without such letters are the same.
+- A mark of direction, such as U+200F, no longer stops a document with Hebrew or Arabic in it, and is not drawn in any other.
 
 ### Upgrade note
 

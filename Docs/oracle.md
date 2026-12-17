@@ -114,18 +114,18 @@ empty, or when a suite named here is not in the test target.
 - **Authority**: `hb-shape` as an outside witness (`ArabicShaperTests`, `ArabicMarkPositioningTests`,
   `ArabicRenderIntegrationTests`, `HebrewShaperTests`); values recorded from fontTools and from CoreText
   (`GSUBContextualParsingTests`, `VerticalTextShaperTests`); Unicode data (`CanonicalCombiningClassTests`); cases
-  worked by hand (`BidiParagraphOrderingTests`, `ArabicContextualMatchTests`, `GPOSTableTests`,
+  worked by hand and, for the order of mixed lines, both conformance files of Unicode 17 (`BidiParagraphOrderingTests`, `BidiConformanceTests`, `ArabicContextualMatchTests`, `GPOSTableTests`,
   `GPOSValueRecordStrideTests`, `GDEFTableTests`, `OpenTypeClassDefTests`, `OpenTypeShaperTests`,
   `ShapedTextMappingTests`, `VerticalTextBlockTests`).
 - **Equivalence**: exact glyph ids, offsets in font units, and source text.
 - **Failure report**: the word as code points with both glyph runs.
-- **Cases**: handled: the domain above. Unsupported: other scripts and explicit bidi controls, with a typed error,
+- **Cases**: handled: the domain above. Unsupported: other scripts, with a typed error,
   and format 2 contextual lookups, which are passed over. Intentionally divergent: Thai and Khmer stay unbroken.
   Ineligible: `hb-shape` not installed, reported as skipped.
 - **Negative controls**: rules that must not match, leading marks, malformed GSUB and class tables.
 - **Parity**: none.
-- **Open**: bidirectional order is checked by hand cases, not by the Unicode conformance file (issue file
-  `2026-12-13-bidi-order-has-only-hand-cases`). Cases that need a macOS font are checked on macOS only.
+- **Open**: a control of direction that is opened in one line of a paragraph and closed in another (issue file
+  `2026-12-17-a-control-of-direction-ends-with-its-line`). Cases that need a macOS font are checked on macOS only.
 
 ## 5. Colour emoji and symbols
 

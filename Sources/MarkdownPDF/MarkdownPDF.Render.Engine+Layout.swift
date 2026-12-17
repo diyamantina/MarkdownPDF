@@ -154,6 +154,7 @@ extension PDFTextRun {
             isIndexable: isIndexable,
         )
         run.formula = formula
+        run.paragraphDirection = paragraphDirection
         return run
     }
 }

@@ -456,8 +456,13 @@ private struct TablePreparedRow {
     var cellLines: [[[PDFTextRun]]]
 }
 
-private struct BidiLine {
-    var visualRuns: [BidiPositionedRun]
+/// A run of a line of two directions, or the part of it that stands in one place.
+private struct PlacedRun {
+    var run: PDFTextRun
+    /// Where it begins at its left; nil for right after the run before it.
+    var x: Double?
+    /// What is drawn for it; empty for a run that is drawn as it is.
+    var pieces: [BidiPositionedRun] = []
 }
 
 private struct BidiPositionedRun {
@@ -4546,7 +4551,7 @@ struct Layout {
 
         var lineY = topY - padding - size
         for line in lines {
-            try drawRuns(line, x: options.margins.left + padding, y: lineY, applyBidi: false)
+            try drawRuns(line, x: options.margins.left + padding, y: lineY, direction: .leftToRight)
             lineY -= lineHeight
         }
         y = topY - height
@@ -4714,7 +4719,22 @@ struct Layout {
             lines.append(current)
         }
 
-        return lines
+        return withParagraphDirection(lines, of: runs)
+    }
+
+    private func withParagraphDirection(_ lines: [[PDFTextRun]], of runs: [PDFTextRun]) -> [[PDFTextRun]] {
+        let ordering = BidiParagraphOrdering()
+        guard runs.contains(where: { ordering.containsRightToLeftText($0.text) }) else {
+            return lines
+        }
+        let direction = ordering.direction(of: runs.map { $0.inlineMathBox == nil && $0.formula == nil ? $0.text : "\u{FFFC}" }.joined())
+        return lines.map { line in
+            line.map { run in
+                var run = run
+                run.paragraphDirection = direction
+                return run
+            }
+        }
     }
 
     private func splitOversizedToken(
@@ -4856,11 +4876,15 @@ struct Layout {
         return true
     }
 
+    /// Draws one line.
+    ///
+    /// - Parameter direction: The direction of the line; nil for that of the paragraph it is of.
     mutating func drawRuns(
         _ runs: [PDFTextRun],
         x: Double,
         y: Double,
         maxWidth: Double? = nil,
+        direction: BidiParagraphOrdering.Direction? = nil,
         applyBidi: Bool = true,
     ) throws {
         guard !runs.isEmpty else {
@@ -4884,20 +4908,14 @@ struct Layout {
 
         // A link the previous line ended inside goes on in this line when the line begins with the same link, below the previous line, on
         // the same page. Anything else ends it first.
-        let bidi = try applyBidi ? bidiLine(from: runs, x: x, maxWidth: maxWidth) : nil
-        let continued = takeSuspendedLink(continuedBy: runs, atY: y, usesBidi: bidi != nil)
+        let continued = takeSuspendedLink(continuedBy: runs, atY: y)
         // A formula the previous line ended inside is still the current element when this line goes on with it.
-        let formulaContinues = continuesOpenFormula(runs, usesBidi: bidi != nil)
+        let formulaContinues = continuesOpenFormula(runs)
+        // The runs stay in the order they are read, in a line of two directions too: the tagged content and the links follow it.
+        let placedRuns = try (applyBidi ? placedRuns(runs, x: x, maxWidth: maxWidth, direction: direction) : nil) ?? runs.map { PlacedRun(run: $0) }
 
         var marked = continued == nil && !formulaContinues ? beginMarkedContentForCurrentElement() : false
         defer { endMarkedContentIfNeeded(marked) }
-
-        if let bidi {
-            for run in bidi.visualRuns.sorted(by: { $0.sourceScalarOffset < $1.sourceScalarOffset }) {
-                try drawBidiPositionedRun(run, y: y)
-            }
-            return
-        }
 
         // In a tagged document the runs of one link are a `Link` structure element of their own, inside the block: the line's marked
         // content is split at the link's edges (ISO 32000-1, 14.8.4.4.2). `lineIsTagged` is false for an untagged document and
@@ -4924,7 +4942,9 @@ struct Layout {
         defer { endMarkedContentIfNeeded(formulaMarked) }
 
         var cursor = x
-        for run in runs {
+        for placed in placedRuns {
+            let run = placed.run
+            cursor = placed.x ?? cursor
             var destination: String?
             if lineIsTagged, run.inlineMathBox != nil || !run.text.isEmpty, let address = run.linkDestination, !address.isEmpty {
                 destination = address
@@ -4987,6 +5007,12 @@ struct Layout {
                 endStructureElement(formula)
                 currentPage.addLink(for: run, box: box, x: cursor, baselineY: y + run.baselineOffset)
                 cursor += box.width
+                continue
+            }
+            guard placed.pieces.isEmpty else {
+                for piece in placed.pieces {
+                    try drawBidiPositionedRun(piece, y: y)
+                }
                 continue
             }
             try currentPage.drawTextRun(
@@ -5061,12 +5087,11 @@ struct Layout {
     }
 
     /// The link kept open by the last line when `runs` go on with it, or nil, in which case it is ended.
-    private mutating func takeSuspendedLink(continuedBy runs: [PDFTextRun], atY y: Double, usesBidi: Bool) -> SuspendedLink? {
+    private mutating func takeSuspendedLink(continuedBy runs: [PDFTextRun], atY y: Double) -> SuspendedLink? {
         guard let link = suspendedLink else {
             return nil
         }
-        if !usesBidi,
-           taggedContentBuilder != nil,
+        if taggedContentBuilder != nil,
            markedContentDepth == 0,
            link.pageIndex == currentPageIndex,
            y < link.lastY,
@@ -5103,11 +5128,11 @@ struct Layout {
     }
 
     /// Whether this line goes on with the formula the last line ended inside. When it does not, the formula is ended.
-    private mutating func continuesOpenFormula(_ runs: [PDFTextRun], usesBidi: Bool) -> Bool {
+    private mutating func continuesOpenFormula(_ runs: [PDFTextRun]) -> Bool {
         guard let open = openFormula, markedContentDepth == 0 else {
             return false
         }
-        if !usesBidi, runs.first?.formula?.id == open.id {
+        if runs.first?.formula?.id == open.id {
             return true
         }
         endOpenFormula()
@@ -5135,44 +5160,73 @@ struct Layout {
         taggedContentBuilder?.addAnnotation(PDFTaggedContent.AnnotationRef(pageIndex: pageIndex, index: annotation))
     }
 
-    private func bidiLine(
-        from runs: [PDFTextRun],
-        x: Double,
-        maxWidth: Double?,
-    ) throws -> BidiLine? {
-        guard let template = runs.first,
-              runs.allSatisfy({ isSingleStyleBidiRun($0, matching: template) })
-        else {
-            return nil
-        }
-
-        let logicalText = runs.map(\.text).joined()
+    /// The runs of a line that holds text from right to left, in the order they are read, each with the place the ordering gives it; nil for
+    /// any other line.
+    ///
+    /// A formula is one object for the ordering: its parts stand from left to right, whatever is around it.
+    private func placedRuns(_ runs: [PDFTextRun], x: Double, maxWidth: Double?, direction: BidiParagraphOrdering.Direction?) throws -> [PlacedRun]? {
         let ordering = BidiParagraphOrdering()
-        guard ordering.containsRightToLeftText(logicalText) else {
+        let isOrdered = runs.contains { $0.inlineMathBox == nil && $0.formula == nil && ordering.containsRightToLeftText($0.text) }
+        guard isOrdered || runs.contains(where: { $0.paragraphDirection == .rightToLeft }) else {
             return nil
         }
 
-        let paragraph = try ordering.order(logicalText)
+        var parts: [(runs: [PDFTextRun], text: String, start: Int)] = []
+        var end = 0
+        for run in runs {
+            let isObject = run.inlineMathBox != nil || run.formula != nil
+            if let last = parts.last?.runs.last, isObject ? run.formula != nil && last.formula?.id == run.formula?.id : hasSameStyle(run, last) {
+                parts[parts.count - 1].runs.append(run)
+                guard !isObject else {
+                    continue
+                }
+                parts[parts.count - 1].text += run.text
+            } else {
+                parts.append((runs: [run], text: isObject ? "\u{FFFC}" : run.text, start: end))
+            }
+            end += isObject ? 1 : run.text.unicodeScalars.count
+        }
+
+        let text = parts.map(\.text).joined()
+        let direction = direction ?? runs.lazy.compactMap(\.paragraphDirection).first
+        let paragraph = ordering.order(text, direction: direction, boundaries: Set(parts.map(\.start)))
+        let visual = paragraph.visualRuns.compactMap { run in
+            parts.last { $0.start <= run.sourceScalarRange.lowerBound && !$0.text.isEmpty }.map { (run: run, part: $0) }
+        }
         // Measure each run from its LOGICAL source text, not the visually reordered
         // display text: a cursive run must be shaped in logical order to get its
         // (ligated) width, and for a non-joining run the width is the same either way
         // since advances do not depend on order.
-        let logicalRuns = paragraph.visualRuns.map { run in
-            template.withText(run.sourceText)
-        }
-        let lineWidth = try textWidth(logicalRuns)
+        let widths = try visual.map { try $0.part.text == "\u{FFFC}" ? textWidth($0.part.runs) : textWidth($0.part.runs[0].withText($0.run.sourceText)) }
         var cursor = x
         if paragraph.baseDirection == .rightToLeft, let maxWidth {
-            cursor += max(0, maxWidth - lineWidth)
+            // The space at the end of the line hangs past the measure, at its left here.
+            let hanging = try textWidth(runs) - inkWidth(ofLine: runs)
+            cursor += max(0, maxWidth - widths.reduce(0, +) + hanging) - hanging
         }
 
-        var positionedRuns: [BidiPositionedRun] = []
-        for run in paragraph.visualRuns {
-            let positioned = try positionedBidiRuns(for: run, template: template, x: cursor)
-            positionedRuns.append(contentsOf: positioned)
-            cursor += try textWidth(template.withText(run.sourceText))
+        var placed: [(offset: Int, runs: [PlacedRun])] = []
+        for ((run, part), width) in zip(visual, widths) {
+            if part.text == "\u{FFFC}" {
+                let object = part.runs.enumerated().map { PlacedRun(run: $1, x: $0 == 0 ? cursor : nil) }
+                placed.append((run.sourceScalarRange.lowerBound, object))
+            } else {
+                var template = part.runs[0].withText(run.sourceText)
+                // A run in several places is one target for links, where it begins.
+                if visual.contains(where: { $0.part.start == part.start && $0.run.sourceScalarRange.lowerBound < run.sourceScalarRange.lowerBound }) {
+                    template.namedDestination = nil
+                }
+                let pieces = try positionedBidiRuns(for: run, template: template, x: cursor).sorted { $0.sourceScalarOffset < $1.sourceScalarOffset }
+                placed.append((run.sourceScalarRange.lowerBound, [PlacedRun(run: template, x: cursor, pieces: pieces)]))
+            }
+            cursor += width
         }
-        return BidiLine(visualRuns: positionedRuns)
+        // A run without text is only the name of a place.
+        for part in parts where part.text.isEmpty {
+            let next = placed.filter { $0.offset >= part.start }.min { $0.offset < $1.offset }
+            placed.append((part.start, part.runs.map { PlacedRun(run: $0, x: next?.runs.first?.x ?? x) }))
+        }
+        return placed.sorted { $0.offset < $1.offset }.flatMap(\.runs)
     }
 
     private func drawBidiPositionedRun(_ run: BidiPositionedRun, y: Double) throws {
@@ -5215,13 +5269,15 @@ struct Layout {
         )
     }
 
-    private func isSingleStyleBidiRun(_ run: PDFTextRun, matching template: PDFTextRun) -> Bool {
-        run.font == template.font
+    /// Whether two neighbours are drawn as one text.
+    private func hasSameStyle(_ run: PDFTextRun, _ template: PDFTextRun) -> Bool {
+        template.inlineMathBox == nil && template.formula == nil && !run.text.isEmpty && !template.text.isEmpty
+            && run.font == template.font
             && run.size == template.size
             && run.color == template.color
             && run.underline == template.underline
             && run.strikethrough == template.strikethrough
-            && run.linkDestination == nil
+            && run.linkDestination == template.linkDestination
             && run.baselineOffset == template.baselineOffset
             && run.namedDestination == nil
     }
@@ -5231,6 +5287,23 @@ struct Layout {
         template: PDFTextRun,
         x: Double,
     ) throws -> [BidiPositionedRun] {
+        // A bracket is drawn as its mirror image, which the shapers below do not do. It joins with nothing, so the run may end at it.
+        if run.direction == .rightToLeft, ArabicShaper.containsJoiningScript(run.sourceText) || HebrewShaper.containsPointedHebrew(run.sourceText),
+           run.sourceText.count > 1, let bracket = run.sourceText.firstIndex(where: { BidiParagraphOrdering.mirrored($0) != $0 })
+        {
+            let after = run.sourceText.index(after: bracket)
+            var cursor = x
+            var end = run.sourceScalarRange.upperBound
+            var pieces: [BidiPositionedRun] = []
+            for text in [run.sourceText[after...], run.sourceText[bracket ..< after], run.sourceText[..<bracket]] where !text.isEmpty {
+                let start = end - text.unicodeScalars.count
+                let part = BidiParagraphOrdering.Run(rightToLeft: String(text), at: start ..< end, level: run.embeddingLevel)
+                pieces += try positionedBidiRuns(for: part, template: template, x: cursor)
+                cursor += try textWidth(template.withText(part.sourceText))
+                end = start
+            }
+            return pieces
+        }
         // A cursive run (Arabic and the other joining scripts) must be shaped as a
         // whole in LOGICAL order, because a letter's form depends on its neighbours.
         // The per-character path below would shape each letter in isolation, so it is
@@ -5364,26 +5437,7 @@ struct Layout {
     }
 
     private func mirroredPairOffset(source: UnicodeScalar, display: UnicodeScalar) -> UInt16? {
-        switch (source.value, display.value) {
-        case (0x28, 0x29):
-            1
-        case (0x29, 0x28):
-            2
-        case (0x3C, 0x3E):
-            3
-        case (0x3E, 0x3C):
-            4
-        case (0x5B, 0x5D):
-            5
-        case (0x5D, 0x5B):
-            6
-        case (0x7B, 0x7D):
-            7
-        case (0x7D, 0x7B):
-            8
-        default:
-            nil
-        }
+        MarkdownPDF.Bidi.mirrored(source) == display ? MarkdownPDF.Bidi.mirroredNumber(of: source) : nil
     }
 
     private func onlyScalar(in text: String) -> UnicodeScalar? {

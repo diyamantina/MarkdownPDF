@@ -1,3 +1,4 @@
+/// The parts of a line in the order they stand on the page, by the Unicode Bidirectional Algorithm (`MarkdownPDF.Bidi.Levels`).
 struct BidiParagraphOrdering {
     enum Direction: Equatable {
         case leftToRight
@@ -10,256 +11,98 @@ struct BidiParagraphOrdering {
     }
 
     struct Run: Equatable {
+        /// Where the run stands in the text, with the controls inside it.
         var sourceScalarRange: Range<Int>
+        /// The text as it is read, without controls.
         var sourceText: String
+        /// The text from left to right, its brackets turned round where it runs from right to left.
         var displayText: String
         var direction: Direction
         var embeddingLevel: Int
     }
 
-    enum ValidationError: Error, Equatable {
-        case unsupportedBidiControl(scalar: UnicodeScalar, scalarOffset: Int)
-    }
-
-    func order(_ text: String) throws -> Paragraph {
-        let units = try bidiUnits(in: text)
-        let baseDirection = paragraphBaseDirection(for: units)
-        let logicalRuns = logicalRuns(for: units, baseDirection: baseDirection)
-        let visualRuns = baseDirection == .leftToRight ? logicalRuns : logicalRuns.reversed()
-        return Paragraph(baseDirection: baseDirection, visualRuns: visualRuns.map(displayRun))
-    }
-
-    func containsRightToLeftText(_ text: String) -> Bool {
-        text.unicodeScalars.contains(where: isRightToLeftScalar)
-    }
-
-    private func bidiUnits(in text: String) throws -> [BidiUnit] {
-        var units: [BidiUnit] = []
-        var index = text.startIndex
-        var scalarOffset = 0
-        while index < text.endIndex {
-            let nextIndex = text.index(after: index)
-            let unitText = String(text[index ..< nextIndex])
-            let scalars = Array(unitText.unicodeScalars)
-            let scalarRange = scalarOffset ..< scalarOffset + scalars.count
-            if let unsupportedIndex = scalars.firstIndex(where: isUnsupportedBidiControl) {
-                let unsupported = scalars[unsupportedIndex]
-                throw ValidationError.unsupportedBidiControl(
-                    scalar: unsupported,
-                    scalarOffset: scalarRange.lowerBound + unsupportedIndex,
-                )
-            }
-
-            units.append(BidiUnit(
-                text: unitText,
-                scalarRange: scalarRange,
-                bidiClass: bidiClass(for: scalars),
-            ))
-            scalarOffset = scalarRange.upperBound
-            index = nextIndex
-        }
-        return units
-    }
-
-    private func paragraphBaseDirection(for units: [BidiUnit]) -> Direction {
-        for unit in units {
-            switch unit.bidiClass {
-            case .leftToRight:
-                return .leftToRight
-            case .rightToLeft:
-                return .rightToLeft
-            case .number, .neutral:
+    /// - Parameters:
+    ///   - direction: The direction of the paragraph the line is of; nil to take it from the line.
+    ///   - boundaries: Scalar offsets at which a run begins although the direction goes on, where the style changes for example.
+    func order(_ text: String, direction: Direction? = nil, boundaries: Set<Int> = []) -> Paragraph {
+        let levels = MarkdownPDF.Bidi.Levels(Array(text.unicodeScalars), direction: direction.map { $0 == .leftToRight ? 0 : 1 })
+        var runs: [Run] = []
+        var offset = 0
+        var level = levels.base
+        for character in text {
+            let range = offset ..< offset + character.unicodeScalars.count
+            offset = range.upperBound
+            // A control has done its work. What else was taken out, a joiner for example, stays with the character before it.
+            guard !character.unicodeScalars.allSatisfy(Self.isControl) else {
                 continue
             }
-        }
-        return .leftToRight
-    }
-
-    private func logicalRuns(for units: [BidiUnit], baseDirection: Direction) -> [Run] {
-        var runs: [Run] = []
-        for unit in units {
-            let direction = resolvedDirection(for: unit.bidiClass, baseDirection: baseDirection)
-            let level = embeddingLevel(for: direction, baseDirection: baseDirection)
-            if let last = runs.last,
-               last.direction == direction,
-               last.embeddingLevel == level,
-               last.sourceScalarRange.upperBound == unit.scalarRange.lowerBound
-            {
-                runs[runs.count - 1] = Run(
-                    sourceScalarRange: last.sourceScalarRange.lowerBound ..< unit.scalarRange.upperBound,
-                    sourceText: last.sourceText + unit.text,
-                    displayText: "",
-                    direction: direction,
-                    embeddingLevel: level,
-                )
+            level = levels.levels[range].lazy.compactMap(\.self).first ?? level
+            if let last = runs.last, last.embeddingLevel == Int(level), (last.sourceScalarRange.upperBound ... range.lowerBound).allSatisfy({ !boundaries.contains($0) }) {
+                runs[runs.count - 1].sourceScalarRange = last.sourceScalarRange.lowerBound ..< range.upperBound
+                runs[runs.count - 1].sourceText.append(character)
             } else {
                 runs.append(Run(
-                    sourceScalarRange: unit.scalarRange,
-                    sourceText: unit.text,
+                    sourceScalarRange: range,
+                    sourceText: String(character),
                     displayText: "",
-                    direction: direction,
-                    embeddingLevel: level,
+                    direction: level.isMultiple(of: 2) ? .leftToRight : .rightToLeft,
+                    embeddingLevel: Int(level),
                 ))
             }
         }
-        return runs
+        MarkdownPDF.Bidi.Levels.reorder(&runs) { UInt8($0.embeddingLevel) }
+        for index in runs.indices {
+            let run = runs[index]
+            if run.direction == .rightToLeft {
+                runs[index] = Run(rightToLeft: run.sourceText, at: run.sourceScalarRange, level: run.embeddingLevel)
+            } else {
+                runs[index].displayText = run.sourceText
+            }
+        }
+        return Paragraph(baseDirection: levels.base == 0 ? .leftToRight : .rightToLeft, visualRuns: runs)
     }
 
-    private func displayRun(_ run: Run) -> Run {
-        Run(
-            sourceScalarRange: run.sourceScalarRange,
-            sourceText: run.sourceText,
-            displayText: run.direction == .rightToLeft ? mirroredReversedText(run.sourceText) : run.sourceText,
-            direction: run.direction,
-            embeddingLevel: run.embeddingLevel,
+    /// The direction of a paragraph from its first letter that has one; from left to right when there is none.
+    func direction(of text: String) -> Direction {
+        MarkdownPDF.Bidi.Levels(text.unicodeScalars.map { $0 == "\n" ? " " : $0 }).base == 0 ? .leftToRight : .rightToLeft
+    }
+
+    /// Whether the line has to be ordered at all: it holds a letter that runs from right to left, or a control.
+    func containsRightToLeftText(_ text: String) -> Bool {
+        text.unicodeScalars.contains { scalar in
+            guard scalar.value >= 0x0590 else {
+                return false
+            }
+            let type = MarkdownPDF.Bidi.Class(scalar)
+            return type == .rightToLeft || type == .arabicLetter || type == .arabicNumber || Self.isControl(scalar)
+        }
+    }
+
+    /// The controls of direction, which have no glyph: the marks, the embeddings, the overrides and the isolates.
+    private static func isControl(_ scalar: UnicodeScalar) -> Bool {
+        switch scalar.value {
+        case 0x061C, 0x200E ... 0x200F, 0x202A ... 0x202E, 0x2066 ... 0x2069: true
+        default: false
+        }
+    }
+
+    /// The character whose glyph stands for this one in text from right to left: a bracket turned round, or the same.
+    static func mirrored(_ character: Character) -> Character {
+        guard character.unicodeScalars.count == 1, let scalar = character.unicodeScalars.first else {
+            return character
+        }
+        return MarkdownPDF.Bidi.mirrored(scalar).map(Character.init) ?? character
+    }
+}
+
+extension BidiParagraphOrdering.Run {
+    init(rightToLeft text: String, at range: Range<Int>, level: Int) {
+        self.init(
+            sourceScalarRange: range,
+            sourceText: text,
+            displayText: String(text.reversed().map(BidiParagraphOrdering.mirrored)),
+            direction: .rightToLeft,
+            embeddingLevel: level,
         )
     }
-
-    private func mirroredReversedText(_ text: String) -> String {
-        String(text.reversed().map(mirroredCharacter))
-    }
-
-    private func mirroredCharacter(_ character: Character) -> Character {
-        guard let scalar = character.unicodeScalars.first,
-              character.unicodeScalars.count == 1
-        else {
-            return character
-        }
-
-        switch scalar.value {
-        case 0x28:
-            return ")"
-        case 0x29:
-            return "("
-        case 0x3C:
-            return ">"
-        case 0x3E:
-            return "<"
-        case 0x5B:
-            return "]"
-        case 0x5D:
-            return "["
-        case 0x7B:
-            return "}"
-        case 0x7D:
-            return "{"
-        default:
-            return character
-        }
-    }
-
-    private func resolvedDirection(for bidiClass: BidiClass, baseDirection: Direction) -> Direction {
-        switch bidiClass {
-        case .leftToRight, .number:
-            .leftToRight
-        case .rightToLeft:
-            .rightToLeft
-        case .neutral:
-            baseDirection
-        }
-    }
-
-    private func embeddingLevel(for direction: Direction, baseDirection: Direction) -> Int {
-        switch (baseDirection, direction) {
-        case (.leftToRight, .leftToRight):
-            0
-        case (.leftToRight, .rightToLeft):
-            1
-        case (.rightToLeft, .rightToLeft):
-            1
-        case (.rightToLeft, .leftToRight):
-            2
-        }
-    }
-
-    private func bidiClass(for scalars: [UnicodeScalar]) -> BidiClass {
-        if scalars.allSatisfy(isNeutral) {
-            return .neutral
-        }
-        if scalars.allSatisfy(isNumber) {
-            return .number
-        }
-        if scalars.contains(where: isRightToLeftScalar) {
-            return .rightToLeft
-        }
-        if scalars.contains(where: isLeftToRightScalar) {
-            return .leftToRight
-        }
-        return .neutral
-    }
-
-    private func isUnsupportedBidiControl(_ scalar: UnicodeScalar) -> Bool {
-        switch scalar.value {
-        case 0x061C,
-             0x200E ... 0x200F,
-             0x202A ... 0x202E,
-             0x2066 ... 0x2069:
-            true
-        default:
-            false
-        }
-    }
-
-    private func isRightToLeftScalar(_ scalar: UnicodeScalar) -> Bool {
-        switch scalar.value {
-        case 0x0590 ... 0x05FF,
-             0x0600 ... 0x06FF,
-             0x0750 ... 0x077F,
-             0x08A0 ... 0x08FF,
-             0xFB1D ... 0xFDFF,
-             0xFE70 ... 0xFEFF:
-            true
-        default:
-            false
-        }
-    }
-
-    private func isNumber(_ scalar: UnicodeScalar) -> Bool {
-        switch scalar.value {
-        case 0x30 ... 0x39,
-             0x0660 ... 0x0669,
-             0x06F0 ... 0x06F9:
-            true
-        default:
-            false
-        }
-    }
-
-    private func isLeftToRightScalar(_ scalar: UnicodeScalar) -> Bool {
-        switch scalar.value {
-        case 0x41 ... 0x5A,
-             0x61 ... 0x7A,
-             0x00C0 ... 0x024F:
-            true
-        default:
-            false
-        }
-    }
-
-    private func isNeutral(_ scalar: UnicodeScalar) -> Bool {
-        switch scalar.value {
-        case 0x09 ... 0x0D,
-             0x20,
-             0x21 ... 0x2F,
-             0x3A ... 0x40,
-             0x5B ... 0x60,
-             0x7B ... 0x7E:
-            true
-        default:
-            false
-        }
-    }
-}
-
-private struct BidiUnit: Equatable {
-    var text: String
-    var scalarRange: Range<Int>
-    var bidiClass: BidiClass
-}
-
-private enum BidiClass: Equatable {
-    case leftToRight
-    case rightToLeft
-    case number
-    case neutral
 }

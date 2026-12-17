@@ -564,14 +564,11 @@ struct MarkdownPDFRendererTests {
         #expect(run.text == "foo\u{2028}bar")
     }
 
-    @Test("An explicit bidi control still refuses ordering rather than reordering wrongly")
-    func explicitBidiControlStillRefuses() {
-        // The strip must not defang BidiParagraphOrdering's correct-or-refuse
-        // posture: an RLO inside a paragraph with RTL text has no supported
-        // ordering, so the engine refuses instead of painting a UBA-divergent order.
-        #expect(throws: BidiParagraphOrdering.ValidationError.self) {
-            _ = try BidiParagraphOrdering().order("abc \u{202E}xy\u{202C} \u{05D0}\u{05D1}")
-        }
+    @Test("An explicit bidi control stays in a run, where it orders the line")
+    func explicitBidiControlStays() {
+        let text = "abc \u{202E}xy\u{202C} \u{05D0}\u{05D1}"
+        #expect(PDFTextRun(text: text, font: .helvetica, size: 10).text == text)
+        #expect(BidiParagraphOrdering().order(text).visualRuns.map(\.displayText).joined() == "abc \u{05D1}\u{05D0} yx")
     }
 
     @Test("A visible scalar the embedded font lacks renders as notdef, not a whole-document abort", arguments: [
