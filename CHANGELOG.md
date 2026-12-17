@@ -28,7 +28,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   A list nested by a tab is nested. Headings of level 4 to 6 no longer need an empty line before them.
 - Links and pictures by reference, `[text][name]` with `[name]: address`, work, and the definition leaves nothing on the page.
 - The text after a table has the same space above it as the text before has below. It stood close under the table, and at large sizes, as on a
-  slide, the letters were drawn over its border. Every PDF with a table changes by this.
+  slide, the letters were drawn over its border. A PDF changes when something
+  stands below a table in it.
 - A fraction, a root or any other part of a formula that is drawn as a box is part of the link it stands in. It could not be pressed, and a link
   with nothing else in it was lost.
 - The text after a rule, `***`, keeps clear of it at large sizes. At the usual 11 points nothing moves.
