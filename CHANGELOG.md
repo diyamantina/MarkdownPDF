@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- `*`, `_` and `~~` pair by the rules of CommonMark 0.31.2. `snake_case_name` lost its underscores, `two * three * four` its stars, and
+  `***both***` was drawn with stars. Markers with a space beside them, as in `** bold **`, no longer make bold: they stay in the text.
+
 ### Changed
 
 - Formulas have the sizes of TeX: the parts of a displayed fraction and the content of a root are as large as the text, the parts of a
