@@ -47,6 +47,7 @@ struct PDFLinkedImageTests {
         }
         #expect(try pages.map(\.text) == MarkdownPDF.Inspect.Reader(data: plain).pages.map(\.text))
         try PDFValidation.requireSoundStructure(linked, name: "linked-image-\(tagged)")
+        try PDFValidation.writeArtifact(linked, name: "linked-image-\(tagged).pdf")
     }
 
     @Test("a paragraph holds the link, the link holds the figure and one annotation, and the figure has the words")

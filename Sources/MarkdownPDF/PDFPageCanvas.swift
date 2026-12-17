@@ -260,6 +260,25 @@ final class PDFPageCanvas {
         drawOutline(glyphs.segments(of: glyph), color: color, scale: 1, x: x, y: y)
     }
 
+    /// A run that is in the page and not on it, for a drawing that stands for text.
+    func drawInvisibleText(_ run: PDFTextRun, x: Double, y: Double, embeddedFonts: PDFEmbeddedFontCatalog) throws {
+        if let entry = embeddedFonts.entry(for: run.font) {
+            let mapping = try embeddedFonts.shapedMapping(for: run, entry: entry)
+            try drawInvisibleCIDText(mapping: mapping, fontResource: entry.resource, fontSize: run.size, x: x, y: y)
+            return
+        }
+        resourceUsage.useFont(run.font)
+        contentStream.append([
+            .beginText,
+            .setTextRenderingMode(3),
+            .setFont(PDFSyntax.Name(run.font.rawValue), size: run.size),
+            .moveText(x: x, y: y),
+            .showText(PDFSyntax.LiteralString(run.portableText)),
+            .setTextRenderingMode(0),
+            .endText,
+        ])
+    }
+
     /// Text that is in the page and not on it (render mode 3): the glyph is registered with the font and carries its text for extraction, and paints
     /// nothing.
     private func drawInvisibleCIDText(

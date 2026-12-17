@@ -14,6 +14,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - A picture inside a link is drawn, and the link covers it: `[![Buy the book](button.png)](https://example.com)`. It printed its Markdown on
   the page. When the picture cannot be drawn (it is on the web, or missing), or stands among other words, its words are the text of the link.
 - Links and pictures are read by the rules of CommonMark 0.31.2. Words in parentheses, as in `[sic](see there)`, are no link any more.
+- The box of a task says its state: `[x]` or `[ ]` is in the text of the page, so it is copied, searched and read, and in a tagged PDF its label
+  says "done" or "not done". A numbered task, `1. [x] one`, shows its box; it was left out.
 - Links and pictures by reference, `[text][name]` with `[name]: address`, work, and the definition leaves nothing on the page.
 
 ### Upgrade note

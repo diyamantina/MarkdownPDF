@@ -1471,13 +1471,22 @@ struct Layout {
         y -= listTrailingSpacing
     }
 
+    /// How far the text of a list item stands from the left of its marker, and how much further when a box follows the number.
+    private static let listIndent = 24.0
+    private static let boxAfterNumberWidth = 18.0
+
     /// Draws one list item: its marker, then its blocks, indented. `number` is the
-    /// label of an ordered item, nil for a bullet or a task.
+    /// label of an ordered item, nil for a bullet or a task. A numbered task has both, the number first.
     private mutating func renderListItem(_ item: MarkdownPDF.Input.Block.ListItem, number: Int?) throws {
         let itemElement = beginStructureElement(.listItem)
-        ensureSpace(leadingBlockHeight(of: item))
+        let indent = Self.listIndent + (number != nil && item.checkbox != nil ? Self.boxAfterNumberWidth : 0)
+        ensureSpace(leadingBlockHeight(of: item, indent: indent))
+        let state = item.checkbox.map { $0 == .checked ? "done" : "not done" }
         if let number {
-            let labelElement = beginStructureElement(.listLabel)
+            let labelElement = beginStructureElement(
+                .listLabel,
+                attributes: PDFTaggedContent.Attributes(alternateDescription: state.map { "\(number). \($0)" }),
+            )
             let markerStyle = style(for: .listMarker)
             try drawRuns(
                 [
@@ -1492,10 +1501,16 @@ struct Layout {
                 y: y,
                 applyBidi: false,
             )
+            if let checkbox = item.checkbox {
+                try drawTaskCheckbox(checkbox, x: options.margins.left + Self.listIndent, baselineY: y)
+            }
             endStructureElement(labelElement)
         } else if let checkbox = item.checkbox {
-            let labelElement = beginStructureElement(.listLabel)
-            drawTaskCheckbox(checkbox, x: options.margins.left, baselineY: y)
+            let labelElement = beginStructureElement(
+                .listLabel,
+                attributes: PDFTaggedContent.Attributes(alternateDescription: state),
+            )
+            try drawTaskCheckbox(checkbox, x: options.margins.left, baselineY: y)
             endStructureElement(labelElement)
         } else {
             // Unordered item. Draw the bullet through the same `.listMarker`
@@ -1523,7 +1538,7 @@ struct Layout {
         containerDepth += 1
         defer { containerDepth -= 1 }
         let savedLeft = options.margins.left
-        indentLeftMargin(by: 24)
+        indentLeftMargin(by: indent)
         let bodyElement = beginStructureElement(.listBody)
         for block in item.blocks {
             try render(block)
@@ -1579,9 +1594,8 @@ struct Layout {
     /// such an item strands the marker at the bottom of one page while its image
     /// starts the next. Reserve the figure's real height instead.
     ///
-    /// The width available to the body is `contentWidth - 24`, because
-    /// ``renderList(items:start:)`` indents `margins.left` by 24 after the marker.
-    private mutating func leadingBlockHeight(of item: MarkdownPDF.Input.Block.ListItem) -> Double {
+    /// The width available to the body is `contentWidth - indent`, because the item indents `margins.left` by it after the marker.
+    private mutating func leadingBlockHeight(of item: MarkdownPDF.Input.Block.ListItem, indent: Double) -> Double {
         guard case let .paragraph(content)? = item.blocks.first,
               let picture = StandaloneImage(content),
               !picture.isRemote,
@@ -1590,7 +1604,7 @@ struct Layout {
             return bodyLineHeight
         }
 
-        let maxWidth = max(1, contentWidth - 24)
+        let maxWidth = max(1, contentWidth - indent)
         let maxHeight = imageMaxHeight
         let scale = min(1, maxWidth / Double(image.width), maxHeight / Double(image.height))
         return Double(image.height) * scale
@@ -1697,11 +1711,13 @@ struct Layout {
         }
     }
 
+    /// Draws the box of a task. Its state is in the page as text too, `[x]` or `[ ]`, which paints nothing: a copied, searched or
+    /// spoken text then tells a done task from an open one. A face that lacks these characters leaves the box without text.
     private mutating func drawTaskCheckbox(
         _ checkbox: MarkdownPDF.Input.Block.ListItem.Checkbox,
         x: Double,
         baselineY: Double,
-    ) {
+    ) throws {
         markBlockQuoteContentDrawn()
         let size = max(7, options.baseFontSize * 0.72)
         let boxX = x + max(0, (16 - size) / 2)
@@ -1727,6 +1743,13 @@ struct Layout {
                 width: 1.0,
                 color: markerColor,
             )
+        }
+        let text = checkbox == .checked ? "[x]" : "[ ]"
+        let font = standardFont(for: style(for: .listMarker).fontRole)
+        // A conforming file holds no font that is not embedded.
+        if embeddedFonts.entry(for: font) == nil ? !options.conformance.isEnabled : embeddedFonts.covers(text, font: font) {
+            let run = PDFTextRun(text: text, font: font, size: fontSize(for: .listMarker), color: markerColor)
+            try currentPage.drawInvisibleText(run, x: x, y: baselineY, embeddedFonts: embeddedFonts)
         }
         endMarkedContentIfNeeded(marked)
     }
