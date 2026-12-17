@@ -166,8 +166,9 @@ empty, or when a suite named here is not in the test target.
 - **Negative controls**: overlapping words, collisions hidden behind columns, over-printed text and a glyph without
   width are each rejected by the layout check.
 - **Parity**: none.
-- **Open**: the examples of the CommonMark specification are not run as a set, so which of them this reader meets is
-  unknown (issue file `2026-12-13-the-commonmark-examples-are-not-run`).
+- **Checked in the reader's own repository**: all 652 examples of the CommonMark specification run there as a set. 615 are met, each of the other
+  37 is named with its reason (ExtendedMarkdown, `Knowledge/specification-examples.md`).
+- **Open**: nothing named.
 
 ## 7. Drawn content: charts, Mermaid, tiles, code highlighting
 

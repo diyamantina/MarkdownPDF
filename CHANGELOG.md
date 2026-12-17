@@ -62,6 +62,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   as they are written.
 - A heading that ends in a word with a number sign, as "C#", keeps the sign, and a mail address in angle brackets is a link to it.
 
+- A block of code may be marked by its indent of four spaces or a tab. Its lines ran together into a paragraph. A list, a table or a fence that is
+  set in as a whole stays what it is.
+- A note goes on over an empty line when its next paragraph is set in. Its second paragraph stood in the text.
+
 ### Upgrade note
 
 - Code is coloured by default now. `CodeSyntaxHighlighting.disabled` draws it in one colour as before. Lines, pages and the copied text are the same
@@ -72,6 +76,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   keep it apart.
 - A list right under a line of text needs an empty line before it when it starts with another number than 1 or stands four columns in. Without
   one it is text of the line above, as on a web page.
+- Text set in by four spaces or a tab after an empty line is a block of code, as on a web page. Text that is set in for its looks alone loses
+  its spaces, or is written as a quote.
 - An address with a space is no address: write `%20` for the space, or put the address in angle brackets, `![a](<my file.png>)`.
 
 ### Changed
