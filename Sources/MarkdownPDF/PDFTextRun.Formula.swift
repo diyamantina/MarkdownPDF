@@ -8,7 +8,5 @@ extension PDFTextRun {
         let id = UUID()
         /// The spoken form of the whole formula.
         let spoken: String
-        /// Whether any part of it is drawn as text. Only text carries a link annotation, so only then does a link go around the formula.
-        let drawsText: Bool
     }
 }

@@ -4295,7 +4295,7 @@ struct Layout {
         guard !spoken.allSatisfy(\.isWhitespace) else {
             return runs
         }
-        let formula = PDFTextRun.Formula(spoken: spoken, drawsText: runs.contains { $0.inlineMathBox == nil && !$0.text.isEmpty })
+        let formula = PDFTextRun.Formula(spoken: spoken)
         return runs.map {
             var run = $0
             run.formula = formula
@@ -4932,8 +4932,7 @@ struct Layout {
         var cursor = x
         for run in runs {
             var destination: String?
-            let takesLink = run.formula?.drawsText ?? (run.inlineMathBox == nil && !run.text.isEmpty)
-            if lineIsTagged, takesLink, let address = run.linkDestination, !address.isEmpty {
+            if lineIsTagged, run.inlineMathBox != nil || !run.text.isEmpty, let address = run.linkDestination, !address.isEmpty {
                 destination = address
             }
             // The formula ends before anything around it does: it is the innermost element.
@@ -4992,6 +4991,7 @@ struct Layout {
                 try drawMathBox(box, x: cursor, baselineY: y + run.baselineOffset)
                 currentPage.endMarkedContent()
                 endStructureElement(formula)
+                currentPage.addLink(for: run, box: box, x: cursor, baselineY: y + run.baselineOffset)
                 cursor += box.width
                 continue
             }
@@ -5077,8 +5077,7 @@ struct Layout {
            link.pageIndex == currentPageIndex,
            y < link.lastY,
            let first = runs.first,
-           first.formula?.drawsText ?? (first.inlineMathBox == nil),
-           !first.text.isEmpty,
+           first.inlineMathBox != nil || !first.text.isEmpty,
            first.linkDestination == link.destination
         {
             suspendedLink = nil
