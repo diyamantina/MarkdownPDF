@@ -41,6 +41,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - With `ignoreHTMLComments`, a comment after a block of code that a list item or a quote ends, after signs that only look like a fence, or
   after a lone backtick in a heading is removed. It was printed.
 
+- A long tagged document takes the time of its length: one of 8000 list items 5.8 seconds, it was 22. Its pages are the same.
+
 ### Upgrade note
 
 - `TableOfContents.title` and `Index.title` are empty unless you set them, and the page has the word of its language then. They were "Table of

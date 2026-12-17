@@ -4808,21 +4808,16 @@ struct Layout {
         attributes: PDFTaggedContent.Attributes = PDFTaggedContent.Attributes(),
     ) -> Int? {
         flushSuspendedLink()
-        guard var builder = taggedContentBuilder else {
-            return nil
-        }
-        let id = builder.beginElement(role: role, attributes: attributes)
-        taggedContentBuilder = builder
-        return id
+        // Changed where it stands: a copy of the tree for each element costs the square of the length of the document.
+        return taggedContentBuilder?.beginElement(role: role, attributes: attributes)
     }
 
     mutating func endStructureElement(_ id: Int?) {
         flushSuspendedLink()
-        guard let id, var builder = taggedContentBuilder else {
+        guard let id else {
             return
         }
-        builder.endElement(id)
-        taggedContentBuilder = builder
+        taggedContentBuilder?.endElement(id)
     }
 
     mutating func beginMarkedContentForCurrentElement() -> Bool {
@@ -4832,14 +4827,13 @@ struct Layout {
 
     /// Marked content for the element on top of the stack, whatever it is, without ending a link kept open.
     private mutating func beginMarkedContentInCurrentElement() -> Bool {
+        let pageIndex = currentPageIndex
         guard markedContentDepth == 0,
-              var builder = taggedContentBuilder,
-              let mark = builder.markCurrentElement(onPage: currentPageIndex)
+              let mark = taggedContentBuilder?.markCurrentElement(onPage: pageIndex)
         else {
             return false
         }
 
-        taggedContentBuilder = builder
         markedContentDepth += 1
         currentPage.beginMarkedContent(tag: PDFSyntax.Name(mark.role.rawValue), mcid: mark.mcid)
         return true
@@ -5102,11 +5096,10 @@ struct Layout {
             return
         }
         openFormula = nil
-        guard let element = formula.element, var builder = taggedContentBuilder else {
+        guard let element = formula.element else {
             return
         }
-        builder.endElement(element)
-        taggedContentBuilder = builder
+        taggedContentBuilder?.endElement(element)
     }
 
     /// Whether this line goes on with the formula the last line ended inside. When it does not, the formula is ended.
@@ -5136,11 +5129,10 @@ struct Layout {
     }
 
     private mutating func addLinkReference(_ annotation: Int?, onPage pageIndex: Int) {
-        guard let annotation, var builder = taggedContentBuilder else {
+        guard let annotation else {
             return
         }
-        builder.addAnnotation(PDFTaggedContent.AnnotationRef(pageIndex: pageIndex, index: annotation))
-        taggedContentBuilder = builder
+        taggedContentBuilder?.addAnnotation(PDFTaggedContent.AnnotationRef(pageIndex: pageIndex, index: annotation))
     }
 
     private func bidiLine(
