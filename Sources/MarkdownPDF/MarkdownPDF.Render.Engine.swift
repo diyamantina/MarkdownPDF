@@ -4663,11 +4663,13 @@ struct Layout {
     ) throws -> [[PDFTextRun]] {
         let tokens = tokenize(runs)
         var lines: [[PDFTextRun]] = []
+        var forcedEnds = Set<Int>()
         var current: [PDFTextRun] = []
         var currentWidth = 0.0
 
         for token in try tokens.flatMap({ try splitOversizedToken($0, maxWidth: maxWidth, softBreaks: softBreaks) }) {
             if token.text == "\n" {
+                forcedEnds.insert(lines.count)
                 lines.append(current)
                 current = []
                 currentWidth = 0
@@ -4717,19 +4719,24 @@ struct Layout {
             lines.append(current)
         }
 
-        return withParagraphDirection(lines, of: runs)
+        return withParagraphDirection(lines, of: runs, forcedEnds: forcedEnds)
     }
 
-    private func withParagraphDirection(_ lines: [[PDFTextRun]], of runs: [PDFTextRun]) -> [[PDFTextRun]] {
+    private func withParagraphDirection(_ lines: [[PDFTextRun]], of runs: [PDFTextRun], forcedEnds: Set<Int>) -> [[PDFTextRun]] {
         let ordering = BidiParagraphOrdering()
         guard runs.contains(where: { ordering.containsRightToLeftText($0.text) }) else {
             return lines
         }
-        let direction = ordering.direction(of: runs.map { $0.inlineMathBox == nil && $0.formula == nil ? $0.text : "\u{FFFC}" }.joined())
-        return lines.map { line in
-            line.map { run in
+        let direction = ordering.direction(of: runs.map(\.textToOrder).joined())
+        let levels = lines.count < 2 ? nil : ordering.levels(ofLines: lines.map { $0.map(\.textToOrder).joined() }, forced: forcedEnds, direction: direction)
+        return lines.enumerated().map { index, line in
+            var rest = levels?[index][...]
+            return line.map { run in
                 var run = run
                 run.paragraphDirection = direction
+                let count = run.textToOrder.unicodeScalars.count
+                run.bidiLevels = rest.map { Array($0.prefix(count)) }
+                rest = rest?.dropFirst(count)
                 return run
             }
         }
@@ -5165,14 +5172,17 @@ struct Layout {
     private func placedRuns(_ runs: [PDFTextRun], x: Double, maxWidth: Double?, direction: BidiParagraphOrdering.Direction?) throws -> [PlacedRun]? {
         let ordering = BidiParagraphOrdering()
         let isOrdered = runs.contains { $0.inlineMathBox == nil && $0.formula == nil && ordering.containsRightToLeftText($0.text) }
-        guard isOrdered || runs.contains(where: { $0.paragraphDirection == .rightToLeft }) else {
+        // A line of other letters alone can still be turned round by what its paragraph opened before it.
+        let isTurned = runs.contains { run in run.paragraphDirection == .rightToLeft || run.bidiLevels?.contains { $0 ?? 0 > 0 } == true }
+        guard isOrdered || isTurned else {
             return nil
         }
 
         var parts: [(runs: [PDFTextRun], text: String, start: Int)] = []
         var end = 0
+        var levels: [UInt8?]? = []
         for run in runs {
-            let isObject = run.inlineMathBox != nil || run.formula != nil
+            let isObject = run.isObjectInText
             if let last = parts.last?.runs.last, isObject ? run.formula != nil && last.formula?.id == run.formula?.id : hasSameStyle(run, last) {
                 parts[parts.count - 1].runs.append(run)
                 guard !isObject else {
@@ -5180,14 +5190,15 @@ struct Layout {
                 }
                 parts[parts.count - 1].text += run.text
             } else {
-                parts.append((runs: [run], text: isObject ? "\u{FFFC}" : run.text, start: end))
+                parts.append((runs: [run], text: run.textToOrder, start: end))
             }
+            levels = run.bidiLevels.flatMap { more in levels.map { $0 + more } }
             end += isObject ? 1 : run.text.unicodeScalars.count
         }
 
         let text = parts.map(\.text).joined()
         let direction = direction ?? runs.lazy.compactMap(\.paragraphDirection).first
-        let paragraph = ordering.order(text, direction: direction, boundaries: Set(parts.map(\.start)))
+        let paragraph = ordering.order(text, direction: direction, boundaries: Set(parts.map(\.start)), paragraphLevels: levels)
         let visual = paragraph.visualRuns.compactMap { run in
             parts.last { $0.start <= run.sourceScalarRange.lowerBound && !$0.text.isEmpty }.map { (run: run, part: $0) }
         }

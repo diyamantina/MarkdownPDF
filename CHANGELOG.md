@@ -62,6 +62,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   What is missing: the entries of the contents and of the index stand at the left, and the columns of a table run from left to right. No reader of Hebrew or Arabic has looked at the pages yet.
 - Lists, quotes and footnotes in Hebrew or Arabic begin at the right: the bullet, the number with its full stop at the left of it, the box of a task and the
   bar of a quote. They stood at the left margin, away from their text. One list has one side, that of the first letter in it.
+- A control of direction that is open at the end of a line, an override for example, goes on in the next line of its paragraph. It ended with its line.
 - A mark of direction, such as U+200F, no longer stops a document with Hebrew or Arabic in it, and is not drawn in any other.
 
 - Characters written by their names or numbers, `&copy;` or `&#169;`, are the character, in texts, addresses and titles. They stood on the page as they

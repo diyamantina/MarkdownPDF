@@ -3,6 +3,11 @@ struct BidiParagraphOrdering {
     enum Direction: Equatable {
         case leftToRight
         case rightToLeft
+
+        /// The level of a paragraph that runs this way.
+        var level: UInt8 {
+            self == .leftToRight ? 0 : 1
+        }
     }
 
     struct Paragraph: Equatable {
@@ -24,11 +29,23 @@ struct BidiParagraphOrdering {
     /// - Parameters:
     ///   - direction: The direction of the paragraph the line is of; nil to take it from the line.
     ///   - boundaries: Scalar offsets at which a run begins although the direction goes on, where the style changes for example.
-    func order(_ text: String, direction: Direction? = nil, boundaries: Set<Int> = []) -> Paragraph {
-        let levels = MarkdownPDF.Bidi.Levels(Array(text.unicodeScalars), direction: direction.map { $0 == .leftToRight ? 0 : 1 })
+    ///   - paragraphLevels: The levels the paragraph gives the scalars of the line (``levels(ofLines:forced:direction:)``), one for each; nil to take them
+    ///     from the line.
+    func order(_ text: String, direction: Direction? = nil, boundaries: Set<Int> = [], paragraphLevels: [UInt8?]? = nil) -> Paragraph {
+        let scalars = Array(text.unicodeScalars)
+        let base: UInt8
+        let levels: [UInt8?]
+        if let direction, let paragraphLevels, paragraphLevels.count == scalars.count {
+            base = direction.level
+            levels = MarkdownPDF.Bidi.Levels.ofLine(paragraphLevels, scalars: scalars, base: base)
+        } else {
+            let line = MarkdownPDF.Bidi.Levels(scalars, direction: direction?.level)
+            base = line.base
+            levels = line.levels
+        }
         var runs: [Run] = []
         var offset = 0
-        var level = levels.base
+        var level = base
         for character in text {
             let range = offset ..< offset + character.unicodeScalars.count
             offset = range.upperBound
@@ -36,7 +53,7 @@ struct BidiParagraphOrdering {
             guard !character.unicodeScalars.allSatisfy(Self.isControl) else {
                 continue
             }
-            level = levels.levels[range].lazy.compactMap(\.self).first ?? level
+            level = levels[range].lazy.compactMap(\.self).first ?? level
             if let last = runs.last, last.embeddingLevel == Int(level), (last.sourceScalarRange.upperBound ... range.lowerBound).allSatisfy({ !boundaries.contains($0) }) {
                 runs[runs.count - 1].sourceScalarRange = last.sourceScalarRange.lowerBound ..< range.upperBound
                 runs[runs.count - 1].sourceText.append(character)
@@ -59,7 +76,24 @@ struct BidiParagraphOrdering {
                 runs[index].displayText = run.sourceText
             }
         }
-        return Paragraph(baseDirection: levels.base == 0 ? .leftToRight : .rightToLeft, visualRuns: runs)
+        return Paragraph(baseDirection: base == 0 ? .leftToRight : .rightToLeft, visualRuns: runs)
+    }
+
+    /// The levels of a paragraph that was broken into `lines`, line by line. What a control opens in one line goes on in the next, and a sign at the edge of a
+    /// line sees the word on the other side of the break. `forced` holds the lines that end where the writer ended them: a space stands there.
+    func levels(ofLines lines: [String], forced: Set<Int>, direction: Direction) -> [[UInt8?]] {
+        var scalars: [UnicodeScalar] = []
+        var ranges: [Range<Int>] = []
+        for (index, line) in lines.enumerated() {
+            let start = scalars.count
+            scalars += line.unicodeScalars
+            ranges.append(start ..< scalars.count)
+            if forced.contains(index) {
+                scalars.append(" ")
+            }
+        }
+        let levels = MarkdownPDF.Bidi.Levels(scalars, direction: direction.level).levelsOfParagraph
+        return ranges.map { Array(levels[$0]) }
     }
 
     /// The direction of a paragraph from its first letter that has one; from left to right when there is none.

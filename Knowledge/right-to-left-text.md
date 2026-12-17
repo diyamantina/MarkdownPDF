@@ -35,6 +35,11 @@ DOCUMENTED: Unicode Standard Annex 9 for Unicode 17. MEASURED 2026-12-17 by `Bid
 - A formula is one object (U+FFFC) for the order. Its parts stand from left to right.
 - In a line of code a quote and `//` between two Hebrew words run with them. That is the algorithm, not a fault, and editors show the same.
 
+## A paragraph of several lines
+
+The levels belong to the paragraph, only the order is made for each line (L1, L2). `wrappedLines` breaks the paragraph and then asks for the levels of all its
+lines at once; each run carries those of its text in `bidiLevels`. A run whose text is changed afterwards has none, and its line is then ordered by itself.
+
 ## The side of a list, a quote and a note
 
 `BidiParagraphOrdering.direction(of:)` gives blocks one side: that of the first letter with a direction in them. Code, formulas and charts decide nothing,

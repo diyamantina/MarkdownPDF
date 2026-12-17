@@ -1,6 +1,6 @@
 ---
 title: "A control of direction ends with its line"
-state: open
+state: closed
 labels: [gap]
 created: 2026-12-17
 updated: 2026-12-17
@@ -18,3 +18,10 @@ Severity: low. Such controls are rare in Markdown, and a sign at the edge goes w
 
 The levels are made where a paragraph is wrapped and travel with the pieces. A paragraph with an override over three lines reads the same as the
 algorithm says for it.
+
+## Done
+
+Reproduced first: an override over three lines turned only the first one round. Now the levels are made for the whole paragraph after it is broken into lines, and
+each run carries its own. Held by `BidiOverLinesTests`.
+
+A line the writer ends, with two spaces or a backslash, belongs to the same paragraph: what is open goes on.

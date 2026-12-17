@@ -40,6 +40,10 @@ struct PDFTextRun {
     /// the line begins with.
     var paragraphDirection: BidiParagraphOrdering.Direction?
 
+    /// The level the paragraph gives each scalar of the text, or the one object that stands for a formula, when the paragraph holds text from right to left
+    /// and has several lines. Only for this text: a copy with another one has none.
+    var bidiLevels: [UInt8?]?
+
     init(
         text: String,
         font: StandardFont,
@@ -85,5 +89,17 @@ struct PDFTextRun {
 
     var portableText: String {
         PDFTextEncoding.portableText(for: text)
+    }
+}
+
+extension PDFTextRun {
+    /// Whether the run is a formula or a piece of one, which the ordering of a line sees as one object.
+    var isObjectInText: Bool {
+        inlineMathBox != nil || formula != nil
+    }
+
+    /// The text the ordering of a line sees.
+    var textToOrder: String {
+        isObjectInText ? "\u{FFFC}" : text
     }
 }

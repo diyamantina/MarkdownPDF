@@ -8,6 +8,13 @@ extension MarkdownPDF.Bidi {
         let base: UInt8
         /// One level for each scalar; nil for a control that rule X9 takes out.
         let levels: [UInt8?]
+        /// The same before rule L1, which is for lines: what ``ofLine(_:scalars:base:)`` takes when the paragraph has several.
+        let levelsOfParagraph: [UInt8?]
+
+        /// The levels of one line of a paragraph, from those of the paragraph: the white space at the end of the line goes back to `base` (L1).
+        static func ofLine(_ levels: [UInt8?], scalars: [UnicodeScalar], base: UInt8) -> [UInt8?] {
+            withTrailingSpaces(levels, classes: scalars.map(Class.init), base: base)
+        }
 
         /// - Parameter direction: The level of the paragraph, or nil to take it from the text (rules P2 and P3).
         init(_ scalars: [UnicodeScalar], direction: UInt8? = nil) {
@@ -27,6 +34,7 @@ extension MarkdownPDF.Bidi {
                 }
             }
             self.base = base
+            levelsOfParagraph = explicit.levels
             levels = Self.withTrailingSpaces(explicit.levels, classes: classes, base: base)
         }
 
