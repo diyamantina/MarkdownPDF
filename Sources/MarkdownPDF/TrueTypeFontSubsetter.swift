@@ -8,7 +8,7 @@ struct TrueTypeFontSubsetter {
 
     struct Subset: Equatable {
         var fontProgram: Data
-        var metadata: TrueTypeFontParser.Metadata
+        var metadata: TrueTypeFontParser.EmbeddedProgram
         var originalGlyphIDs: [UInt16]
         var glyphIDMap: [UInt16: UInt16]
         var cidToGIDMap: CIDToGIDMap
@@ -23,14 +23,6 @@ struct TrueTypeFontSubsetter {
     private struct GlyphTable {
         var glyf: Data
         var locations: [Int]
-    }
-
-    private struct NameRecord {
-        var platformID: UInt16
-        var encodingID: UInt16
-        var languageID: UInt16
-        var nameID: UInt16
-        var bytes: [UInt8]
     }
 
     var fontData: Data
@@ -74,10 +66,7 @@ struct TrueTypeFontSubsetter {
         }
     }
 
-    func subset(
-        glyphs: [TrueTypeGlyphMapper.Glyph],
-        postScriptName: String? = nil,
-    ) throws -> Subset {
+    func subset(glyphs: [TrueTypeGlyphMapper.Glyph]) throws -> Subset {
         guard !glyphs.isEmpty else {
             throw TrueTypeFontSubsetError.emptyGlyphSet
         }
@@ -98,8 +87,6 @@ struct TrueTypeFontSubsetter {
             originalGlyphIDs: originalGlyphIDs,
             glyphIDMap: glyphIDMap,
             glyphTable: glyphTable,
-            scalarMappings: scalarMappings(for: glyphs, glyphIDMap: glyphIDMap),
-            postScriptName: postScriptName,
         )
         let fontProgram = Self.fontProgram(scalerType: metadata.scalerType, tables: tables)
         // Validate checksums when re-parsing our OWN rebuilt subset. Input-font
@@ -107,7 +94,7 @@ struct TrueTypeFontSubsetter {
         // checksums, but this program's checksums are computed by `fontProgram`, so
         // verifying them here is a self-oracle: it catches a regression that would
         // otherwise emit a font with wrong checksums into every PDF unnoticed.
-        let subsetMetadata = try TrueTypeFontParser().parse(fontProgram, validateChecksums: true)
+        let subsetMetadata = try TrueTypeFontParser().parseEmbeddedProgram(fontProgram)
 
         return try Subset(
             fontProgram: fontProgram,
@@ -180,18 +167,21 @@ struct TrueTypeFontSubsetter {
         return componentGlyphIDs
     }
 
+    /// The tables of a TrueType program in a PDF: these where the font has them, and `head`, `hhea`, `hmtx`, `maxp`, `loca` and
+    /// `glyf`, which are written anew. PDF 32000-1, 9.9 asks for these nine, and says that under a CIDFont there is no `cmap`:
+    /// the glyph of a code is named by the font dictionary. The other tables of a font serve who sets text with it. They name
+    /// glyphs by the numbers of the whole font and would be wrong here.
+    private static let instructionTables = ["cvt ", "fpgm", "prep"]
+
     private func subsetTables(
         originalGlyphIDs: [UInt16],
         glyphIDMap: [UInt16: UInt16],
         glyphTable: GlyphTable,
-        scalarMappings: [UnicodeScalar: UInt16],
-        postScriptName: String?,
     ) throws -> [String: Data] {
-        var tables = try Dictionary(
-            uniqueKeysWithValues: metadata.tables.map { record in
-                try (record.tag, tableData(for: record.tag))
-            },
-        )
+        var tables: [String: Data] = [:]
+        for tag in Self.instructionTables where metadata.table(named: tag) != nil {
+            tables[tag] = try tableData(for: tag)
+        }
         let glyfAndLoca = try subsetGlyfAndLoca(
             originalGlyphIDs: originalGlyphIDs,
             glyphIDMap: glyphIDMap,
@@ -208,161 +198,7 @@ struct TrueTypeFontSubsetter {
             containsCompositeGlyphs: glyfAndLoca.containsCompositeGlyphs,
         )
         tables["head"] = try headTable()
-        tables["cmap"] = cmapTable(scalarMappings: scalarMappings)
-        if let postScriptName {
-            tables["name"] = try nameTable(postScriptName: postScriptName)
-        }
         return tables
-    }
-
-    /// Rebuilds the TrueType `name` table with every PostScript-name record
-    /// (name ID 6) set to the PDF subset name. Other name strings and format 1
-    /// language-tag strings are preserved byte-for-byte.
-    private func nameTable(postScriptName: String) throws -> Data {
-        let bytes = try [UInt8](tableData(for: "name"))
-        let reader = TrueTypeByteReader(table: "name", bytes: bytes)
-        try reader.requireRange(offset: 0, count: 6)
-        let format = try reader.uint16(at: 0)
-        let originalCount = try Int(reader.uint16(at: 2))
-        let originalStringOffset = try Int(reader.uint16(at: 4))
-        try reader.requireRange(offset: 6, count: originalCount * 12)
-
-        var records: [NameRecord] = []
-        records.reserveCapacity(originalCount + 1)
-        for index in 0 ..< originalCount {
-            let offset = 6 + index * 12
-            let platformID = try reader.uint16(at: offset)
-            let encodingID = try reader.uint16(at: offset + 2)
-            let languageID = try reader.uint16(at: offset + 4)
-            let nameID = try reader.uint16(at: offset + 6)
-            let length = try Int(reader.uint16(at: offset + 8))
-            let stringOffset = try Int(reader.uint16(at: offset + 10))
-            let start = originalStringOffset + stringOffset
-            try reader.requireRange(offset: start, count: length)
-            let nameBytes = nameID == 6
-                ? Self.encodedName(postScriptName, platformID: platformID)
-                : Array(bytes[start ..< start + length])
-            records.append(NameRecord(
-                platformID: platformID,
-                encodingID: encodingID,
-                languageID: languageID,
-                nameID: nameID,
-                bytes: nameBytes,
-            ))
-        }
-        if !records.contains(where: { $0.nameID == 6 }) {
-            records.append(NameRecord(
-                platformID: 3,
-                encodingID: 1,
-                languageID: 0x0409,
-                nameID: 6,
-                bytes: Self.encodedName(postScriptName, platformID: 3),
-            ))
-        }
-
-        let languageTags = try languageTagStrings(
-            format: format,
-            originalCount: originalCount,
-            originalStringOffset: originalStringOffset,
-            bytes: bytes,
-            reader: reader,
-        )
-        let languageTagRecordSize = format == 1 ? 2 + languageTags.count * 4 : 0
-        let stringOffset = 6 + records.count * 12 + languageTagRecordSize
-        guard records.count <= Int(UInt16.max), stringOffset <= Int(UInt16.max) else {
-            throw TrueTypeFontError.malformedTable(tag: "name", reason: "subset name table exceeds UInt16 limits")
-        }
-
-        var table = Data()
-        var storage = Data()
-        Self.appendUInt16(format, to: &table)
-        Self.appendUInt16(UInt16(records.count), to: &table)
-        Self.appendUInt16(UInt16(stringOffset), to: &table)
-        for record in records {
-            guard record.bytes.count <= Int(UInt16.max), storage.count <= Int(UInt16.max) else {
-                throw TrueTypeFontError.malformedTable(tag: "name", reason: "subset name string exceeds UInt16 limits")
-            }
-            Self.appendUInt16(record.platformID, to: &table)
-            Self.appendUInt16(record.encodingID, to: &table)
-            Self.appendUInt16(record.languageID, to: &table)
-            Self.appendUInt16(record.nameID, to: &table)
-            Self.appendUInt16(UInt16(record.bytes.count), to: &table)
-            Self.appendUInt16(UInt16(storage.count), to: &table)
-            storage.append(contentsOf: record.bytes)
-        }
-        if format == 1 {
-            Self.appendUInt16(UInt16(languageTags.count), to: &table)
-            for languageTag in languageTags {
-                guard languageTag.count <= Int(UInt16.max), storage.count <= Int(UInt16.max) else {
-                    throw TrueTypeFontError.malformedTable(
-                        tag: "name",
-                        reason: "subset language-tag string exceeds UInt16 limits",
-                    )
-                }
-                Self.appendUInt16(UInt16(languageTag.count), to: &table)
-                Self.appendUInt16(UInt16(storage.count), to: &table)
-                storage.append(contentsOf: languageTag)
-            }
-        }
-        table.append(storage)
-        return table
-    }
-
-    private func languageTagStrings(
-        format: UInt16,
-        originalCount: Int,
-        originalStringOffset: Int,
-        bytes: [UInt8],
-        reader: TrueTypeByteReader,
-    ) throws -> [[UInt8]] {
-        guard format == 1 else {
-            return []
-        }
-        let recordOffset = 6 + originalCount * 12
-        try reader.requireRange(offset: recordOffset, count: 2)
-        let count = try Int(reader.uint16(at: recordOffset))
-        try reader.requireRange(offset: recordOffset + 2, count: count * 4)
-        return try (0 ..< count).map { index in
-            let offset = recordOffset + 2 + index * 4
-            let length = try Int(reader.uint16(at: offset))
-            let stringOffset = try Int(reader.uint16(at: offset + 2))
-            let start = originalStringOffset + stringOffset
-            try reader.requireRange(offset: start, count: length)
-            return Array(bytes[start ..< start + length])
-        }
-    }
-
-    private static func encodedName(_ name: String, platformID: UInt16) -> [UInt8] {
-        guard platformID == 0 || platformID == 3 else {
-            return Array(name.utf8)
-        }
-        return name.utf16.flatMap { unit in
-            [UInt8((unit >> 8) & 0xFF), UInt8(unit & 0xFF)]
-        }
-    }
-
-    private func scalarMappings(
-        for glyphs: [TrueTypeGlyphMapper.Glyph],
-        glyphIDMap: [UInt16: UInt16],
-    ) throws -> [UnicodeScalar: UInt16] {
-        var mappings: [UnicodeScalar: UInt16] = [:]
-        for glyph in glyphs {
-            guard let subsetGlyphID = glyphIDMap[glyph.glyphID] else {
-                throw TrueTypeFontSubsetError.invalidGlyphID(glyph.glyphID, numGlyphs: metadata.maxp.numGlyphs)
-            }
-            if let existing = mappings[glyph.scalar] {
-                guard existing == subsetGlyphID else {
-                    throw TrueTypeFontSubsetError.conflictingScalarMapping(
-                        glyph.scalar,
-                        existing: existing,
-                        duplicate: subsetGlyphID,
-                    )
-                }
-            } else {
-                mappings[glyph.scalar] = subsetGlyphID
-            }
-        }
-        return mappings
     }
 
     private func cidToGIDMap(
@@ -620,92 +456,6 @@ struct TrueTypeFontSubsetter {
         Self.writeUInt32(0, at: 8, in: &data)
         Self.writeInt16(1, at: 50, in: &data)
         return data
-    }
-
-    private func cmapTable(scalarMappings: [UnicodeScalar: UInt16]) -> Data {
-        if canUseFormat4CMap(scalarMappings: scalarMappings) {
-            return format4CMapTable(scalarMappings: scalarMappings)
-        }
-        return format12CMapTable(scalarMappings: scalarMappings)
-    }
-
-    private func canUseFormat4CMap(scalarMappings: [UnicodeScalar: UInt16]) -> Bool {
-        guard scalarMappings.keys.allSatisfy({ $0.value < 0xFFFF }) else {
-            return false
-        }
-        let segmentCount = scalarMappings.count + 1
-        let subtableLength = 16 + segmentCount * 8
-        return subtableLength <= Int(UInt16.max)
-    }
-
-    private func format4CMapTable(scalarMappings: [UnicodeScalar: UInt16]) -> Data {
-        let entries = scalarMappings
-            .map { scalar, glyphID in (code: UInt16(scalar.value), glyphID: glyphID) }
-            .sorted { lhs, rhs in lhs.code < rhs.code }
-        let segmentCount = entries.count + 1
-        let search = Self.searchValues(itemCount: segmentCount, itemSize: 2)
-        let subtableLength = 16 + segmentCount * 8
-
-        var subtable = Data()
-        Self.appendUInt16(4, to: &subtable)
-        Self.appendUInt16(UInt16(subtableLength), to: &subtable)
-        Self.appendUInt16(0, to: &subtable)
-        Self.appendUInt16(UInt16(segmentCount * 2), to: &subtable)
-        Self.appendUInt16(search.searchRange, to: &subtable)
-        Self.appendUInt16(search.entrySelector, to: &subtable)
-        Self.appendUInt16(search.rangeShift, to: &subtable)
-        for entry in entries {
-            Self.appendUInt16(entry.code, to: &subtable)
-        }
-        Self.appendUInt16(0xFFFF, to: &subtable)
-        Self.appendUInt16(0, to: &subtable)
-        for entry in entries {
-            Self.appendUInt16(entry.code, to: &subtable)
-        }
-        Self.appendUInt16(0xFFFF, to: &subtable)
-        for entry in entries {
-            Self.appendUInt16(UInt16(truncatingIfNeeded: Int(entry.glyphID) - Int(entry.code)), to: &subtable)
-        }
-        Self.appendUInt16(1, to: &subtable)
-        for _ in 0 ..< segmentCount {
-            Self.appendUInt16(0, to: &subtable)
-        }
-
-        var table = Data()
-        Self.appendUInt16(0, to: &table)
-        Self.appendUInt16(1, to: &table)
-        Self.appendUInt16(3, to: &table)
-        Self.appendUInt16(1, to: &table)
-        Self.appendUInt32(12, to: &table)
-        table.append(subtable)
-        return table
-    }
-
-    private func format12CMapTable(scalarMappings: [UnicodeScalar: UInt16]) -> Data {
-        let entries = scalarMappings
-            .map { scalar, glyphID in (code: scalar.value, glyphID: UInt32(glyphID)) }
-            .sorted { lhs, rhs in lhs.code < rhs.code }
-
-        var subtable = Data()
-        Self.appendUInt16(12, to: &subtable)
-        Self.appendUInt16(0, to: &subtable)
-        Self.appendUInt32(UInt32(16 + entries.count * 12), to: &subtable)
-        Self.appendUInt32(0, to: &subtable)
-        Self.appendUInt32(UInt32(entries.count), to: &subtable)
-        for entry in entries {
-            Self.appendUInt32(entry.code, to: &subtable)
-            Self.appendUInt32(entry.code, to: &subtable)
-            Self.appendUInt32(entry.glyphID, to: &subtable)
-        }
-
-        var table = Data()
-        Self.appendUInt16(0, to: &table)
-        Self.appendUInt16(1, to: &table)
-        Self.appendUInt16(3, to: &table)
-        Self.appendUInt16(10, to: &table)
-        Self.appendUInt32(12, to: &table)
-        table.append(subtable)
-        return table
     }
 
     private func tableData(for tag: String) throws -> Data {

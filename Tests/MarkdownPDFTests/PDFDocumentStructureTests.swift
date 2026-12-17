@@ -673,10 +673,7 @@ struct PDFDocumentStructureTests {
         let metadata = try TrueTypeFontParser().parse(fontData)
         let mapping = try TrueTypeGlyphMapper(data: fontData, metadata: metadata).map(text: "WAVE", fontSize: 14)
         let subsetBaseName = "AAAAAA+LengthWitness"
-        let subset = try TrueTypeFontSubsetter(data: fontData, metadata: metadata).subset(
-            glyphs: mapping.glyphs,
-            postScriptName: subsetBaseName,
-        )
+        let subset = try TrueTypeFontSubsetter(data: fontData, metadata: metadata).subset(glyphs: mapping.glyphs)
         let canvas = PDFPageCanvas()
 
         try canvas.drawCIDText(

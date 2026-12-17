@@ -78,6 +78,11 @@ enum PDFSubsetGlyphCheck {
                 result.issues.append("\(name): glyph \(outside) is shown, the program holds \(outlines.count)")
                 continue
             }
+            // PDF 32000-1, 9.9 names the tables of a TrueType program under a CIDFont.
+            let unnamed = outlines.tables.subtracting(["head", "hhea", "loca", "maxp", "cvt ", "prep", "glyf", "hmtx", "fpgm"]).sorted()
+            if !unnamed.isEmpty {
+                result.issues.append("\(name): the program holds tables a PDF has no use for: \(unnamed)")
+            }
             let needed = outlines.closure(of: used.union([0]))
             let extra = (0 ..< outlines.count).filter { outlines.hasOutline($0) && !needed.contains($0) }
             if !extra.isEmpty {
@@ -122,6 +127,7 @@ enum PDFSubsetGlyphCheck {
         private let bytes: [UInt8]
         private let offsets: [Int]
         private let glyf: Int
+        let tables: Set<String>
 
         var count: Int {
             offsets.count - 1
@@ -152,6 +158,7 @@ enum PDFSubsetGlyphCheck {
             self.bytes = bytes
             self.offsets = offsets
             self.glyf = glyf
+            self.tables = Set(tables.keys)
         }
 
         func hasOutline(_ glyph: Int) -> Bool {

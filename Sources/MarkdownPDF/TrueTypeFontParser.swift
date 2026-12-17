@@ -45,6 +45,19 @@ struct TrueTypeFontParser {
         }
     }
 
+    /// What a TrueType program in a PDF holds: no character map, no names and no layout tables.
+    struct EmbeddedProgram: Equatable {
+        var tables: [TableRecord]
+        var head: Head
+        var hhea: HorizontalHeader
+        var maxp: MaximumProfile
+        var hmtx: HorizontalMetrics
+
+        func table(named tag: String) -> TableRecord? {
+            tables.first { $0.tag == tag }
+        }
+    }
+
     struct TableRecord: Equatable {
         var tag: String
         var checksum: UInt32
@@ -259,6 +272,31 @@ struct TrueTypeFontParser {
             post: post,
             math: math,
             cff: cff,
+        )
+    }
+
+    /// Reads back a program the subsetter wrote, its checksums and the places of its tables included.
+    func parseEmbeddedProgram(_ data: Data) throws -> EmbeddedProgram {
+        let bytes = [UInt8](data)
+        let reader = TrueTypeByteReader(table: "sfnt", bytes: bytes)
+        let records = try tableRecords(reader: reader, count: Int(reader.uint16(at: 4)))
+        let recordsByTag = Dictionary(uniqueKeysWithValues: records.map { ($0.tag, $0) })
+        for tag in ["glyf", "loca"] where recordsByTag[tag] == nil {
+            throw TrueTypeFontError.missingRequiredTable(tag)
+        }
+        try validateTableChecksums(records: records, in: bytes)
+        let hhea = try parseHorizontalHeader(table(named: "hhea", recordsByTag: recordsByTag, bytes: bytes))
+        let maxp = try parseMaximumProfile(table(named: "maxp", recordsByTag: recordsByTag, bytes: bytes))
+        return try EmbeddedProgram(
+            tables: records,
+            head: parseHead(table(named: "head", recordsByTag: recordsByTag, bytes: bytes)),
+            hhea: hhea,
+            maxp: maxp,
+            hmtx: parseHorizontalMetrics(
+                table(named: "hmtx", recordsByTag: recordsByTag, bytes: bytes),
+                numberOfHMetrics: hhea.numberOfHMetrics,
+                numGlyphs: maxp.numGlyphs,
+            ),
         )
     }
 

@@ -311,10 +311,7 @@ struct PDFDocumentWriter {
             let subset = try TrueTypeFontSubsetter(
                 data: resource.fontProgram,
                 metadata: resource.metadata,
-            ).subset(
-                glyphs: usage.glyphs,
-                postScriptName: subsetBaseName,
-            )
+            ).subset(glyphs: usage.glyphs)
             let fontFileRef = addData(PDFFontFile2Stream(
                 fontProgram: subset.fontProgram,
                 streamCompression: streamCompression,

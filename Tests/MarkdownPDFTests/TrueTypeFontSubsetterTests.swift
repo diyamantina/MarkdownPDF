@@ -17,25 +17,30 @@ struct TrueTypeFontSubsetterTests {
             .glyphs
         let subset = try TrueTypeFontSubsetter(data: fontData, metadata: metadata).subset(glyphs: glyphs)
         // Throws invalidTableChecksum if the subsetter ever writes wrong checksums.
-        _ = try TrueTypeFontParser().parse(subset.fontProgram, validateChecksums: true)
+        _ = try TrueTypeFontParser().parseEmbeddedProgram(subset.fontProgram)
+        var damaged = subset.fontProgram
+        damaged[damaged.count - 1] ^= 1
+        #expect(throws: TrueTypeFontError.self) { try TrueTypeFontParser().parseEmbeddedProgram(damaged) }
     }
 
-    @Test("Rewrites the subset's internal PostScript name")
-    func rewritesSubsetPostScriptName() throws {
-        let fontData = SyntheticTrueTypeFont.data(glyphProfile: .latinWitness, includeGlyphOutlines: true)
-        let metadata = try TrueTypeFontParser().parse(fontData)
-        let glyphs = try TrueTypeGlyphMapper(data: fontData, metadata: metadata)
-            .map(text: "WAVE", fontSize: 12)
-            .glyphs
-        let subsetName = "ABCDEF+SyntheticWitness"
-
-        let subset = try TrueTypeFontSubsetter(data: fontData, metadata: metadata).subset(
-            glyphs: glyphs,
-            postScriptName: subsetName,
-        )
-
-        #expect(subset.metadata.names.namesByID[6] == subsetName)
-        _ = try TrueTypeFontParser().parse(subset.fontProgram, validateChecksums: true)
+    /// PDF 32000-1, 9.9: these nine where the font has them, and no `cmap` under a CIDFont.
+    @Test("The subset of a bundled face holds the tables the PDF standard names and no others")
+    func tablesOfTheStandard() throws {
+        let named: Set = ["head", "hhea", "loca", "maxp", "cvt ", "prep", "glyf", "hmtx", "fpgm"]
+        let fonts = MarkdownPDF.Render.Options.EmbeddedFonts.dejaVu
+        for source in try [#require(fonts.regular), #require(fonts.bold), #require(fonts.italic), #require(fonts.monospaced), #require(BundledFonts.twemoji)] {
+            let metadata = try TrueTypeFontParser().parse(source.data, preferFullUnicodeCMap: true)
+            let glyphs = try TrueTypeGlyphMapper(data: source.data, metadata: metadata)
+                .map(text: source == BundledFonts.twemoji ? "\u{1F680}" : "T\u{E9}xt", fontSize: 12).glyphs
+            let subset = try TrueTypeFontSubsetter(data: source.data, metadata: metadata).subset(glyphs: glyphs)
+            let whole = Set(metadata.tables.map(\.tag))
+            #expect(Set(subset.metadata.tables.map(\.tag)) == named.intersection(whole))
+            #expect(subset.fontProgram.count < 10000, "\(subset.fontProgram.count) bytes")
+            // The instructions of the glyphs use these by number and need them unchanged.
+            for tag in ["cvt ", "prep", "fpgm"] where whole.contains(tag) {
+                #expect(subset.metadata.table(named: tag)?.checksum == metadata.table(named: tag)?.checksum)
+            }
+        }
     }
 
     @Test("Builds deterministic compact subsets and CIDToGID streams")
@@ -104,8 +109,8 @@ struct TrueTypeFontSubsetterTests {
         #expect(sfntChecksum(subset.fontProgram) == 0xB1B0_AFBA)
     }
 
-    @Test("Uses format 12 cmap when BMP format 4 would exceed UInt16 length")
-    func usesFormat12CMapWhenBMPFormat4WouldExceedUInt16Length() throws {
+    @Test("Holds more than eight thousand glyphs")
+    func holdsManyGlyphs() throws {
         let fontData = SyntheticTrueTypeFont.data(
             cmapFormat: 12,
             glyphProfile: .largeBMPWitness,
@@ -128,7 +133,6 @@ struct TrueTypeFontSubsetterTests {
         let subset = try TrueTypeFontSubsetter(data: fontData, metadata: metadata).subset(glyphs: glyphs)
 
         #expect(subset.metadata.maxp.numGlyphs == 8201)
-        #expect(subset.metadata.cmap.selectedUnicodeFormat == 12)
         #expect(sfntChecksum(subset.fontProgram) == 0xB1B0_AFBA)
     }
 
@@ -153,7 +157,7 @@ struct TrueTypeFontSubsetterTests {
     }
 
     private func compositeComponentGlyphIDs(forGlyphID glyphID: UInt16, in fontData: Data) throws -> [UInt16] {
-        let metadata = try TrueTypeFontParser().parse(fontData)
+        let metadata = try TrueTypeFontParser().parseEmbeddedProgram(fontData)
         let glyf = try tableData(tag: "glyf", metadata: metadata, fontData: fontData)
         let locations = try glyphLocations(metadata: metadata, fontData: fontData)
         let start = locations[Int(glyphID)]
@@ -183,7 +187,7 @@ struct TrueTypeFontSubsetterTests {
         return components
     }
 
-    private func glyphLocations(metadata: TrueTypeFontParser.Metadata, fontData: Data) throws -> [Int] {
+    private func glyphLocations(metadata: TrueTypeFontParser.EmbeddedProgram, fontData: Data) throws -> [Int] {
         let loca = try tableData(tag: "loca", metadata: metadata, fontData: fontData)
         let reader = TrueTypeByteReader(table: "loca", bytes: [UInt8](loca))
         return try (0 ... Int(metadata.maxp.numGlyphs)).map { index in
@@ -193,7 +197,7 @@ struct TrueTypeFontSubsetterTests {
 
     private func tableData(
         tag: String,
-        metadata: TrueTypeFontParser.Metadata,
+        metadata: TrueTypeFontParser.EmbeddedProgram,
         fontData: Data,
     ) throws -> Data {
         let record = try #require(metadata.table(named: tag))
