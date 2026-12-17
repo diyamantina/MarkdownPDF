@@ -121,8 +121,8 @@ The generic renderer currently covers:
   selection through `MarkdownPDF.Render.Options.EmbeddedFonts.dejaVu`.
 - Custom embedded TrueType font data through `MarkdownPDF.Render.Options.EmbeddedFonts`, using
   Type 0 / CIDFontType2 fonts, ToUnicode maps, and subsetted FontFile2 streams.
-- Opt-in portable syntax coloring for supported fenced code-block language
-  hints, using direct DeviceRGB text operators.
+- Source code in colour for 38 languages, on by default for a fenced block that
+  names its language.
 - Configurable `MarkdownPDF.Render.Options.Theme` styling with built-in default, dark, and print
   themes plus a code-syntax color surface.
 - Opt-in TeX-style math parsing through `MarkdownPDF.Render.Options.MathTypesetting`, with a
@@ -358,12 +358,14 @@ let chapters = [
 let data = try MarkdownPDF.Render.Engine(options: options).render(sources: chapters)
 ```
 
-Enable portable syntax coloring for supported fenced code blocks:
+A fenced block that names a language is coloured. `CodeSyntaxHighlighting.languages`
+lists the names; a block without one, or with an unknown one, stays plain. Keywords are
+also heavier and comments slanted, for a page printed in grey. To draw code in one colour:
 
 ````swift
 import MarkdownPDF
 
-let options = MarkdownPDF.Render.Options(codeSyntaxHighlighting: .enabled)
+let options = MarkdownPDF.Render.Options(codeSyntaxHighlighting: .disabled)
 let markdown = """
 ```swift
 let answer = "portable"

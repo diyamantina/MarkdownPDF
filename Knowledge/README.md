@@ -31,4 +31,5 @@ Every claim carries one of three marks: MEASURED (read in a run, with the test o
 - [words-in-a-language.md](words-in-a-language.md): the words the library adds, how a language chooses them, and the test that finds one left out.
 - [text-under-a-drawing.md](text-under-a-drawing.md): how a sign that is drawn as a shape stays text for every reader, and why a replacement text alone is not enough.
 - [addresses-in-angle-brackets.md](addresses-in-angle-brackets.md): why `<std::vector>` is no link here, although the specification says so.
+- [source-code-in-colour.md](source-code-in-colour.md): the rules of the lexer, what it does not know, and why a low line alone breaks a copied line.
 - [space-after-a-box.md](space-after-a-box.md): why a fixed number of points after a table or a rule puts large letters over it, and the rule that holds at every size.

@@ -20,6 +20,9 @@ struct PDFTextRun {
     /// nothing; the renderer records the page it lands on for the index.
     var indexTerm: String?
 
+    /// How the letters of the face are drawn. It changes no width.
+    var lettering = Lettering.plain
+
     /// Whether this run's text is searched for index terms. Inline code and math
     /// are not.
     var isIndexable = true

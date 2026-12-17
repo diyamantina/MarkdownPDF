@@ -1772,21 +1772,15 @@ struct Layout {
         let lineHeight = size * codeStyle.lineHeightMultiplier
         let padding = codeBlockPadding
         let codeAreaWidth = max(1, contentWidth - padding * 2)
-        var syntaxHighlighter = syntaxHighlighter(for: info)
-        let sourceLines = code.split(separator: "\n", omittingEmptySubsequences: false)
-        let lines = try sourceLines
-            .map { line in
-                let displayText = expandCodeTabs(String(line))
-                return try wrappedLines(
-                    codeLineRuns(
-                        displayText,
-                        size: size,
-                        syntaxHighlighter: &syntaxHighlighter,
-                    ),
-                    maxWidth: codeAreaWidth,
-                )
-            }
-            .flatMap(\.self)
+        let sourceLines = code.split(separator: "\n", omittingEmptySubsequences: false).map { expandCodeTabs(String($0)) }
+        // The lines are broken as plain text and coloured after, so colour moves nothing on the page.
+        let plainLines = try sourceLines.map { line in
+            try wrappedLines(
+                [PDFTextRun(text: line, font: standardFont(for: codeStyle.fontRole), size: size, color: codeStyle.color)],
+                maxWidth: codeAreaWidth,
+            )
+        }
+        let lines = CodeColours(info: info, options: options)?.applied(to: plainLines, source: sourceLines) ?? plainLines.flatMap(\.self)
         let drawableLines = lines.isEmpty ? [[]] : lines
         var lineOffset = 0
 
@@ -1914,43 +1908,6 @@ struct Layout {
                 )
             }
         }
-    }
-
-    private func syntaxHighlighter(for info: String?) -> SourceCodeSyntaxHighlighter? {
-        guard options.codeSyntaxHighlighting.isEnabled,
-              let language = SourceCodeLanguage(hint: info)
-        else {
-            return nil
-        }
-
-        return SourceCodeSyntaxHighlighter(language: language)
-    }
-
-    private func codeLineRuns(
-        _ line: String,
-        size: Double,
-        syntaxHighlighter: inout SourceCodeSyntaxHighlighter?,
-    ) -> [PDFTextRun] {
-        guard var highlighter = syntaxHighlighter else {
-            let codeStyle = style(for: .codeBlock)
-            return [PDFTextRun(text: line, font: standardFont(for: codeStyle.fontRole), size: size, color: codeStyle.color)]
-        }
-
-        let tokens = highlighter.tokens(for: line)
-        syntaxHighlighter = highlighter
-        let codeStyle = style(for: .codeBlock)
-        return tokens.map { token in
-            PDFTextRun(
-                text: token.text,
-                font: standardFont(for: codeStyle.fontRole),
-                size: size,
-                color: color(for: token.kind),
-            )
-        }
-    }
-
-    private func color(for tokenKind: SourceCodeTokenKind) -> MarkdownPDF.Style.Color {
-        options.theme.codeSyntax.color(for: tokenKind)
     }
 
     private func isMermaidCodeBlock(_ info: String?) -> Bool {
@@ -5288,6 +5245,7 @@ struct Layout {
             && run.font == template.font
             && run.size == template.size
             && run.color == template.color
+            && run.lettering == template.lettering
             && run.underline == template.underline
             && run.strikethrough == template.strikethrough
             && run.linkDestination == template.linkDestination

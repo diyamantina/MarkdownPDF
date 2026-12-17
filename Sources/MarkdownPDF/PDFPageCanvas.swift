@@ -146,13 +146,13 @@ final class PDFPageCanvas {
         let baselineY = y + run.baselineOffset
         resourceUsage.useFont(run.font)
         setFillColor(run.color)
-        contentStream.append([
+        contentStream.append(run.lettering.apply(to: [
             .beginText,
             .setFont(PDFSyntax.Name(run.font.rawValue), size: run.size),
             .moveText(x: x, y: baselineY),
             .showText(PDFSyntax.LiteralString(run.portableText)),
             .endText,
-        ])
+        ], size: run.size, color: run.color))
 
         let width = run.width(fontSet: fontSet)
         drawDecorations(for: run, x: x, y: baselineY, width: width)
@@ -183,13 +183,13 @@ final class PDFPageCanvas {
     private func drawStandardText(_ run: PDFTextRun, x: Double, baselineY: Double) {
         resourceUsage.useFont(run.font)
         setFillColor(run.color)
-        contentStream.append([
+        contentStream.append(run.lettering.apply(to: [
             .beginText,
             .setFont(PDFSyntax.Name(run.font.rawValue), size: run.size),
             .moveText(x: x, y: baselineY),
             .showText(PDFSyntax.LiteralString(run.portableText)),
             .endText,
-        ])
+        ], size: run.size, color: run.color))
     }
 
     func drawTextRun(
@@ -217,6 +217,7 @@ final class PDFPageCanvas {
             x: x,
             y: baselineY,
             color: run.color,
+            lettering: run.lettering,
         )
         drawDecorations(for: run, x: x, y: baselineY, width: mapping.totalAdvance)
     }
@@ -238,7 +239,7 @@ final class PDFPageCanvas {
             case let .text(pieceRun, mapping):
                 // A stretch drawn in a fallback face carries that face as its font; the others keep the face of the run.
                 guard let resource = embeddedFonts.entry(for: pieceRun.font)?.resource ?? fallbackResource else { continue }
-                try drawCIDText(mapping: mapping, fontResource: resource, fontSize: pieceRun.size, x: penX, y: baselineY, color: pieceRun.color)
+                try drawCIDText(mapping: mapping, fontResource: resource, fontSize: pieceRun.size, x: penX, y: baselineY, color: pieceRun.color, lettering: run.lettering)
             case let .standard(pieceRun, _):
                 drawStandardText(pieceRun, x: penX, baselineY: baselineY)
             case let .emoji(cluster, drawing, _):
@@ -348,6 +349,7 @@ final class PDFPageCanvas {
         x: Double,
         y: Double,
         color: MarkdownPDF.Style.Color = .black,
+        lettering: PDFTextRun.Lettering = .plain,
     ) throws {
         try drawCIDText(
             mapping: mapping.shapedText(),
@@ -356,6 +358,7 @@ final class PDFPageCanvas {
             x: x,
             y: y,
             color: color,
+            lettering: lettering,
         )
     }
 
@@ -367,6 +370,7 @@ final class PDFPageCanvas {
         y: Double,
         color: MarkdownPDF.Style.Color = .black,
         rightToLeft: Bool = false,
+        lettering: PDFTextRun.Lettering = .plain,
         decorationsFor decoratedRun: PDFTextRun? = nil,
     ) throws {
         guard !mapping.glyphs.isEmpty else {
@@ -396,6 +400,7 @@ final class PDFPageCanvas {
         } else {
             positionedTextOperators(orderedGlyphs, font: font, fontSize: fontSize, x: x, y: y)
         }
+        operators = lettering.apply(to: operators, size: fontSize, color: color)
         // A missing glyph shares code 0 with every other missing glyph, so it cannot
         // carry a unique ToUnicode entry. Preserve the authored run through ActualText
         // while the font's .notdef outline provides the visible missing-glyph signal.

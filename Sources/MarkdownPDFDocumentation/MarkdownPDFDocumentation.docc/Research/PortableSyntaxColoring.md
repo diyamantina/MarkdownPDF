@@ -11,6 +11,10 @@ Implementation in #120: add opt-in portable syntax coloring for supported
 fenced-code language hints. The default remains uncolored. Unsupported or
 missing language hints render plain code with no warning in the PDF.
 
+Since 2026-12-17 coloring is the default for a fence that names a known language, and
+a lexer that reads the whole block replaced the tokenizer that read line by line.
+Fences without a language, or with an unknown one, stay plain.
+
 Implementation in #143: expand the portable language table with data-driven
 comment delimiters and aliases for common fenced-code hints. The implementation
 still tokenizes a compact presentation subset rather than claiming full parsers

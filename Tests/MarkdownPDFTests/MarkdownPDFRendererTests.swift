@@ -1173,7 +1173,8 @@ struct MarkdownPDFRendererTests {
             .filter { line in
                 let trimmed = line.trimmingCharacters(in: .whitespacesAndNewlines)
 
-                return trimmed.hasSuffix(" S") || trimmed.contains(" RG ")
+                // The outline of a heavy letter is a part of the text, not a line.
+                return trimmed.hasSuffix(" S") || trimmed.contains(" RG ") && !trimmed.hasPrefix("BT ")
             }
 
         #expect(streamBodies.contains("(QuoteStartToken"))
@@ -1198,18 +1199,18 @@ struct MarkdownPDFRendererTests {
         #expect(streamBodies.contains("(let "))
     }
 
-    @Test("Code syntax coloring is opt in and preserves extracted text")
-    func codeSyntaxColoringIsOptInAndPreservesExtractedText() throws {
+    @Test("Code syntax coloring can be turned off and preserves extracted text")
+    func codeSyntaxColoringCanBeTurnedOffAndPreservesExtractedText() throws {
         let markdown = """
         ```swift
         // extractable comment
         let value = "record" + 42
         ```
         """
-        let plainData = try MarkdownPDF.Render.Engine().render(markdown: markdown)
-        let coloredData = try MarkdownPDF.Render.Engine(
-            options: MarkdownPDF.Render.Options(codeSyntaxHighlighting: .enabled),
+        let plainData = try MarkdownPDF.Render.Engine(
+            options: MarkdownPDF.Render.Options(codeSyntaxHighlighting: .disabled),
         ).render(markdown: markdown)
+        let coloredData = try MarkdownPDF.Render.Engine().render(markdown: markdown)
         let plainText = try PDFValidation.text(plainData, artifact: "plain-code-extraction")
         let coloredText = try PDFValidation.text(coloredData, artifact: "colored-code-extraction")
         let coloredStream = PDFInspector(coloredData).streams.map(\.body).joined(separator: "\n")
@@ -1223,8 +1224,8 @@ struct MarkdownPDFRendererTests {
         #expect(coloredStream.contains(sourceCodeStringOperator))
         #expect(coloredStream.contains(sourceCodeNumberOperator))
         #expect(coloredStream.contains(sourceCodeOperatorOperator))
-        #expect(coloredStream.contains("(let)"))
-        #expect(coloredStream.contains(#"("record")"#))
+        #expect(coloredStream.contains("(let )"))
+        #expect(coloredStream.contains(#"("record" )"#))
         #expect(coloredStream.contains("(42)"))
     }
 

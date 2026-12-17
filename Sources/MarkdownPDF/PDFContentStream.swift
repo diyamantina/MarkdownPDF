@@ -55,6 +55,8 @@ struct PDFContentStream {
         case beginText
         case setFont(PDFSyntax.Name, size: Double)
         case moveText(x: Double, y: Double)
+        /// `Tm`: where the text begins, and how its letters lean.
+        case setTextMatrix(a: Double, b: Double, c: Double, d: Double, e: Double, f: Double)
         case showText(PDFSyntax.LiteralString)
         case showCIDText([UInt16])
         case endText
@@ -106,6 +108,8 @@ struct PDFContentStream {
                 "\(name.serialized) gs"
             case let .moveText(x, y):
                 "\(pdfNumber(x)) \(pdfNumber(y)) Td"
+            case let .setTextMatrix(a, b, c, d, e, f):
+                "\([a, b, c, d, e, f].map { pdfNumber($0) }.joined(separator: " ")) Tm"
             case let .showText(text):
                 "\(text.serialized) Tj"
             case let .showCIDText(codes):

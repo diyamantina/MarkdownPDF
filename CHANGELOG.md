@@ -12,6 +12,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The words the library adds are in the language of the document: "Footnotes", "Page 1 of 3", "Table of Contents", the colophon, and what a
   reader hears for a task, a cover, a chart or a diagram. English and Croatian are built in. `Render.Options.words` takes your own for any
   other language.
+- Source code is printed in colour. A block that names its language, as ```` ```swift ````, is coloured in 38 languages, among them Swift, shell, JSON,
+  YAML, HTML, CSS, SQL, Markdown, C and its relatives, JavaScript with JSX, Python, and differences. Keywords are also heavier and comments slanted, so a
+  page printed in grey can be read. `CodeSyntaxHighlighting.languages` lists every name. `CodeSyntaxTheme` has six more colours: types, functions,
+  properties, attributes, and lines added or taken away.
 
 ### Fixed
 
@@ -60,6 +64,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Upgrade note
 
+- Code is coloured by default now. `CodeSyntaxHighlighting.disabled` draws it in one colour as before. Lines, pages and the copied text are the same
+  either way. In your own `CodeSyntaxTheme` the new colours follow the ones you set.
 - `TableOfContents.title` and `Index.title` are empty unless you set them, and the page has the word of its language then. They were "Table of
   Contents" and "Index"; an English document looks as before.
 - Text right under a list item or a quote, with no empty line between, belongs to it now, as on a web page. Put an empty line before it to

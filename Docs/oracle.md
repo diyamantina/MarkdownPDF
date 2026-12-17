@@ -180,7 +180,8 @@ empty, or when a suite named here is not in the test target.
   `MermaidEdgeEndTests`, `MermaidNodeShapeTests`, `MermaidLayoutGoldenTests`; `TileBlockTests`,
   `TileFlowTests` (one answer file shared with the web renderer), `TileApprovedGeometryTests`,
   `TileBlockRenderTests`, `TilePanelTests`, `TileTimelineTests`, `TileTaggingTests`, `TileFormulaTests`,
-  `TilePageLinesTests`; `SourceCodeSyntaxHighlighterTests` (tokens worked by hand).
+  `TilePageLinesTests`; `CodeLexerTests` (kinds worked by hand, broken code in every
+  language), `CodeColourTests` (the coloured page against the plain one), `CodeApprovedLookTests` (the look judged by eye).
 - **Equivalence**: exact geometry from the closed form, a named tolerance where a test compares read-back
   coordinates, exact token lists; the golden layout is exact to a hundredth of a point.
 - **Failure report**: the chart or diagram by name with the run or box that left its place.

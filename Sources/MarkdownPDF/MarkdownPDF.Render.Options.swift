@@ -19,7 +19,7 @@ public extension MarkdownPDF.Render {
         public var title: String?
         /// The generated table of contents. The default is ``TableOfContents/disabled``.
         public var tableOfContents: TableOfContents
-        /// Colouring of fenced code. The default is ``CodeSyntaxHighlighting/disabled``.
+        /// Colouring of fenced code that names its language. The default is ``CodeSyntaxHighlighting/enabled``.
         public var codeSyntaxHighlighting: CodeSyntaxHighlighting
         /// TeX formulas between dollar signs. The default is ``MathTypesetting/disabled``.
         public var mathTypesetting: MathTypesetting
@@ -141,7 +141,7 @@ public extension MarkdownPDF.Render {
             embeddedFonts: EmbeddedFonts = .disabled,
             title: String? = nil,
             tableOfContents: TableOfContents = .disabled,
-            codeSyntaxHighlighting: CodeSyntaxHighlighting = .disabled,
+            codeSyntaxHighlighting: CodeSyntaxHighlighting = .enabled,
             mathTypesetting: MathTypesetting = .disabled,
             theme: Theme = .default,
             streamCompression: StreamCompression = .disabled,
