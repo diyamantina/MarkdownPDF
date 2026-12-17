@@ -1,7 +1,7 @@
 ---
 title: "The second note of one label is lost without a word"
-state: open
-labels: [bug]
+state: closed
+labels: [bug, high]
 created: 2026-12-17
 updated: 2026-12-17
 ---
@@ -13,13 +13,23 @@ document. Nothing says so. Seen in a real document with two notes numbered 4 (Sw
 
 Until the later paragraphs of a note belonged to the note, they were drawn in the text, so only the first paragraph was lost. Now the whole note is.
 
-Severity: medium. The writer made the mistake, but a text that disappears should be said.
+Severity: high. The writer made the mistake, but a text must not disappear in silence.
 
-## Wanted
+A note that nothing refers to, or that only another note refers to, is not drawn either, and nothing said so.
 
-Decide: either the second note is drawn too, with a number of its own, or the render says which label is used twice. Other readers of Markdown take the first
-and are silent.
+## Decided
+
+The first note is drawn, as other readers of Markdown do, and the render says which note it left out.
+
+## Done
+
+`renderWithReport` lists such notes in `Report.lostNotes`: the reason, the label, the source and the position of the note in it, and its first words.
+`LostNote.sentence` says it in words. With `undrawnCharacters` set to `.fail` such a note stops the render.
+
+The line in the file is not named: the reader does not keep the lines of its blocks. The first words are there to search for.
+
+A program that calls `render` and not `renderWithReport` hears nothing. `mdpdf` and TileDown must ask for the report and print it, each in its own repository.
 
 ## Acceptance
 
-A test with two notes of one label: no word of the source is missing, or the missing one is named in what the render reports.
+`LostNoteReportTests`: the shape of proposal 0431, notes in quotes and lists, several sources, a note nothing refers to, a document with nothing lost.

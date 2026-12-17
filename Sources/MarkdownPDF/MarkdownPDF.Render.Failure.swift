@@ -78,6 +78,11 @@ public extension MarkdownPDF.Render {
                 let more = report.diagramNotes.count > notes.count ? " and \(report.diagramNotes.count - notes.count) more" : ""
                 text = (report.undrawn.isEmpty ? "" : text + " ") + "\(report.diagramNotes.count) diagram note(s): \(notes.joined(separator: "; "))\(more)."
             }
+            if !report.lostNotes.isEmpty {
+                let notes = report.lostNotes.prefix(8).map(\.sentence)
+                let more = report.lostNotes.count > notes.count ? " And \(report.lostNotes.count - notes.count) more." : ""
+                text = (report.undrawn.isEmpty && report.diagramNotes.isEmpty ? "" : text + " ") + notes.joined(separator: " ") + more
+            }
             return text
         }
 

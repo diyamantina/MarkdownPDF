@@ -19,6 +19,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `MarkdownPDFCode` is a library of its own for the words of source code: `MarkdownPDF.Code.pieces(of:language:)` cuts a source into pieces of one kind
   each, for a web page or anything else that colours code.
 
+- A note whose text is not drawn is reported: a second note with a label that is taken, and a note nothing refers to. `renderWithReport` lists them in
+  `Report.lostNotes`, with the label, the source, the position and the first words. They disappeared without a word.
+
 ### Fixed
 
 - `*`, `_` and `~~` pair by the rules of CommonMark 0.31.2. `snake_case_name` lost its underscores, `two * three * four` its stars, and

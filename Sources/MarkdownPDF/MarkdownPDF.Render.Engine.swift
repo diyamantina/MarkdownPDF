@@ -50,7 +50,10 @@ public extension MarkdownPDF.Render {
         ) throws -> MarkdownPDF.Render.Output {
             let prepared = try prepare(sources)
             let resolved = resolvedOptions(for: prepared.combined)
-            let report = try UndrawnAnalysis.report(of: prepared.combined, options: resolved, bundledFacesAvailable: !bundledFaces.hasNoTextFaces)
+            var report = try UndrawnAnalysis.report(of: prepared.combined, options: resolved, bundledFacesAvailable: !bundledFaces.hasNoTextFaces)
+            report.lostNotes = FootnoteResolver.lostNotes(of: prepared.units.map(\.document) + [prepared.colophon].compactMap(\.self).map {
+                MarkdownPDF.Input.Document(blocks: $0.blocks)
+            })
             if options.undrawnCharacters == .fail, !report.isEmpty {
                 throw MarkdownPDF.Render.Failure.undrawnCharacters(report)
             }
@@ -288,6 +291,12 @@ private struct FootnoteResolver {
     }
 
     var namespace = ""
+
+    /// The notes of `documents` that the notes section does not draw.
+    static func lostNotes(of documents: [MarkdownPDF.Input.Document]) -> [MarkdownPDF.Render.Report.LostNote] {
+        let drawn = FootnoteResolver().resolve(documents).footnotesByLabelKey
+        return LostNotes.of(documents) { drawn[namespace(forDocument: $0) + $1] != nil }
+    }
 
     func resolve(_ documents: [MarkdownPDF.Input.Document]) -> ResolvedFootnoteDocuments {
         var definitions: [String: [MarkdownPDF.Input.Block]] = [:]

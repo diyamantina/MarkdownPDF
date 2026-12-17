@@ -74,7 +74,7 @@ enum UndrawnAnalysis {
     }
 }
 
-private extension MarkdownPDF.Input.Block {
+extension MarkdownPDF.Input.Block {
     /// The sources of the Mermaid fences of the block, in reading order (a fence inside a quote, a list or a footnote counts).
     var mermaidSources: [String] {
         switch self {
@@ -116,7 +116,7 @@ private extension MarkdownPDF.Input.Block {
     }
 }
 
-private extension MarkdownPDF.Input.Inline {
+extension MarkdownPDF.Input.Inline {
     var drawnTexts: [String] {
         switch self {
         case let .text(text), let .code(text):

@@ -308,7 +308,7 @@ empty, or when a suite named here is not in the test target.
 - **Question**: does the report name exactly what was not drawn, and does a strict render fail on it?
 - **Domain**: any text, with the bundled faces present or absent.
 - **Authority**: the faces' character maps and the bytes of the page: `UndrawnCharacterReportTests`,
-  `SymbolOracleTests`, `UndrawableEmojiTests`.
+  `SymbolOracleTests`, `UndrawableEmojiTests`. For the notes: the source itself, every note of it is drawn or named, `LostNoteReportTests`.
 - **Equivalence**: exact list, reasons and counts; the same report on a second run.
 - **Failure report**: the characters missing from or extra in the list.
 - **Cases**: handled: reported or drawn. Ineligible: nothing named.
