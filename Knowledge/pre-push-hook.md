@@ -16,4 +16,19 @@ MEASURED: the smoke run took 23 seconds (929 tests, 13.6 seconds of test time) a
 
 DOCUMENTED (`scripts/check-heavy.sh`, `scripts/test-suites.sh`): a release, a tag or a "verified" claim names a passing heavy run at the exact commit. On a green run at a clean HEAD the script writes one record file, `MarkdownPDF-<commit>`, into `HEAVY_RECORD_DIR` (default: `heavy-pass` under the temporary folder), outside the repository so that a fresh worktree can be released from it.
 
+## What to plan for
+
+MEASURED (2026-12-17, 1213 tests, a machine shared with other work, one-minute load 70 to 160 for much of the heavy run):
+
+| What | Time |
+|---|---|
+| the tests of the whole suite, on a warm build | 4 min 34 s |
+| `scripts/check-heavy.sh` from start to end | 16 min 40 s |
+| the heavy-pass record is written after | 10 min |
+| a push, with its hook | 3 min 9 s and 3 min 16 s |
+
+The heavy run builds the package twice from nothing (`check-warnings.sh --build`, `check-written-files.sh`) and runs the tests twice, so the
+tests alone say little about it. Of a push, the tests took 15 seconds. The minute above is the aim for a quiet machine and a warm build, and
+was not met here. Which part took the rest was not measured.
+
 A suite is added to the list when it grows past 5 seconds; `scripts/test-test-suites.sh` fails when a listed name is not a suite.
