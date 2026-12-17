@@ -1,7 +1,7 @@
 ---
 number: 88
 title: "A document with a list nested 33 levels ends the process: the list layout overflows the stack"
-state: open
+state: closed
 labels: ["before-1.0", "bug"]
 assignees: []
 created: 2026-11-24T15:57:15+01:00
@@ -48,3 +48,9 @@ that runs in a child process. The very deep list of one item per line stays at 1
 The file was closed with a part of its own oracle missing: the planted fault (the guard of the layout removed, checked in
 a child process) is a measurement and not a test. The fault itself is fixed; the nesting tests pass again today. Whether
 the corpus of the extraction work has its deep documents back was not checked.
+
+### 2026-12-17: complete
+
+The planted fault is a test now, `NestingDepthFaultTests`: without the limit of the layout a list of 10,000 levels ends the child process on a
+stack of 384 KB, and with the limit the same list renders. It needs Swift 6.2 and is left out of older ones, the Linux image among them. The
+corpus has its deep documents: lists and quotes of 30 to 34 levels (`CorpusTests.nestedDocuments`).

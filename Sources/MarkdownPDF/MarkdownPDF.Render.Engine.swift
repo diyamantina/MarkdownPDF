@@ -514,7 +514,9 @@ struct Layout {
     /// 32 levels (``MarkdownPDF/Input/Parser/maximumNestingDepth``), but a list of 33 levels already overflowed the stack of a
     /// pool thread, and 16 levels of indent leave a page about a third of its width. Past this depth the container is
     /// drawn as one paragraph of its text, so a hostile document degrades to prose instead of ending the process.
-    static let maximumContainerDepth = 16
+    ///
+    /// Only the test that proves the need of this limit sets another one, in a process of its own.
+    @TaskLocal static var maximumContainerDepth = 16
 
     /// True while a block is being laid out only to learn whether it fits. See
     /// ``fits(onFreshPage:_:)``.

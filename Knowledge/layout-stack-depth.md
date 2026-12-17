@@ -25,6 +25,9 @@ DOCUMENTED (comment on `maximumContainerDepth` in `MarkdownPDF.Render.Engine.swi
 
 MEASURED (test `NestingDepthTests`): lists, quotes and footnote bodies from 31 to 10000 levels render on the 384 KB thread and the deepest text is read back from the PDF with the library's own reader.
 
+MEASURED (test `NestingDepthFaultTests`, two child processes): with the limit lifted a list of 10,000 levels on one line ends the process, with it
+the same list renders. The limit is a task local value for this test only.
+
 ## Method lessons
 
 - A limit in one stage (the parser) does not protect a later recursive stage. Check each recursion on its own input.
