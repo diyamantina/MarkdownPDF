@@ -4367,7 +4367,7 @@ struct Layout {
                 linkDestination: linkDestination,
             )]
         // A colour goes through the box layout as a whole, which colours the rules of its content as well as the text.
-        case .fraction, .radical, .space, .accent, .boxed, .colored, .delimited:
+        case .fraction, .radical, .space, .accent, .wideAccent, .boxed, .colored, .delimited:
             if let run = inlineMathBoxRun(
                 for: node,
                 size: size,

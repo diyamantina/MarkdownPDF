@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- `\widehat` and `\widetilde` are as wide as what they stand over, and the sign of a root is the one of the font. Both were drawn as the ordinary hat and
+  tilde, and the root from straight lines.
 - `\middle` between `\left` and `\right` draws a bracket as tall as the outer two. A formula with it was shown as its source.
 - The words the library adds are in the language of the document: "Footnotes", "Page 1 of 3", "Table of Contents", the colophon, and what a
   reader hears for a task, a cover, a chart or a diagram. English and Croatian are built in. `Render.Options.words` takes your own for any
