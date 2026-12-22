@@ -233,7 +233,9 @@ enum PDFReadStructure {
                     return [Issue(object: number, message: "its stream does not end where its /Length says")]
                 }
                 do {
-                    _ = try store.streamData(.reference(number))
+                    _ = try store.streamData(.reference(number)) {
+                        issues.append(Issue(object: number, message: "its compressed data lacks the last byte, an end of line that its /Length leaves out"))
+                    }
                 } catch MarkdownPDF.Inspect.Reader.ReadError.unsupported {
                     // A filter this reader does not decode, such as an image codec, is not a fault.
                 } catch {

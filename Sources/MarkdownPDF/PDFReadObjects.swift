@@ -139,7 +139,8 @@ struct PDFReadObjects {
     }
 
     /// The bytes of a stream after its filter. Only no filter and `FlateDecode` are read.
-    func streamData(_ value: PDFReadValue?) throws -> [UInt8] {
+    /// `isShort` is called when the last byte was missing and is put back.
+    func streamData(_ value: PDFReadValue?, isShort: () -> Void = {}) throws -> [UInt8] {
         guard case let .stream(members, body) = try resolve(value) else {
             throw MarkdownPDF.Inspect.Reader.ReadError.malformed("a stream is expected and something else is there")
         }
@@ -155,7 +156,7 @@ struct PDFReadObjects {
             }
             let inflated: [UInt8]
             do {
-                inflated = try Array(PDFDeflate.inflateZlib(Data(body), maximumSize: budget.limits.streamBytes))
+                inflated = try inflate(body, isShort: isShort)
             } catch PDFDeflate.InflateError.outputTooLarge {
                 throw budget.streamTooLarge
             } catch {
@@ -165,6 +166,26 @@ struct PDFReadObjects {
             return inflated
         default:
             throw MarkdownPDF.Inspect.Reader.ReadError.unsupported("the stream filter \(names.joined(separator: ", "))")
+        }
+    }
+
+    /// Inflates `body`. Some programs that save a file again take a last byte of 10 or 13 for the end of line before
+    /// `endstream` and write a `/Length` that is one too small. That byte is the last of the checksum, so the data is
+    /// whole, and the checksum proves which of the two it was: nothing else is let through.
+    private func inflate(_ body: [UInt8], isShort: () -> Void) throws -> [UInt8] {
+        do {
+            return try Array(PDFDeflate.inflateZlib(Data(body), maximumSize: budget.limits.streamBytes))
+        } catch PDFDeflate.InflateError.unexpectedEndOfInput {
+            for last: UInt8 in [0x0A, 0x0D] {
+                do {
+                    let inflated = try PDFDeflate.inflateZlib(Data(body + [last]), maximumSize: budget.limits.streamBytes)
+                    isShort()
+                    return Array(inflated)
+                } catch PDFDeflate.InflateError.checksumMismatch {
+                    continue
+                }
+            }
+            throw PDFDeflate.InflateError.unexpectedEndOfInput
         }
     }
 }

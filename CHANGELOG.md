@@ -27,6 +27,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- The reader opens a PDF whose compressed streams lost their last byte, an end of line that another program left out of `/Length`. The checksum has to
+  prove the byte; any other damage is refused as before. `structureIssues(in:)` names each such stream.
 - A comment or a tag inside a line keeps its stars, underlines and backticks: `<!-- func append<T>(_ value: T) -->`. They were read as emphasis or code and
   lost. A tag may go over the end of a line.
 - A note that only another note refers to is drawn, after the others. It was on no page.
