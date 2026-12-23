@@ -58,11 +58,34 @@ struct PDFReaderTextPlacementTests {
         #expect(try Self.page("Q BT /F1 10 Tf 20 50 Td (a) Tj ET").text == "a")
     }
 
-    @Test("Spacing without a number, and states kept without an end, are refused")
+    @Test("States nested deeper than are kept are counted: every Q finds its level, and the text is still read")
+    func deepGraphicsStates() throws {
+        // size 10 outside, 20 from level 1, 30 from level 300, and 299 Q bring back level 1
+        let deep = "BT /F1 10 Tf q /F1 20 Tf " + String(repeating: "q ", count: 299) + "/F1 30 Tf 20 90 Td (a) Tj "
+        let page = try Self.page(deep + String(repeating: "Q ", count: 299) + "0 -30 Td (b) Tj Q 0 -30 Td (c) Tj ET")
+        #expect(page.text == "a\nb\nc")
+        #expect(page.words.map(\.fontSize) == [30, 20, 10])
+        #expect(try Self.page(String(repeating: "q ", count: 5000) + "BT /F1 10 Tf 20 50 Td (a) Tj ET").text == "a")
+    }
+
+    @Test("T*, the apostrophe and the quotation mark go to the next line, by TL or by the last TD")
+    func nextLineOperators() throws {
+        let page = try Self.page("BT /F1 10 Tf 12 TL 20 80 Td (one) Tj T* (two) Tj (three) ' 4 1 (a b) \" (c) Tj ET")
+        #expect(page.text == "one\ntwo\nthree\na bc")
+        #expect(Self.near(page.words.map(\.y), [80, 68, 56, 44, 44]))
+        // a: 6 and 1 of character spacing; the space 6, 1 and 4 of word spacing
+        #expect(Self.near(page.words.map(\.x), [20, 20, 20, 20, 38]))
+        #expect(Self.near(page.words.suffix(1).map(\.width), [13]))
+
+        let after = try Self.page("BT /F1 10 Tf 20 80 Td (one) Tj 5 -15 TD (two) Tj T* (three) Tj q 1 TL Q T* (four) Tj ET")
+        #expect(Self.near(after.words.map(\.y), [80, 65, 50, 35]))
+        #expect(Self.near(after.words.map(\.x), [20, 25, 25, 25]))
+    }
+
+    @Test("Spacing without a number, and a line operator without its string, are refused")
     func refusals() {
-        for content in ["BT /F1 10 Tf Tc (a) Tj ET", "BT /F1 10 Tf (x) Tw ET", "BT 1 2 Tz ET", String(repeating: "q ", count: 257)] {
+        for content in ["BT /F1 10 Tf Tc (a) Tj ET", "BT /F1 10 Tf (x) Tw ET", "BT 1 2 Tz ET", "BT (a) TL ET", "BT /F1 10 Tf 1 ' ET", "BT /F1 10 Tf 1 (a) \" ET"] {
             #expect(throws: Reader.ReadError.self) { try Self.page(content) }
         }
-        #expect(throws: Never.self) { try Self.page(String(repeating: "q ", count: 256)) }
     }
 }

@@ -242,7 +242,12 @@ enum PDFReadContent {
         var wordSpacing = 0.0
         /// `Tz` as a factor.
         var scale = 1.0
+        /// `TL`: how far `T*`, `'` and `"` go down.
+        var leading = 0.0
     }
+
+    /// The most states `q` keeps. A state is small, but a damaged file can hold as many `q` as bytes.
+    private static let keptStates = 256
 
     /// One string of a `TJ`, with the number that stands before it.
     private typealias Piece = (move: Double, bytes: [UInt8])
@@ -255,6 +260,8 @@ enum PDFReadContent {
         var words = PDFReadWords()
         var state = TextState()
         var kept: [TextState] = []
+        // The `q` beyond the limit: not kept, but counted, so that each `Q` still finds its own level.
+        var notKept = 0
         var lineX = 0.0
         var lineY = 0.0
         // Where the next character goes. `Td` counts from the start of the line and not from here.
@@ -347,6 +354,12 @@ enum PDFReadContent {
             }
         }
 
+        // `T*`, and the first step of `'` and `"`.
+        func nextLine() {
+            lineY -= state.leading
+            penX = lineX
+        }
+
         while let operation = try scanner.nextOperation() {
             let operands = operation.operands
             switch operation.operator {
@@ -355,20 +368,25 @@ enum PDFReadContent {
                 lineY = 0
                 penX = 0
             case "q":
-                // Each level keeps a copy, so their number has a limit.
-                guard kept.count < 256 else {
-                    throw MarkdownPDF.Inspect.Reader.ReadError.malformed("graphics states nest deeper than 256 levels")
+                if kept.count < keptStates {
+                    kept.append(state)
+                } else {
+                    notKept += 1
                 }
-                kept.append(state)
             case "Q":
-                state = kept.popLast() ?? state
-            case "Tc", "Tw", "Tz":
+                if notKept > 0 {
+                    notKept -= 1
+                } else {
+                    state = kept.popLast() ?? state
+                }
+            case "Tc", "Tw", "Tz", "TL":
                 guard operands.count == 1, let number = operands[0].number else {
                     throw MarkdownPDF.Inspect.Reader.ReadError.malformed("\(operation.operator) without a number")
                 }
                 switch operation.operator {
                 case "Tc": state.characterSpacing = number
                 case "Tw": state.wordSpacing = number
+                case "TL": state.leading = number
                 default: state.scale = number / 100
                 }
             case "Tf":
@@ -387,6 +405,9 @@ enum PDFReadContent {
                 lineX += x
                 lineY += y
                 penX = lineX
+                if operation.operator == "TD" {
+                    state.leading = -y
+                }
             case "Tm":
                 guard operands.count == 6, let x = operands[4].number, let y = operands[5].number else {
                     throw MarkdownPDF.Inspect.Reader.ReadError.malformed("Tm without six numbers")
@@ -413,8 +434,22 @@ enum PDFReadContent {
                 show(pieces)
                 // a number after the last string moves the pen too
                 penX -= move * state.fontSize / 1000 * state.scale
-            case "'", "\"", "T*":
-                throw MarkdownPDF.Inspect.Reader.ReadError.unsupported("the text operator \(operation.operator)")
+            case "T*":
+                nextLine()
+            case "'":
+                guard let bytes = operands.first?.bytes else {
+                    throw MarkdownPDF.Inspect.Reader.ReadError.malformed("' without a string")
+                }
+                nextLine()
+                show([(0, bytes)])
+            case "\"":
+                guard operands.count == 3, let word = operands[0].number, let character = operands[1].number, let bytes = operands[2].bytes else {
+                    throw MarkdownPDF.Inspect.Reader.ReadError.malformed("\" without two numbers and a string")
+                }
+                state.wordSpacing = word
+                state.characterSpacing = character
+                nextLine()
+                show([(0, bytes)])
             case "BMC":
                 try open(MarkedContent(visualOrder: operands.last?.name == "VisualOrder" ? PDFReadVisualOrder() : nil))
             case "BDC":

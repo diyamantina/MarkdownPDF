@@ -31,3 +31,12 @@ text moves the pen by the advance, the character spacing, the word spacing after
 horizontal scale. Held by `PDFReaderTextPlacementTests`.
 
 Such words can still run together where the file itself has no space at the end of a printed line: `onekind`. The system's reading gives the same.
+
+`q` can nest as deep as the file is long. A copy of the state for each would take a multiple of the file, so 256 are kept and the deeper ones only counted:
+each `Q` still finds its level, and the text is read. What a level beyond the limit changes is not undone.
+
+## What stands at the end of a recursion
+
+MEASURED 2026-12-23: the walk through the page tree read the content of a page where it found it, 128 levels deep at most. That passed on a stack of 384 KB
+until the loop over the content got four more operators; then the same file ended the process with signal 10. The walk now only collects the pages, and they
+are read one after another when it is over. `PDFReadTreeDepthTests` holds it. A depth limit is right only for what the recursion itself carries.

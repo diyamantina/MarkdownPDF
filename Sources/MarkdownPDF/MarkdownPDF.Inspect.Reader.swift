@@ -124,13 +124,13 @@ public extension MarkdownPDF.Inspect {
         init(data: Data, limits: PDFReadObjects.Limits) throws {
             let store = try PDFReadObjects(bytes: Array(data), limits: limits)
             let catalog = try store.dictionary(store.trailer["Root"], what: "the catalog")
-            var pages: [Page] = []
             var visited = Set<Int>()
-            var pageObjects: [Int] = []
+            var leaves: [Leaf] = []
+            try Self.collectPages(catalog["Pages"], depth: 1, inherited: [:], store: store, visited: &visited, into: &leaves)
+            let pageObjects = leaves.map(\.object)
             var fonts = Set<Font>()
             var known: [Int: PDFReadContent.Font] = [:]
-            try Self.collectPages(catalog["Pages"], depth: 1, inherited: [:], store: store, visited: &visited, objects: &pageObjects, fonts: &fonts, known: &known, into: &pages)
-            self.pages = pages
+            pages = try leaves.map { try Self.page($0, store: store, fonts: &fonts, known: &known) }
             self.fonts = fonts.sorted { ($0.name, $0.isEmbedded ? 1 : 0) < ($1.name, $1.isEmbedded ? 1 : 0) }
             let marked = try store.resolve(store.resolve(catalog["MarkInfo"]).dictionary?["Marked"]) == .boolean(true)
             isTagged = try marked && store.resolve(catalog["StructTreeRoot"]).dictionary != nil
@@ -185,16 +185,22 @@ public extension MarkdownPDF.Inspect {
 
         // MARK: Pages
 
+        /// A page as the walk through the page tree finds it.
+        private struct Leaf {
+            var object: Int
+            var dictionary: [String: PDFReadValue]
+            /// What the page takes from the nodes above it, or has itself.
+            var inherited: [String: PDFReadValue]
+        }
+
+        /// Walks the page tree. Nothing of a page is read here: the walk calls itself for each level, and the stack of a small thread has no room for more at its end.
         private static func collectPages(
             _ node: PDFReadValue?,
             depth: Int,
             inherited: [String: PDFReadValue],
             store: PDFReadObjects,
             visited: inout Set<Int>,
-            objects: inout [Int],
-            fonts used: inout Set<Font>,
-            known: inout [Int: PDFReadContent.Font],
-            into pages: inout [Page],
+            into leaves: inout [Leaf],
         ) throws {
             try PDFReadStructure.checkDepth(depth, of: "page tree")
             var objectNumber = 0
@@ -213,23 +219,25 @@ public extension MarkdownPDF.Inspect {
             }
             if dictionary["Type"]?.name == "Pages" {
                 for kid in try store.resolve(dictionary["Kids"]).array ?? [] {
-                    try collectPages(kid, depth: depth + 1, inherited: inherited, store: store, visited: &visited, objects: &objects, fonts: &used, known: &known, into: &pages)
+                    try collectPages(kid, depth: depth + 1, inherited: inherited, store: store, visited: &visited, into: &leaves)
                 }
                 return
             }
-            objects.append(objectNumber)
+            leaves.append(Leaf(object: objectNumber, dictionary: dictionary, inherited: inherited))
+        }
 
-            let box = try (store.resolve(inherited["MediaBox"]).array ?? []).map { try store.resolve($0).number ?? 0 }
+        private static func page(_ leaf: Leaf, store: PDFReadObjects, fonts used: inout Set<Font>, known: inout [Int: PDFReadContent.Font]) throws -> Page {
+            let box = try (store.resolve(leaf.inherited["MediaBox"]).array ?? []).map { try store.resolve($0).number ?? 0 }
             guard box.count == 4 else {
                 throw ReadError.malformed("a page has no media box")
             }
-            let resources = try store.resolve(inherited["Resources"]).dictionary ?? [:]
+            let resources = try store.resolve(leaf.inherited["Resources"]).dictionary ?? [:]
             let fonts = try PDFReadContent.fonts(in: store.resolve(resources["Font"]).dictionary ?? [:], store: store, known: &known)
             for font in fonts.values {
                 used.insert(Font(name: font.name, isEmbedded: font.isEmbedded))
             }
             var content: [UInt8] = []
-            let contents = try store.resolve(dictionary["Contents"])
+            let contents = try store.resolve(leaf.dictionary["Contents"])
             for part in contents.array ?? [contents] {
                 guard case .stream = try store.resolve(part) else {
                     continue
@@ -238,12 +246,12 @@ public extension MarkdownPDF.Inspect {
                 content.append(0x0A)
             }
             let text = try PDFReadContent.text(in: content, fonts: fonts)
-            try pages.append(Page(
+            return try Page(
                 size: MarkdownPDF.Render.Options.PageSize(width: box[2] - box[0], height: box[3] - box[1]),
                 runs: text.runs,
-                links: links(of: dictionary, store: store),
+                links: links(of: leaf.dictionary, store: store),
                 words: text.words,
-            ))
+            )
         }
 
         private static func links(of page: [String: PDFReadValue], store: PDFReadObjects) throws -> [Link] {
