@@ -142,6 +142,8 @@ Every public type is now nested as `MarkdownPDF.<Area>.<Name>`. There are no ali
 ### Fixed
 
 - The package builds on Linux again: one Mermaid expression took the compiler too long to type-check.
+- The reader put strings shown one after another on a line at the same place, and left out character spacing, word spacing, horizontal scaling and the
+  numbers of a `TJ`. A file that places its letters in small pieces read as `d u ri n g`. Text now stands where the page shows it, in `runs` and `words`.
 - The reader gave a line of unpointed Hebrew with a space after every letter. Its words and lines are whole.
 - The reader gave Arabic and pointed Hebrew backwards. A file now marks what it draws from right to left (`/VisualOrder`),
   and the reader returns reading order. A file written by an earlier version has no mark and reads as before.

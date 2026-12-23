@@ -19,3 +19,15 @@ the end of line before `endstream` and wrote a `/Length` one too small. Why only
 
 The data is whole, so the reader tries the two bytes and lets the full checksum decide (`PDFReaderShortStreamTests`). Skipping the stream would lose a
 page, and dropping the check would let damaged text through.
+
+## Text shown in small pieces
+
+MEASURED 2026-12-23 on the same file: 426457 `Tj`, 416466 `Tc`, 17273 `TD` and no `TJ`. The program that made it shows one to three letters at a time and
+sets the character spacing to 0.12, 0 or -0.12 between them, so that rounded steps add up to the true width.
+
+The reader had one place for the start of the line and for the pen, so every piece of a line stood on the first one, and the test of the gap between
+letters ended the word at each. The bound of that test was right. DOCUMENTED (ISO 32000-1, 9.4.2 and 9.4.4): `Td` counts from the start of the line; showing
+text moves the pen by the advance, the character spacing, the word spacing after the one-byte code 32, and back by the numbers of a `TJ`, all times the
+horizontal scale. Held by `PDFReaderTextPlacementTests`.
+
+Such words can still run together where the file itself has no space at the end of a printed line: `onekind`. The system's reading gives the same.

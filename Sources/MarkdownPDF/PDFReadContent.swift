@@ -26,11 +26,11 @@ enum PDFReadContent {
             return total * size / 1000
         }
 
-        /// Each code of the string as its text and its advance at `size`, in points.
-        func characters(for bytes: [UInt8], size: Double) -> [(text: String, width: Double)] {
+        /// Each code of the string as its text and its advance at `size`, in points. `isSpace` is true for the one-byte code 32, the only one word spacing is added to.
+        func characters(for bytes: [UInt8], size: Double) -> [(text: String, width: Double, isSpace: Bool)] {
             stride(from: 0, to: bytes.count - bytesPerCode + 1, by: bytesPerCode).map { index in
                 let code = Array(bytes[index ..< index + bytesPerCode])
-                return (text(for: code), width(of: code, size: size))
+                return (text(for: code), width(of: code, size: size), code == [32])
             }
         }
 
@@ -233,16 +233,32 @@ enum PDFReadContent {
         var piece: Int?
     }
 
+    /// The part of the graphics state that says how text is shown; `q` keeps it and `Q` brings it back.
+    private struct TextState {
+        var font: Font?
+        var fontSize = 0.0
+        /// `Tc` and `Tw`: what is added after each character, and after each space.
+        var characterSpacing = 0.0
+        var wordSpacing = 0.0
+        /// `Tz` as a factor.
+        var scale = 1.0
+    }
+
+    /// One string of a `TJ`, with the number that stands before it.
+    private typealias Piece = (move: Double, bytes: [UInt8])
+
     /// The text runs of a content stream, in drawing order, and the same text as
     /// words. Inside an `/ActualText` span the span's text stands in for what is
     /// drawn, once, where the span starts.
     static func text(in content: [UInt8], fonts: [String: Font]) throws -> (runs: [MarkdownPDF.Inspect.Reader.TextRun], words: [MarkdownPDF.Inspect.Reader.Word]) {
         var runs: [MarkdownPDF.Inspect.Reader.TextRun] = []
         var words = PDFReadWords()
-        var font: Font?
-        var fontSize = 0.0
+        var state = TextState()
+        var kept: [TextState] = []
         var lineX = 0.0
         var lineY = 0.0
+        // Where the next character goes. `Td` counts from the start of the line and not from here.
+        var penX = 0.0
         var fontName = ""
         var marked: [MarkedContent] = []
         var scanner = PDFReadScanner(content)
@@ -255,54 +271,78 @@ enum PDFReadContent {
             marked.append(sequence)
         }
 
-        func show(_ bytes: [UInt8]) {
-            guard let font else {
+        // The characters of the strings with their places, and the pen moved past them: by the advance of each, the spacing after it, and the numbers of a `TJ`, which move it back
+        // (ISO 32000-1, 9.4.4).
+        // `width` goes from the first character to the end of the last, without the spacing after it.
+        func place(_ pieces: [Piece], font: Font) -> (characters: [(text: String, x: Double, width: Double)], width: Double) {
+            var placed: [(text: String, x: Double, width: Double)] = []
+            // what lies between the characters; the advances are summed by themselves, before the size, so that the sum of a plain string is exact
+            var between = 0.0
+            var after = 0.0
+            for piece in pieces {
+                let move = piece.move * state.fontSize / 1000 * state.scale
+                penX -= move
+                after -= move
+                for character in font.characters(for: piece.bytes, size: state.fontSize) {
+                    if !placed.isEmpty {
+                        between += after
+                    }
+                    placed.append((character.text, penX, character.width * state.scale))
+                    after = (state.characterSpacing + (character.isSpace ? state.wordSpacing : 0)) * state.scale
+                    penX += character.width * state.scale + after
+                }
+            }
+            return (placed, max(0, font.width(of: pieces.flatMap(\.bytes), size: state.fontSize) * state.scale + between))
+        }
+
+        func show(_ pieces: [Piece]) {
+            guard let font = state.font else {
                 return
             }
-            let width = font.width(of: bytes, size: fontSize)
+            let fontSize = state.fontSize
+            let from = penX
+            let (characters, width) = place(pieces, font: font)
+            let startX = characters.first?.x ?? from
             if let order = marked.lastIndex(where: { $0.visualOrder != nil }) {
-                hold(bytes, font: font, width: width, order: order)
+                hold(characters, font: font, x: startX, width: width, order: order)
                 return
             }
             if let span = marked.lastIndex(where: { $0.actualText != nil }) {
                 if let run = marked[span].run {
                     // More of the same span: its run grows to the end of this string.
-                    runs[run].width = max(runs[run].width, lineX + width - runs[run].x)
+                    runs[run].width = max(runs[run].width, startX + width - runs[run].x)
                     if let word = marked[span].word {
-                        words.extend(word, to: lineX + width)
+                        words.extend(word, to: startX + width)
                     }
                 } else if let text = marked[span].actualText {
                     marked[span].run = runs.count
-                    marked[span].word = words.add(text, x: lineX, y: lineY, width: width, fontSize: fontSize)
-                    runs.append(MarkdownPDF.Inspect.Reader.TextRun(x: lineX, y: lineY, width: width, fontSize: fontSize, fontName: font.name, text: text))
+                    marked[span].word = words.add(text, x: startX, y: lineY, width: width, fontSize: fontSize)
+                    runs.append(MarkdownPDF.Inspect.Reader.TextRun(x: startX, y: lineY, width: width, fontSize: fontSize, fontName: font.name, text: text))
                 }
                 return
             }
-            var x = lineX
-            for character in font.characters(for: bytes, size: fontSize) {
-                words.add(character.text, x: x, y: lineY, width: character.width, fontSize: fontSize)
-                x += character.width
+            for character in characters {
+                words.add(character.text, x: character.x, y: lineY, width: character.width, fontSize: fontSize)
             }
-            runs.append(MarkdownPDF.Inspect.Reader.TextRun(x: lineX, y: lineY, width: width, fontSize: fontSize, fontName: font.name, text: font.text(for: bytes)))
+            runs.append(MarkdownPDF.Inspect.Reader.TextRun(x: startX, y: lineY, width: width, fontSize: fontSize, fontName: font.name, text: characters.map(\.text).joined()))
         }
 
         // Keeps a string of a `/VisualOrder` sequence until the sequence ends and its order is known.
-        func hold(_ bytes: [UInt8], font: Font, width: Double, order: Int) {
+        func hold(_ characters: [(text: String, x: Double, width: Double)], font: Font, x startX: Double, width: Double, order: Int) {
+            let fontSize = state.fontSize
             fontName = font.name
             guard let span = marked.lastIndex(where: { $0.actualText != nil }), span > order else {
-                var x = lineX
-                for character in font.characters(for: bytes, size: fontSize) {
-                    _ = marked[order].visualOrder?.add(.init(text: character.text, x: x, y: lineY, width: character.width, fontSize: fontSize))
-                    x += character.width
+                for character in characters {
+                    _ = marked[order].visualOrder?.add(.init(text: character.text, x: character.x, y: lineY, width: character.width, fontSize: fontSize))
                 }
                 return
             }
             if let piece = marked[span].piece {
-                marked[order].visualOrder?.extend(piece, to: lineX + width)
+                marked[order].visualOrder?.extend(piece, to: startX + width)
             } else if let text = marked[span].actualText {
                 // The span's scalars are in the order they are drawn too.
                 let read = String(String.UnicodeScalarView(text.unicodeScalars.reversed()))
-                marked[span].piece = marked[order].visualOrder?.add(.init(text: read, x: lineX, y: lineY, width: width, fontSize: fontSize))
+                marked[span].piece = marked[order].visualOrder?.add(.init(text: read, x: startX, y: lineY, width: width, fontSize: fontSize))
                 marked[span].run = runs.count
             }
         }
@@ -313,6 +353,24 @@ enum PDFReadContent {
             case "BT":
                 lineX = 0
                 lineY = 0
+                penX = 0
+            case "q":
+                // Each level keeps a copy, so their number has a limit.
+                guard kept.count < 256 else {
+                    throw MarkdownPDF.Inspect.Reader.ReadError.malformed("graphics states nest deeper than 256 levels")
+                }
+                kept.append(state)
+            case "Q":
+                state = kept.popLast() ?? state
+            case "Tc", "Tw", "Tz":
+                guard operands.count == 1, let number = operands[0].number else {
+                    throw MarkdownPDF.Inspect.Reader.ReadError.malformed("\(operation.operator) without a number")
+                }
+                switch operation.operator {
+                case "Tc": state.characterSpacing = number
+                case "Tw": state.wordSpacing = number
+                default: state.scale = number / 100
+                }
             case "Tf":
                 guard operands.count == 2, let name = operands[0].name, let size = operands[1].number else {
                     throw MarkdownPDF.Inspect.Reader.ReadError.malformed("Tf without a font and a size")
@@ -320,27 +378,41 @@ enum PDFReadContent {
                 guard let selected = fonts[name] else {
                     throw MarkdownPDF.Inspect.Reader.ReadError.malformed("the font /\(name) is not in the page resources")
                 }
-                font = selected
-                fontSize = size
+                state.font = selected
+                state.fontSize = size
             case "Td", "TD":
                 guard operands.count == 2, let x = operands[0].number, let y = operands[1].number else {
                     throw MarkdownPDF.Inspect.Reader.ReadError.malformed("Td without two numbers")
                 }
                 lineX += x
                 lineY += y
+                penX = lineX
             case "Tm":
                 guard operands.count == 6, let x = operands[4].number, let y = operands[5].number else {
                     throw MarkdownPDF.Inspect.Reader.ReadError.malformed("Tm without six numbers")
                 }
                 lineX = x
                 lineY = y
+                penX = lineX
             case "Tj":
                 guard let bytes = operands.first?.bytes else {
                     throw MarkdownPDF.Inspect.Reader.ReadError.malformed("Tj without a string")
                 }
-                show(bytes)
+                show([(0, bytes)])
             case "TJ":
-                show((operands.first?.array ?? []).flatMap { $0.bytes ?? [] })
+                var pieces: [Piece] = []
+                var move = 0.0
+                for operand in operands.first?.array ?? [] {
+                    if let bytes = operand.bytes {
+                        pieces.append((move, bytes))
+                        move = 0
+                    } else {
+                        move += operand.number ?? 0
+                    }
+                }
+                show(pieces)
+                // a number after the last string moves the pen too
+                penX -= move * state.fontSize / 1000 * state.scale
             case "'", "\"", "T*":
                 throw MarkdownPDF.Inspect.Reader.ReadError.unsupported("the text operator \(operation.operator)")
             case "BMC":
@@ -353,9 +425,9 @@ enum PDFReadContent {
                 if let order = closed?.visualOrder, let whole = order.whole {
                     order.add(to: &words)
                     runs.append(MarkdownPDF.Inspect.Reader.TextRun(x: whole.x, y: whole.y, width: whole.width, fontSize: whole.fontSize, fontName: fontName, text: whole.text))
-                } else if let closed, closed.run == nil, let text = closed.actualText, !text.isEmpty, let font {
+                } else if let closed, closed.run == nil, let text = closed.actualText, !text.isEmpty, let font = state.font {
                     // A span that showed no text of its own still stands for its text.
-                    runs.append(MarkdownPDF.Inspect.Reader.TextRun(x: lineX, y: lineY, width: 0, fontSize: fontSize, fontName: font.name, text: text))
+                    runs.append(MarkdownPDF.Inspect.Reader.TextRun(x: penX, y: lineY, width: 0, fontSize: state.fontSize, fontName: font.name, text: text))
                 }
             default:
                 continue
