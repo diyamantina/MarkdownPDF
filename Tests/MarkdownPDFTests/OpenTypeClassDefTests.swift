@@ -37,7 +37,7 @@ struct OpenTypeClassDefTests {
     }
 
     @Test("Rejects an unordered format-2 range")
-    func rejectsUnorderedRange() throws {
+    func rejectsUnorderedRange() {
         // A range whose end precedes its start (25...20) is malformed.
         let bytes: [UInt8] = [0, 2, 0, 1, 0, 25, 0, 20, 0, 4]
         let reader = TrueTypeByteReader(table: "test", bytes: bytes)
@@ -47,7 +47,7 @@ struct OpenTypeClassDefTests {
     }
 
     @Test("Rejects an unknown ClassDef format")
-    func rejectsUnknownFormat() throws {
+    func rejectsUnknownFormat() {
         let bytes: [UInt8] = [0, 3, 0, 0]
         let reader = TrueTypeByteReader(table: "test", bytes: bytes)
         #expect(throws: GSUBTable.GSUBTableError.self) {

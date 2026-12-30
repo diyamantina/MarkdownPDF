@@ -171,7 +171,7 @@ struct PNGDecoderTests {
     }
 
     @Test("Malformed files are rejected with a typed error")
-    func malformedFilesAreRejected() throws {
+    func malformedFilesAreRejected() {
         let valid = [UInt8](
             TestPNGEncoder(
                 width: 4,
@@ -210,7 +210,7 @@ struct PNGDecoderTests {
     }
 
     @Test("A forged huge header is refused before allocating")
-    func forgedHugeHeaderIsRefused() throws {
+    func forgedHugeHeaderIsRefused() {
         let encoder = TestPNGEncoder(width: 2, height: 2, colorType: 2, bitDepth: 8, sample: { _, _, _ in 0 })
         var bytes = [UInt8](encoder.encode())
         bytes.replaceSubrange(16 ..< 24, with: [0x7F, 0xFF, 0xFF, 0xFF, 0x7F, 0xFF, 0xFF, 0xFF])

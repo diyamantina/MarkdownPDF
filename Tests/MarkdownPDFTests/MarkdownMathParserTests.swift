@@ -23,7 +23,7 @@ struct MathParserTests {
     }
 
     @Test("Rejects malformed left right delimiters")
-    func rejectsMalformedLeftRightDelimiters() throws {
+    func rejectsMalformedLeftRightDelimiters() {
         #expect(throws: MathTypeset.Syntax.Parser.Failure.missingRightDelimiter) {
             try MathTypeset.Syntax.Parser().parse(#"\left(x"#)
         }

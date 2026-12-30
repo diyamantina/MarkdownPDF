@@ -440,7 +440,7 @@ struct CoverPageTests {
     // MARK: Errors
 
     @Test("A missing cover file throws a typed error naming the path")
-    func missingFile() throws {
+    func missingFile() {
         let options = MarkdownPDF.Render.Options(cover: .enabled(image: .file("no-such-cover.png", relativeTo: URL(fileURLWithPath: "/nonexistent-dir"))))
         #expect(throws: MarkdownPDF.Render.Failure.coverImageUnreadable("no-such-cover.png")) {
             try MarkdownPDF.Render.Engine(options: options).render(markdown: "Body.")
@@ -452,7 +452,7 @@ struct CoverPageTests {
         Data("not an image".utf8),
         Data([0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A, 0x00, 0x00]),
     ])
-    func undecodable(data: Data) throws {
+    func undecodable(data: Data) {
         let options = MarkdownPDF.Render.Options(cover: cover(data))
         #expect(throws: MarkdownPDF.Render.Failure.coverImageUnsupported("cover image data")) {
             try MarkdownPDF.Render.Engine(options: options).render(markdown: "Body.")

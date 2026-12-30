@@ -39,9 +39,11 @@ struct PDFReadTreeDepthTests {
                 objects.append(self == .structure ? "<< /Type /StructTreeRoot /K 5 0 R >>" : "<< /First 5 0 R >>")
                 for level in 1 ... depth {
                     let below = level < depth ? "\(level + 5) 0 R" : nil
-                    objects.append(self == .structure
-                        ? "<< /Type /StructElem /S /Div \(below.map { "/K \($0)" } ?? "") >>"
-                        : "<< /Title (t) \(below.map { "/First \($0)" } ?? "") >>")
+                    objects.append(
+                        self == .structure
+                            ? "<< /Type /StructElem /S /Div \(below.map { "/K \($0)" } ?? "") >>"
+                            : "<< /Title (t) \(below.map { "/First \($0)" } ?? "") >>",
+                    )
                 }
             }
             return HandWrittenPDF.file(objects: ["<< \(catalog) >>"] + objects, trailer: "")

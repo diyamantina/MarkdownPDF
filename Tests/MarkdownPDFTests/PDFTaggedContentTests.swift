@@ -319,7 +319,7 @@ struct PDFTaggedContentTests {
     }
 
     @Test("PDF/UA-1 profile requires a document title")
-    func pdfUA1ProfileRequiresDocumentTitle() throws {
+    func pdfUA1ProfileRequiresDocumentTitle() {
         let renderer = MarkdownPDF.Render.Engine(options: MarkdownPDF.Render.Options(conformance: .pdfUA1))
 
         #expect(throws: MarkdownPDF.Render.Failure.missingConformanceTitle(profile: "PDF/UA-1")) {
@@ -328,7 +328,7 @@ struct PDFTaggedContentTests {
     }
 
     @Test("PDF/UA-1 profile rejects base font fallback")
-    func pdfUA1ProfileRejectsBaseFontFallback() throws {
+    func pdfUA1ProfileRejectsBaseFontFallback() {
         let renderer = MarkdownPDF.Render.Engine(options: MarkdownPDF.Render.Options(title: "Missing Fonts", conformance: .pdfUA1))
 
         #expect(
@@ -339,7 +339,7 @@ struct PDFTaggedContentTests {
     }
 
     @Test("PDF/A-2a profile requires a document title")
-    func pdfA2AProfileRequiresDocumentTitle() throws {
+    func pdfA2AProfileRequiresDocumentTitle() {
         let renderer = MarkdownPDF.Render.Engine(options: MarkdownPDF.Render.Options(conformance: .pdfA2A))
 
         #expect(throws: MarkdownPDF.Render.Failure.missingConformanceTitle(profile: "PDF/A-2a")) {
@@ -348,7 +348,7 @@ struct PDFTaggedContentTests {
     }
 
     @Test("PDF/A-2a profile rejects base font fallback")
-    func pdfA2AProfileRejectsBaseFontFallback() throws {
+    func pdfA2AProfileRejectsBaseFontFallback() {
         let renderer = MarkdownPDF.Render.Engine(options: MarkdownPDF.Render.Options(title: "Missing Fonts", conformance: .pdfA2A))
 
         #expect(

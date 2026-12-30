@@ -108,10 +108,12 @@ struct PDFVisualLayoutValidationTests {
         #expect(inspector.text.contains("/Subtype /CIDFontType2"))
         #expect(inspector.text.contains("/FontFile2"))
         #expect(inspector.text.contains("/ToUnicode"))
-        let mirrorCIDBase = try Int(TrueTypeFontParser()
-            .parse(SyntheticTrueTypeFont.data(glyphProfile: .rtlWitness, includeGlyphOutlines: true))
-            .maxp
-            .numGlyphs)
+        let mirrorCIDBase = try Int(
+            TrueTypeFontParser()
+                .parse(SyntheticTrueTypeFont.data(glyphProfile: .rtlWitness, includeGlyphOutlines: true))
+                .maxp
+                .numGlyphs,
+        )
         let mirroredCodes = (1 ... 8).map { mirrorCIDBase + $0 }
         for code in mirroredCodes {
             let codeHex = Self.pdfHex(code)

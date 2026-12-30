@@ -134,7 +134,7 @@ struct MermaidClassDefTests {
     }
 
     @Test("the strict mode throws on a note, naming it")
-    func strictMode() throws {
+    func strictMode() {
         let source = Self.fenced("flowchart TB\n  A[\"x\"] --> B[\"y\"]\n  classDef hot font-weight:bold\n  class A hot\n")
         var options = MarkdownPDF.Render.Options()
         options.undrawnCharacters = .fail

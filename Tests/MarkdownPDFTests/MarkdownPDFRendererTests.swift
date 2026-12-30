@@ -149,8 +149,10 @@ struct MarkdownPDFRendererTests {
         quote.borderColor = MarkdownPDF.Style.Color(red: 0, green: 0.82, blue: 0.59)
         theme.elements[.blockQuote] = quote
 
-        let text = try PDFInspector(MarkdownPDF.Render.Engine(options: MarkdownPDF.Render.Options(theme: theme))
-            .render(markdown: markdown)).text
+        let text = try PDFInspector(
+            MarkdownPDF.Render.Engine(options: MarkdownPDF.Render.Options(theme: theme))
+                .render(markdown: markdown),
+        ).text
 
         // Body face and color come from the quote's own role.
         #expect(text.contains("/F3 11 Tf"))
@@ -172,8 +174,10 @@ struct MarkdownPDFRendererTests {
         quote.color = MarkdownPDF.Style.Color(red: 0.01, green: 0, blue: 0.27)
         theme.elements[.blockQuote] = quote
 
-        let text = try PDFInspector(MarkdownPDF.Render.Engine(options: MarkdownPDF.Render.Options(theme: theme))
-            .render(markdown: "> - item\n\n- outside\n")).text
+        let text = try PDFInspector(
+            MarkdownPDF.Render.Engine(options: MarkdownPDF.Render.Options(theme: theme))
+                .render(markdown: "> - item\n\n- outside\n"),
+        ).text
 
         // The quoted bullet: quote color, regular face. Italicising a quote must not
         // italicise its bullets.
@@ -184,14 +188,18 @@ struct MarkdownPDFRendererTests {
         #expect(text.contains("0 0 0 rg\nBT /F1 11 Tf 54 "))
 
         // Ordered numbers are markers too.
-        let ordered = try PDFInspector(MarkdownPDF.Render.Engine(options: MarkdownPDF.Render.Options(theme: theme))
-            .render(markdown: "> 1. item\n")).text
+        let ordered = try PDFInspector(
+            MarkdownPDF.Render.Engine(options: MarkdownPDF.Render.Options(theme: theme))
+                .render(markdown: "> 1. item\n"),
+        ).text
         #expect(ordered.contains("0.010 0 0.270 rg\nBT /F1 11 Tf 68 "))
 
         // So is a task checkbox, whose box and check are stroked from the same
         // `.listMarker` color.
-        let task = try PDFInspector(MarkdownPDF.Render.Engine(options: MarkdownPDF.Render.Options(theme: theme))
-            .render(markdown: "> - [x] done\n")).text
+        let task = try PDFInspector(
+            MarkdownPDF.Render.Engine(options: MarkdownPDF.Render.Options(theme: theme))
+                .render(markdown: "> - [x] done\n"),
+        ).text
         #expect(task.contains("0.010 0 0.270 RG"))
         #expect(!task.contains("0 0 0 RG"))
     }
@@ -206,8 +214,10 @@ struct MarkdownPDFRendererTests {
 
         // The fill is inserted, not appended: it must precede the quote's own text
         // in the content stream, or it would cover it.
-        let text = try PDFInspector(MarkdownPDF.Render.Engine(options: options)
-            .render(markdown: "Above.\n\n> quoted prose\n\nAfter.\n")).text
+        let text = try PDFInspector(
+            MarkdownPDF.Render.Engine(options: options)
+                .render(markdown: "Above.\n\n> quoted prose\n\nAfter.\n"),
+        ).text
         let fill = try #require(text.range(of: " re f Q"))
         let quoted = try #require(text.range(of: "(quoted "))
         #expect(fill.lowerBound < quoted.lowerBound)
@@ -222,8 +232,10 @@ struct MarkdownPDFRendererTests {
 
         // Nested quotes stack: the outer fill is inserted last, so it is painted
         // first and the inner fill lands on top of it.
-        let nested = try PDFInspector(MarkdownPDF.Render.Engine(options: options)
-            .render(markdown: "> outer\n>\n> > inner\n")).text
+        let nested = try PDFInspector(
+            MarkdownPDF.Render.Engine(options: options)
+                .render(markdown: "> outer\n>\n> > inner\n"),
+        ).text
         let fills = nested.split(separator: "\n").filter { $0.contains(" re f Q") }
         try #require(fills.count == 2)
         let outerX = try #require(Double(fills[0].split(separator: " ")[5]))
@@ -254,8 +266,10 @@ struct MarkdownPDFRendererTests {
         var darkQuote = dark.style(for: .blockQuote)
         darkQuote.backgroundColor = MarkdownPDF.Style.Color(red: 0.9, green: 0.9, blue: 1)
         dark.elements[.blockQuote] = darkQuote
-        let layered = try PDFInspector(MarkdownPDF.Render.Engine(options: MarkdownPDF.Render.Options(theme: dark))
-            .render(markdown: "> quoted\n")).text
+        let layered = try PDFInspector(
+            MarkdownPDF.Render.Engine(options: MarkdownPDF.Render.Options(theme: dark))
+                .render(markdown: "> quoted\n"),
+        ).text
         let pageBackground = try #require(layered.range(of: "re f\n"))
         let quoteFill = try #require(layered.range(of: " re f Q"))
         #expect(pageBackground.lowerBound < quoteFill.lowerBound)
@@ -385,8 +399,10 @@ struct MarkdownPDFRendererTests {
 
         // Each quote opens a fresh 14pt gutter, so the inner rule sits 14pt right
         // of the outer one: 54+3 and 68+3.
-        let nested = try PDFInspector(MarkdownPDF.Render.Engine(options: MarkdownPDF.Render.Options(theme: theme))
-            .render(markdown: "> outer\n>\n> > inner\n")).text
+        let nested = try PDFInspector(
+            MarkdownPDF.Render.Engine(options: MarkdownPDF.Render.Options(theme: theme))
+                .render(markdown: "> outer\n>\n> > inner\n"),
+        ).text
         #expect(nested.contains("2 w 57 "))
         #expect(nested.contains("2 w 71 "))
 
@@ -1790,7 +1806,7 @@ struct MarkdownPDFRendererTests {
     }
 
     @Test("Font-backed math profile requires an embedded MATH table")
-    func fontBackedMathProfileRequiresEmbeddedMathTable() throws {
+    func fontBackedMathProfileRequiresEmbeddedMathTable() {
         #expect(throws: MarkdownPDF.Render.Failure.missingEmbeddedMathFont(font: "Helvetica")) {
             _ = try MarkdownPDF.Render.Engine(
                 options: MarkdownPDF.Render.Options(mathTypesetting: .fontBacked),

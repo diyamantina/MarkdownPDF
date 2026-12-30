@@ -121,7 +121,7 @@ struct CFFNameKeyedSubsetTests {
     }
 
     @Test("subroutines that call each other without end, or twice at every depth, are refused at once", .timeLimit(.minutes(1)))
-    func endlessSubroutines() throws {
+    func endlessSubroutines() {
         let circle = SyntheticCFF(charStrings: [[14], [32, 10, 14]], localSubrs: [[32, 10, 11]]).bytes
         #expect(throws: CFFCharstringDesubroutinizer.DesubroutinizeError.self) { try subset(circle, [1]) }
         // Each calls the next one twice: 2 to the power of 50 calls, and nothing drawn.
@@ -174,7 +174,7 @@ struct CFFNameKeyedSubsetTests {
         ([141, 12, 5], CFFSubsetter.SubsetError.unsupportedPaintType(2)),
         ([140, 12, 6], CFFSubsetter.SubsetError.unsupportedCharstringType(1)),
     ] as [([UInt8], CFFSubsetter.SubsetError)])
-    func otherKindsOfFace(_ entry: [UInt8], _ error: CFFSubsetter.SubsetError) throws {
+    func otherKindsOfFace(_ entry: [UInt8], _ error: CFFSubsetter.SubsetError) {
         var face = SyntheticCFF(charStrings: [[14], [139, 139, 21, 159, 159, 5, 14]])
         #expect(throws: Never.self) { try subset(face.bytes, [1]) }
         face.topEntries = entry
@@ -200,7 +200,7 @@ struct CFFNameKeyedSubsetTests {
     /// On wasm32 `Int` has 32 bits: a place added to such an offset before it is checked would end the process. Here it is seen that the offset
     /// itself is refused, not the range made from it.
     @Test("an offset near the largest number of 32 bits is refused before anything is added to it")
-    func largeOffsets() throws {
+    func largeOffsets() {
         let large: [UInt8] = [0x7F, 0xFF, 0xFF, 0xFF]
         let face = SyntheticCFF(charStrings: [[14], [14]], localSubrs: [[11]]).bytes
         // The last index holds one subroutine: count, size of an offset, two offsets, one byte. The place of the index is the number before it.

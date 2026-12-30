@@ -106,9 +106,11 @@ struct TilePanelTests {
         let result =
             try printed("```tile cta\ntitle: Write\nbody: Two paragraphs.\nprimary: [Write to me](https://example.com/a)\nsecondary: [Book a call](https://example.com/b)\n```\n")
         #expect(result.words == ["Write", "Two", "paragraphs.", "Write", "to", "me", "Book", "a", "call"], Comment(rawValue: "\(result.words)"))
-        #expect(try PDFInspector(MarkdownPDF.Render.Engine()
-                .render(markdown: "```tile cta\ntitle: W\nprimary: [A](https://example.com/a)\nsecondary: [B](https://example.com/b)\n```\n"))
-            .linkAnnotationCount == 2)
+        #expect(try PDFInspector(
+            MarkdownPDF.Render.Engine()
+                .render(markdown: "```tile cta\ntitle: W\nprimary: [A](https://example.com/a)\nsecondary: [B](https://example.com/b)\n```\n"),
+        )
+        .linkAnnotationCount == 2)
     }
 
     @Test("a hero prints its eyebrow, title, body and buttons in order")

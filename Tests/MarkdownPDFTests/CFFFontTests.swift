@@ -41,7 +41,7 @@ struct CFFFontTests {
     }
 
     @Test("Rejects malformed CFF input with a typed error, never trapping")
-    func rejectsMalformedCFF() throws {
+    func rejectsMalformedCFF() {
         // Empty, truncated header, and a wrong major version each throw a typed error.
         #expect(throws: (any Error).self) { _ = try CFFFont(bytes: []) }
         #expect(throws: (any Error).self) { _ = try CFFFont(bytes: [1, 0, 4]) } // truncated header
