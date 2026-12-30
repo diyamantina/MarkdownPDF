@@ -4,7 +4,7 @@ import Foundation
 /// alone in its paragraph (``StandaloneImage``), and whether its file can be drawn, of the cache the drawing takes it from, so no file is read twice.
 struct LostPictures {
     private let images: PDFImageCache
-    private let baseURL: URL?
+    private let supply: ImageSupply
     private let source: Int
     private var position = 0
     /// A note is set as running text, whatever it holds, so no picture is drawn in one.
@@ -12,8 +12,8 @@ struct LostPictures {
     private var lost: [MarkdownPDF.Render.Report.LostPicture] = []
 
     /// The lost pictures of `blocks`, the content of the source at the position `source`, from 1.
-    static func of(_ blocks: [MarkdownPDF.Input.Block], source: Int, baseURL: URL?, images: PDFImageCache) -> [MarkdownPDF.Render.Report.LostPicture] {
-        var finder = LostPictures(images: images, baseURL: baseURL, source: source)
+    static func of(_ blocks: [MarkdownPDF.Input.Block], source: Int, supply: ImageSupply, images: PDFImageCache) -> [MarkdownPDF.Render.Report.LostPicture] {
+        var finder = LostPictures(images: images, supply: supply, source: source)
         finder.read(blocks)
         return finder.lost
     }
@@ -67,11 +67,11 @@ struct LostPictures {
     }
 
     private func reason(for picture: StandaloneImage) -> MarkdownPDF.Render.Report.LostPicture.Reason? {
-        if picture.isRemote {
+        if supply.leavesOnTheWeb(picture) {
             return .remote
         }
         do {
-            _ = try images.image(source: picture.source, baseURL: baseURL)
+            _ = try images.image(source: picture.source, from: supply)
             return nil
         } catch MarkdownPDF.Render.Failure.unreadableImage {
             return .unreadable

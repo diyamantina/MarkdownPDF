@@ -56,8 +56,8 @@ public extension MarkdownPDF.Render {
             })
             // the drawing takes the pictures from the same cache, so each is read once
             let images = PDFImageCache()
-            let sources = prepared.units.map { ($0.document.blocks, $0.assetsBaseURL) } + [prepared.colophon].compactMap(\.self).map { ($0.blocks, $0.assetsBaseURL) }
-            report.lostPictures = sources.enumerated().flatMap { LostPictures.of($1.0, source: $0 + 1, baseURL: $1.1, images: images) }
+            let sources = prepared.units.map { ($0.document.blocks, $0.images) } + [prepared.colophon].compactMap(\.self).map { ($0.blocks, ImageSupply(folder: $0.assetsBaseURL)) }
+            report.lostPictures = sources.enumerated().flatMap { LostPictures.of($1.0, source: $0 + 1, supply: $1.1, images: images) }
             // a picture leaves its words on the page and stops nothing
             if options.undrawnCharacters == .fail, !(report.undrawn.isEmpty && report.diagramNotes.isEmpty && report.lostNotes.isEmpty) {
                 throw MarkdownPDF.Render.Failure.undrawnCharacters(report)
@@ -119,11 +119,11 @@ public extension MarkdownPDF.Render {
                     ignoreHTMLComments: options.ignoreHTMLComments.isEnabled,
                 ),
             )
-            var units = sources.map { source in
-                RenderUnit(document: parser.parse(source.markdown), assetsBaseURL: source.assetsBaseURL)
+            var units = sources.enumerated().map { index, source in
+                RenderUnit(document: parser.parse(source.markdown), images: ImageSupply(folder: source.assetsBaseURL, given: source.images, source: index))
             }
             if units.isEmpty {
-                units = [RenderUnit(document: MarkdownPDF.Input.Document(blocks: []), assetsBaseURL: nil)]
+                units = [RenderUnit(document: MarkdownPDF.Input.Document(blocks: []), images: ImageSupply())]
             }
             let colophon = try colophonContent()
             let combined = MarkdownPDF.Input.Document(blocks: units.flatMap(\.document.blocks) + (colophon?.blocks ?? []))
@@ -251,7 +251,7 @@ private enum MathParseOutcome: Error {
 
 private struct RenderUnit {
     var document: MarkdownPDF.Input.Document
-    var assetsBaseURL: URL?
+    var images: ImageSupply
 }
 
 /// The parsed colophon and the folder its relative images resolve against.
@@ -505,10 +505,11 @@ private struct BidiPositionedRun {
 struct Layout {
     var options: MarkdownPDF.Render.Options
     /// The base for relative image paths of the unit being rendered.
-    var assetsBaseURL: URL?
+    /// Where the pictures of the source being drawn come from.
+    var imageSupply = ImageSupply()
     var pages: [PDFPageCanvas] = [PDFPageCanvas()]
     var images: [PDFImage] = []
-    var imageCache: [String: PDFImage] = [:]
+    var imageCache: [ImageSupply.Key: PDFImage] = [:]
     let sharedImages: PDFImageCache
     /// 1 when physical page 1 is the cover, otherwise 0. The cover is never numbered:
     /// printed page `n` is physical page `n + coverPageCount`.
@@ -718,7 +719,7 @@ struct Layout {
         }
 
         for (unitIndex, unit) in units.enumerated() {
-            assetsBaseURL = unit.assetsBaseURL
+            imageSupply = unit.images
             footnoteNamespace = FootnoteResolver.namespace(forDocument: unitIndex)
             let blocks = resolvedFootnotes.bodyBlocks[unitIndex]
             if unitIndex > 0, startsEachUnitOnNewPage, y != pageTopY {
@@ -765,7 +766,7 @@ struct Layout {
         if y != pageTopY {
             startNewPage()
         }
-        assetsBaseURL = colophon.assetsBaseURL
+        imageSupply = ImageSupply(folder: colophon.assetsBaseURL)
         indexMatcher = nil
         for block in colophon.blocks {
             try render(block)
@@ -1638,7 +1639,7 @@ struct Layout {
     private mutating func leadingBlockHeight(of item: MarkdownPDF.Input.Block.ListItem, indent: Double) -> Double {
         guard case let .paragraph(content)? = item.blocks.first,
               let picture = StandaloneImage(content),
-              !picture.isRemote,
+              !imageSupply.leavesOnTheWeb(picture),
               let image = try? loadImage(source: picture.source)
         else {
             return bodyLineHeight
@@ -3967,7 +3968,7 @@ struct Layout {
         // a link: it must say where it leads.
         let isDecorative = alt.isEmpty && picture.title == Self.decorativeImageTitle && destination == nil
 
-        if picture.isRemote {
+        if imageSupply.leavesOnTheWeb(picture) {
             guard destination == nil else {
                 return false
             }
@@ -4067,14 +4068,13 @@ struct Layout {
     }
 
     private mutating func loadImage(source: String) throws -> PDFImage {
-        // Keyed by base as well as source: two merged sources may spell different
-        // files the same way (`../figures/a.png`).
-        let key = "\(assetsBaseURL?.absoluteString ?? "")\u{0}\(source)"
+        // Two merged sources may spell different files the same way (`../figures/a.png`).
+        let key = imageSupply.key(of: source)
         if let image = imageCache[key] {
             return image
         }
 
-        var image = try sharedImages.image(source: source, baseURL: assetsBaseURL)
+        var image = try sharedImages.image(source: source, from: imageSupply)
         image.name = "Im\(images.count + 1)"
         images.append(image)
         imageCache[key] = image

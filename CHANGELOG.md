@@ -27,6 +27,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - A picture that is not drawn is reported: one within a line, a heading, a table or a note, one on the web, and one whose file cannot be read or is no JPEG or PNG.
   `renderWithReport` lists them in `Report.lostPictures`, with the reason, the words, the address and the place. The words were printed and nothing was said.
+- A picture can be given as bytes: `Input.Source(markdown:images:)` takes them by address. They come before the folder and also serve an address on the web.
 
 ### Fixed
 

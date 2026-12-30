@@ -8,18 +8,18 @@ import Foundation
 /// passes reuse it. A failed load is remembered too, so a missing file is read once.
 /// The cache lives for one top-level render call and is never global.
 final class PDFImageCache {
-    private var entries: [URL: Result<PDFImage, Error>] = [:]
+    private var entries: [ImageSupply.Key: Result<PDFImage, Error>] = [:]
 
     /// The image for `source`, read and decoded on first request. The returned
     /// image carries an empty resource name; the layout assigns its own.
-    func image(source: String, baseURL: URL?) throws -> PDFImage {
-        let url = PDFImage.resolvedURL(source: source, baseURL: baseURL)
-        if let entry = entries[url] {
+    func image(source: String, from supply: ImageSupply) throws -> PDFImage {
+        let key = supply.key(of: source)
+        if let entry = entries[key] {
             return try entry.get()
         }
 
-        let result = Result { try PDFImage.load(source: source, baseURL: baseURL, name: "") }
-        entries[url] = result
+        let result = Result { try supply.load(source) }
+        entries[key] = result
         return try result.get()
     }
 }

@@ -359,6 +359,12 @@ let chapters = [
 let data = try MarkdownPDF.Render.Engine(options: options).render(sources: chapters)
 ```
 
+A picture you have in memory needs no file. Give its bytes by the address the text writes:
+
+```swift
+let page = MarkdownPDF.Input.Source(markdown: "![A gull](gull.png)", images: ["gull.png": bytes])
+```
+
 A fenced block that names a language is coloured. `CodeSyntaxHighlighting.languages`
 lists the names; a block without one, or with an unknown one, stays plain. Keywords are
 also heavier and comments slanted, for a page printed in grey. To draw code in one colour:

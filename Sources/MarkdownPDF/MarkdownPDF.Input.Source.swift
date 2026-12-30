@@ -16,15 +16,20 @@ public extension MarkdownPDF.Input {
         /// current working directory is used, as for a single-document render.
         public var assetsBaseURL: URL?
 
+        /// The pictures the caller has in memory: the bytes of a PNG or JPEG file by its address, exactly as `markdown` writes it. They come before
+        /// the folder, and also stand for an address on the web, from where nothing is loaded.
+        public var images: [String: Data]
+
         /// A label for the source, such as its file name. It is carried for callers and
         /// diagnostics and is not drawn into the PDF.
         public var name: String?
 
-        /// A source from its text, its image folder and its label.
-        public init(markdown: String, assetsBaseURL: URL? = nil, name: String? = nil) {
+        /// A source from its text, its image folder, its label and the pictures given as bytes.
+        public init(markdown: String, assetsBaseURL: URL? = nil, name: String? = nil, images: [String: Data] = [:]) {
             self.markdown = markdown
             self.assetsBaseURL = assetsBaseURL
             self.name = name
+            self.images = images
         }
     }
 }
