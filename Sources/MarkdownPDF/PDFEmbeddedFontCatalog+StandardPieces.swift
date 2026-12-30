@@ -14,7 +14,7 @@ extension PDFEmbeddedFontCatalog {
     /// nothing is drawn exactly as before, and the colour emoji face is not used for it).
     @inline(never)
     func standardPieces(of run: PDFTextRun, fontSet: MarkdownPDF.Render.Options.FontSet) throws -> [Piece]? {
-        guard entry(for: run.font) == nil, run.inlineMathBox == nil, let sans = entry(for: .helvetica) else { return nil }
+        guard entry(for: run.font) == nil, !run.isBox, let sans = entry(for: .helvetica) else { return nil }
         let hasEmoji = colorEmoji != nil && EmojiSegmenter.containsColorEmoji(run.text)
         let needsFace = run.text.unicodeScalars.contains { Self.drawsFromFace($0, sans: sans) }
         // a bare text-default emoji that no text face has is drawn from the colour face too

@@ -10,8 +10,8 @@ struct ImageSupply {
     var source = 0
 
     /// Whether the picture is on the web and was not given: nothing is loaded from there.
-    func leavesOnTheWeb(_ picture: StandaloneImage) -> Bool {
-        picture.isRemote && given[picture.source] == nil
+    func leavesOnTheWeb(_ address: String) -> Bool {
+        (address.hasPrefix("http://") || address.hasPrefix("https://")) && given[address] == nil
     }
 
     /// What tells the picture at `address` from every other one of the render.

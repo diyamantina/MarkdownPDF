@@ -28,7 +28,7 @@ public extension MarkdownPDF.Render.Report {
             let place = "picture \(position) of source \(source)"
             let name = words.isEmpty ? "The picture \(address) (\(place))" : "The picture \"\(words)\" (\(address), \(place))"
             return switch reason {
-            case .withinText: "\(name) is not drawn: it stands among words, in a heading, in a table or in a note."
+            case .withinNote: "\(name) is not drawn: it stands in a quotation, a list or a table of a note."
             case .remote: "\(name) is not drawn: it is on the web."
             case .unreadable: "\(name) is not drawn: its file cannot be read."
             case .unsupported: "\(name) is not drawn: its file is no JPEG or PNG, or it is damaged."

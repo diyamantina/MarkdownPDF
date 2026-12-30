@@ -1,77 +1,72 @@
 import Foundation
 
-/// Finds the pictures that are printed as their words (``MarkdownPDF/Render/Report/LostPicture``). It asks what the drawing asks: whether the picture is
-/// alone in its paragraph (``StandaloneImage``), and whether its file can be drawn, of the cache the drawing takes it from, so no file is read twice.
+/// Finds the pictures that are printed as their words (``MarkdownPDF/Render/Report/LostPicture``). It asks what the drawing asks: whether the file can be
+/// drawn, of the cache the drawing takes it from, so no file is read twice.
 struct LostPictures {
     private let images: PDFImageCache
     private let supply: ImageSupply
     private let source: Int
     private var position = 0
-    /// A note is set as running text, whatever it holds, so no picture is drawn in one.
-    private var isInNote = false
     private var lost: [MarkdownPDF.Render.Report.LostPicture] = []
+
+    /// Where a block stands, as far as its pictures are concerned.
+    private enum Place {
+        case text
+        /// The blocks of a note. Their own words are set as text is.
+        case note
+        /// What a quotation, a list or a table of a note holds. Only its words are set.
+        case wordsOfNote
+    }
 
     /// The lost pictures of `blocks`, the content of the source at the position `source`, from 1.
     static func of(_ blocks: [MarkdownPDF.Input.Block], source: Int, supply: ImageSupply, images: PDFImageCache) -> [MarkdownPDF.Render.Report.LostPicture] {
         var finder = LostPictures(images: images, supply: supply, source: source)
-        finder.read(blocks)
+        finder.read(blocks, in: .text)
         return finder.lost
     }
 
-    private mutating func read(_ blocks: [MarkdownPDF.Input.Block]) {
+    private mutating func read(_ blocks: [MarkdownPDF.Input.Block], in place: Place) {
+        let inner = place == .text ? Place.text : .wordsOfNote
         for block in blocks {
             switch block {
-            case let .paragraph(content):
-                if !isInNote, let picture = StandaloneImage(content) {
-                    meet(picture.alt, picture.source, reason: reason(for: picture))
-                } else {
-                    read(content)
-                }
-            case let .heading(_, content):
-                read(content)
+            case let .paragraph(content), let .heading(_, content):
+                read(content, in: place)
             case let .blockQuote(blocks):
-                read(blocks)
+                read(blocks, in: inner)
             case let .footnoteDefinition(_, blocks):
-                let before = isInNote
-                isInNote = true
-                read(blocks)
-                isInNote = before
+                read(blocks, in: place == .text ? .note : inner)
             case let .unorderedList(items), let .orderedList(_, items):
-                items.forEach { read($0.blocks) }
+                items.forEach { read($0.blocks, in: inner) }
             case let .table(table):
-                (table.headers + table.rows.flatMap(\.self)).forEach { read($0) }
+                (table.headers + table.rows.flatMap(\.self)).forEach { read($0, in: inner) }
             case .codeBlock, .displayMath, .thematicBreak, .pageBreak, .html:
                 break
             }
         }
     }
 
-    private mutating func read(_ content: [MarkdownPDF.Input.Inline]) {
+    private mutating func read(_ content: [MarkdownPDF.Input.Inline], in place: Place) {
         for inline in content {
             switch inline {
-            case let .image(alt, source, _):
-                meet(alt, source, reason: .withinText)
+            case let .image(words, address, _):
+                position += 1
+                if let reason = place == .wordsOfNote ? .withinNote : reason(of: address) {
+                    lost.append(.init(reason: reason, words: words, address: address, source: source, position: position))
+                }
             case let .emphasis(children), let .strong(children), let .strikethrough(children), let .link(children, _, _):
-                read(children)
+                read(children, in: place)
             case .text, .code, .inlineMath, .softBreak, .lineBreak, .footnoteReference, .indexMarker:
                 break
             }
         }
     }
 
-    private mutating func meet(_ words: String, _ address: String, reason: MarkdownPDF.Render.Report.LostPicture.Reason?) {
-        position += 1
-        if let reason {
-            lost.append(.init(reason: reason, words: words, address: address, source: source, position: position))
-        }
-    }
-
-    private func reason(for picture: StandaloneImage) -> MarkdownPDF.Render.Report.LostPicture.Reason? {
-        if supply.leavesOnTheWeb(picture) {
+    private func reason(of address: String) -> MarkdownPDF.Render.Report.LostPicture.Reason? {
+        if supply.leavesOnTheWeb(address) {
             return .remote
         }
         do {
-            _ = try images.image(source: picture.source, from: supply)
+            _ = try images.image(source: address, from: supply)
             return nil
         } catch MarkdownPDF.Render.Failure.unreadableImage {
             return .unreadable

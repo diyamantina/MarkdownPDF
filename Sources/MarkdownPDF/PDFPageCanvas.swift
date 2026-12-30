@@ -42,14 +42,14 @@ final class PDFPageCanvas {
 
     /// Adds the link of a run that is drawn as a formula box, when it has one. The area is that of a text of the same size, made higher and
     /// deeper where the box is: a fraction can be pressed from its numerator to its denominator.
-    func addLink(for run: PDFTextRun, box: MathTypeset.Layout.Box, x: Double, baselineY: Double) {
-        guard let destination = run.linkDestination, !destination.isEmpty, box.width > 0 else {
+    func addLink(for run: PDFTextRun, width: Double, height: Double, depth: Double, x: Double, baselineY: Double) {
+        guard let destination = run.linkDestination, !destination.isEmpty, width > 0 else {
             return
         }
-        let below = max(box.depth, run.size * 0.25)
-        let above = max(box.height, run.size * 0.9)
+        let below = max(depth, run.size * 0.25)
+        let above = max(height, run.size * 0.9)
         linkAnnotations.append(
-            PDFLinkAnnotation(x: x, y: baselineY - below, width: box.width, height: above + below, destination: destination),
+            PDFLinkAnnotation(x: x, y: baselineY - below, width: width, height: above + below, destination: destination),
         )
     }
 

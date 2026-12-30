@@ -269,6 +269,11 @@ private struct TableOfContentsEntry: Equatable {
 
 private struct ResolvedFootnote {
     var labelKey: String
+    /// The position of the document the note is of.
+    var document: Int {
+        Int(labelKey.prefix { $0 != ":" }) ?? 0
+    }
+
     var number: Int
     var definitionDestinationName: String
     var referenceDestinationName: String
@@ -749,7 +754,7 @@ struct Layout {
             }
         }
 
-        try renderFootnoteSection(resolvedFootnotes.footnotes)
+        try renderFootnoteSection(resolvedFootnotes.footnotes, imagesOfDocuments: units.map(\.images))
         flushPendingIndexTerms()
         try renderIndex(indexRecords)
         try renderColophon(colophon)
@@ -1292,7 +1297,7 @@ struct Layout {
         }
     }
 
-    private mutating func renderFootnoteSection(_ footnotes: [ResolvedFootnote]) throws {
+    private mutating func renderFootnoteSection(_ footnotes: [ResolvedFootnote], imagesOfDocuments: [ImageSupply]) throws {
         guard !footnotes.isEmpty else {
             return
         }
@@ -1327,6 +1332,9 @@ struct Layout {
         y -= titleLineHeight
 
         for footnote in footnotes {
+            // its pictures and its references are those of its own document, not of the one drawn last
+            imageSupply = imagesOfDocuments[footnote.document]
+            footnoteNamespace = FootnoteResolver.namespace(forDocument: footnote.document)
             try renderFootnote(footnote)
         }
     }
@@ -1639,7 +1647,7 @@ struct Layout {
     private mutating func leadingBlockHeight(of item: MarkdownPDF.Input.Block.ListItem, indent: Double) -> Double {
         guard case let .paragraph(content)? = item.blocks.first,
               let picture = StandaloneImage(content),
-              !imageSupply.leavesOnTheWeb(picture),
+              !imageSupply.leavesOnTheWeb(picture.source),
               let image = try? loadImage(source: picture.source)
         else {
             return bodyLineHeight
@@ -3968,7 +3976,7 @@ struct Layout {
         // a link: it must say where it leads.
         let isDecorative = alt.isEmpty && picture.title == Self.decorativeImageTitle && destination == nil
 
-        if imageSupply.leavesOnTheWeb(picture) {
+        if imageSupply.leavesOnTheWeb(picture.source) {
             guard destination == nil else {
                 return false
             }
@@ -4069,12 +4077,15 @@ struct Layout {
 
     private mutating func loadImage(source: String) throws -> PDFImage {
         // Two merged sources may spell different files the same way (`../figures/a.png`).
-        let key = imageSupply.key(of: source)
+        try registered(sharedImages.image(source: source, from: imageSupply), as: imageSupply.key(of: source))
+    }
+
+    /// The picture with its name in this document, which it gets when it is drawn first.
+    private mutating func registered(_ picture: PDFImage, as key: ImageSupply.Key) -> PDFImage {
         if let image = imageCache[key] {
             return image
         }
-
-        var image = try sharedImages.image(source: source, from: imageSupply)
+        var image = picture
         image.name = "Im\(images.count + 1)"
         images.append(image)
         imageCache[key] = image
@@ -4171,6 +4182,18 @@ struct Layout {
                     strikethrough: strikethrough,
                     linkDestination: destination,
                 ))
+            case let .image(alt, source, title) where !imageSupply.leavesOnTheWeb(source) && (try? sharedImages.image(source: source, from: imageSupply)) != nil:
+                let picture = try PDFTextRun.Picture(
+                    image: sharedImages.image(source: source, from: imageSupply),
+                    key: imageSupply.key(of: source),
+                    isDecorative: alt.isEmpty && title == Self.decorativeImageTitle && linkDestination == nil,
+                    besideLettersOf: size,
+                )
+                let words = alt.isEmpty ? linkDestination ?? source : alt
+                var run = PDFTextRun(text: words, font: font, size: size, color: color, linkDestination: linkDestination, isIndexable: false)
+                run.picture = picture
+                run.formula = picture.isDecorative ? nil : PDFTextRun.Formula(spoken: words, role: .figure)
+                runs.append(run)
             case let .image(alt, _, _) where linkDestination != nil && !alt.isEmpty:
                 // A link is named by the words of its picture, so they are its text, as a web page shows them when the picture is missing.
                 try runs.append(contentsOf: flatten(
@@ -4642,7 +4665,7 @@ struct Layout {
         var currentWidth = 0.0
 
         for token in try tokens.flatMap({ try splitOversizedToken($0, maxWidth: maxWidth, softBreaks: softBreaks) }) {
-            if token.text == "\n" {
+            if token.text == "\n", !token.isBox {
                 forcedEnds.insert(lines.count)
                 lines.append(current)
                 current = []
@@ -4668,7 +4691,7 @@ struct Layout {
                         lines.append(current)
                         current = [last, token]
                         currentWidth = try textWidth(last) + width
-                    } else if last.text.count > 1 {
+                    } else if last.text.count > 1, !last.isBox {
                         lines.append([last.withText(String(last.text.dropLast()))])
                         let carried = last.withText(String(last.text.suffix(1)))
                         current = [carried, token]
@@ -4721,8 +4744,13 @@ struct Layout {
         maxWidth: Double,
         softBreaks: Bool = false,
     ) throws -> [PDFTextRun] {
+        if let picture = token.picture, maxWidth > 0 {
+            var token = token
+            token.picture = picture.narrowed(to: maxWidth)
+            return [token]
+        }
         guard token.text != "\n",
-              token.inlineMathBox == nil,
+              !token.isBox,
               maxWidth > 0,
               try textWidth(token) > maxWidth,
               try inkWidth(token) > maxWidth
@@ -4766,7 +4794,7 @@ struct Layout {
     private static func isClosingMarkToken(_ token: PDFTextRun) -> Bool {
         let body = token.text.prefix { $0 != " " }
         let rest = token.text.dropFirst(body.count)
-        return token.inlineMathBox == nil && token.indexTerm == nil && !body.isEmpty
+        return !token.isBox && token.indexTerm == nil && !body.isEmpty
             && body.allSatisfy { closingMarks.contains($0) } && rest.allSatisfy { $0 == " " }
     }
 
@@ -4788,9 +4816,9 @@ struct Layout {
         let lineBreaker = LineBreakOpportunityDetector()
 
         for run in runs {
-            // An inline math box is an atomic, indivisible token: it must not be
-            // split into word segments, which would drop its laid-out box.
-            if run.inlineMathBox != nil || run.indexTerm != nil {
+            // A formula drawn as a box and a picture are indivisible: their words are not
+            // what is drawn.
+            if run.isBox || run.indexTerm != nil {
                 tokens.append(run)
                 continue
             }
@@ -4925,7 +4953,7 @@ struct Layout {
             let run = placed.run
             cursor = placed.x ?? cursor
             var destination: String?
-            if lineIsTagged, run.inlineMathBox != nil || !run.text.isEmpty, let address = run.linkDestination, !address.isEmpty {
+            if lineIsTagged, run.isBox || !run.text.isEmpty, let address = run.linkDestination, !address.isEmpty {
                 destination = address
             }
             // The formula ends before anything around it does: it is the innermost element.
@@ -4962,6 +4990,10 @@ struct Layout {
                     if !formulaMarked {
                         formulaMarked = beginMarkedContentInCurrentElement()
                     }
+                } else if run.picture != nil {
+                    // Decoration: it stands outside what is read, so the marked content of the line ends before it.
+                    endMarkedContentIfNeeded(marked)
+                    marked = false
                 } else if destination != nil {
                     if openLink?.marked == false {
                         openLink?.marked = beginMarkedContentInCurrentElement()
@@ -4984,8 +5016,13 @@ struct Layout {
                 try drawMathBox(box, x: cursor, baselineY: y + run.baselineOffset)
                 currentPage.endMarkedContent()
                 endStructureElement(formula)
-                currentPage.addLink(for: run, box: box, x: cursor, baselineY: y + run.baselineOffset)
+                currentPage.addLink(for: run, width: box.width, height: box.height, depth: box.depth, x: cursor, baselineY: y + run.baselineOffset)
                 cursor += box.width
+                continue
+            }
+            if let picture = run.picture {
+                draw(picture, of: run, x: cursor, baselineY: y, isInOpenElement: lineIsTagged)
+                cursor += picture.width
                 continue
             }
             guard placed.pieces.isEmpty else {
@@ -5003,6 +5040,20 @@ struct Layout {
             )
             cursor += try textWidth(run)
         }
+    }
+
+    /// Draws a picture within a line. In a tagged document its `Figure` element is open around it; inside content that is already marked there is none,
+    /// and it gets one of its own. Decoration is an artifact.
+    private mutating func draw(_ picture: PDFTextRun.Picture, of run: PDFTextRun, x: Double, baselineY: Double, isInOpenElement: Bool) {
+        let image = registered(picture.image, as: picture.key)
+        let figure = isInOpenElement || picture.isDecorative
+            ? nil
+            : beginStructureElement(.figure, attributes: PDFTaggedContent.Attributes(alternateDescription: run.formula?.spoken))
+        let artifact = picture.isDecorative ? beginArtifactIfTagged() : false
+        currentPage.drawImage(name: image.name, x: x, y: baselineY - picture.depth, width: picture.width, height: picture.height)
+        endMarkedContentIfNeeded(artifact)
+        endStructureElement(figure)
+        currentPage.addLink(for: run, width: picture.width, height: picture.height - picture.depth, depth: picture.depth, x: x, baselineY: baselineY)
     }
 
     /// A `Link` element being drawn on the current line: its structure element, its address, whether its marked content is open, where its
@@ -5075,7 +5126,7 @@ struct Layout {
            link.pageIndex == currentPageIndex,
            y < link.lastY,
            let first = runs.first,
-           first.inlineMathBox != nil || !first.text.isEmpty,
+           first.isBox || !first.text.isEmpty,
            first.linkDestination == link.destination
         {
             suspendedLink = nil
@@ -5086,11 +5137,12 @@ struct Layout {
     }
 
     /// Opens a `Formula` element, with the spoken form as its alternative text and as the text that stands for its content
-    /// (PDF/UA-1, 7.7, Matterhorn 17-001 and 17-002; WCAG 2.2, 1.1.1). It stays open until a run that is not part of the formula.
+    /// (PDF/UA-1, 7.7, Matterhorn 17-001 and 17-002; WCAG 2.2, 1.1.1), or the `Figure` element of a picture, with its words as the alternative
+    /// text (PDF/UA-1, 7.3). It stays open until a run that is not part of it.
     private mutating func beginFormula(_ formula: PDFTextRun.Formula) {
         let element = beginStructureElement(
-            .formula,
-            attributes: PDFTaggedContent.Attributes(alternateDescription: formula.spoken, actualText: formula.spoken),
+            formula.role,
+            attributes: PDFTaggedContent.Attributes(alternateDescription: formula.spoken, actualText: formula.role == .formula ? formula.spoken : nil),
         )
         openFormula = OpenFormula(id: formula.id, element: element)
     }
@@ -5145,7 +5197,7 @@ struct Layout {
     /// A formula is one object for the ordering: its parts stand from left to right, whatever is around it.
     private func placedRuns(_ runs: [PDFTextRun], x: Double, maxWidth: Double?, direction: BidiParagraphOrdering.Direction?) throws -> [PlacedRun]? {
         let ordering = BidiParagraphOrdering()
-        let isOrdered = runs.contains { $0.inlineMathBox == nil && $0.formula == nil && ordering.containsRightToLeftText($0.text) }
+        let isOrdered = runs.contains { !$0.isObjectInText && ordering.containsRightToLeftText($0.text) }
         // A line of other letters alone can still be turned round by what its paragraph opened before it.
         let isTurned = runs.contains { run in run.paragraphDirection == .rightToLeft || run.bidiLevels?.contains { $0 ?? 0 > 0 } == true }
         guard isOrdered || isTurned else {
@@ -5254,7 +5306,7 @@ struct Layout {
 
     /// Whether two neighbours are drawn as one text.
     private func hasSameStyle(_ run: PDFTextRun, _ template: PDFTextRun) -> Bool {
-        template.inlineMathBox == nil && template.formula == nil && !run.text.isEmpty && !template.text.isEmpty
+        !template.isObjectInText && !run.isObjectInText && !run.text.isEmpty && !template.text.isEmpty
             && run.font == template.font
             && run.size == template.size
             && run.color == template.color
@@ -5440,8 +5492,8 @@ struct Layout {
     }
 
     func textWidth(_ run: PDFTextRun) throws -> Double {
-        if let box = run.inlineMathBox {
-            return box.width
+        if run.isBox {
+            return run.width(fontSet: options.fontSet)
         }
         return try embeddedFonts.width(of: run, fallbackFontSet: options.fontSet)
     }
@@ -5457,7 +5509,7 @@ struct Layout {
     /// spaces draw nothing, so they count neither against the measure nor toward the
     /// width a line is aligned by.
     func inkWidth(_ run: PDFTextRun) throws -> Double {
-        guard run.inlineMathBox == nil, run.text.last == " " else {
+        guard !run.isBox, run.text.last == " " else {
             return try textWidth(run)
         }
         var text = Substring(run.text)
@@ -5482,7 +5534,7 @@ struct Layout {
         var end = runs.endIndex
         while end > runs.startIndex {
             let run = runs[end - 1]
-            guard run.inlineMathBox == nil, run.indexTerm == nil, run.text.allSatisfy({ $0 == " " }) else {
+            guard !run.isBox, run.indexTerm == nil, run.text.allSatisfy({ $0 == " " }) else {
                 break
             }
             end -= 1

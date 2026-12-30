@@ -33,7 +33,10 @@ struct PDFTextRun {
     /// extraction, and its advance width is the box width.
     var inlineMathBox: MathTypeset.Layout.Box?
 
-    /// The inline formula this run is a piece of, if it is one.
+    /// The picture this run is, if it is one. The `text` holds its words.
+    var picture: Picture?
+
+    /// The inline formula or picture this run is a piece of, if it is one.
     var formula: Formula?
 
     /// The direction of the paragraph the run is of, when the paragraph holds text from right to left. Each of its lines has this one, whatever
@@ -84,6 +87,9 @@ struct PDFTextRun {
         if let inlineMathBox {
             return inlineMathBox.width
         }
+        if let picture {
+            return picture.width
+        }
         return font.width(of: portableText, size: size, fontSet: fontSet)
     }
 
@@ -95,7 +101,12 @@ struct PDFTextRun {
 extension PDFTextRun {
     /// Whether the run is a formula or a piece of one, which the ordering of a line sees as one object.
     var isObjectInText: Bool {
-        inlineMathBox != nil || formula != nil
+        isBox || formula != nil
+    }
+
+    /// Whether the run is drawn as one thing with a size of its own, not as its text.
+    var isBox: Bool {
+        inlineMathBox != nil || picture != nil
     }
 
     /// The text the ordering of a line sees.

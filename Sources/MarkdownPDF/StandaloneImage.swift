@@ -1,4 +1,4 @@
-/// A picture that is all its paragraph holds, or all that the one link of its paragraph holds. No other picture is drawn.
+/// A picture that is all its paragraph holds, or all that the one link of its paragraph holds. It is drawn as large as the page allows, any other within its line.
 struct StandaloneImage {
     var alt: String
     var source: String
@@ -22,9 +22,5 @@ struct StandaloneImage {
         default:
             return nil
         }
-    }
-
-    var isRemote: Bool {
-        source.hasPrefix("http://") || source.hasPrefix("https://")
     }
 }

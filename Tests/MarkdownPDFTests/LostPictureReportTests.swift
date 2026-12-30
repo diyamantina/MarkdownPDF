@@ -25,14 +25,14 @@ struct LostPictureReportTests {
     func reasons() throws {
         let output = try render(
             "![fine](good.png)\n\n![cut](cut.png)\n\n![](old.gif)",
-            "![gone](none.png)\n\n![far](https://example.com/a.png)\n\nA ![gull](good.png) flies.",
+            "![gone](none.png)\n\n![far](https://example.com/a.png)\n\nA ![gull](good.png) flies.[^n]\n\n[^n]: > ![tern](good.png)",
         )
         #expect(output.report.lostPictures == [
             LostPicture(reason: .unsupported, words: "cut", address: "cut.png", source: 1, position: 2),
             LostPicture(reason: .unsupported, words: "", address: "old.gif", source: 1, position: 3),
             LostPicture(reason: .unreadable, words: "gone", address: "none.png", source: 2, position: 1),
             LostPicture(reason: .remote, words: "far", address: "https://example.com/a.png", source: 2, position: 2),
-            LostPicture(reason: .withinText, words: "gull", address: "good.png", source: 2, position: 3),
+            LostPicture(reason: .withinNote, words: "tern", address: "good.png", source: 2, position: 4),
         ])
         #expect(!output.report.isEmpty)
     }
@@ -79,7 +79,7 @@ struct LostPictureReportTests {
     func policy() throws {
         var strict = MarkdownPDF.Render.Options()
         strict.undrawnCharacters = .fail
-        #expect(try render("A ![gull](good.png) flies.", options: strict).report.lostPictures.count == 1)
+        #expect(try render("A ![gull](none.png) flies.", options: strict).report.lostPictures.count == 1)
     }
 
     @Test("what happened is said in a sentence")
@@ -87,7 +87,7 @@ struct LostPictureReportTests {
         func sentence(_ reason: LostPicture.Reason, _ words: String = "a gull") -> String {
             LostPicture(reason: reason, words: words, address: "in/g.png", source: 2, position: 3).sentence
         }
-        #expect(sentence(.withinText) == "The picture \"a gull\" (in/g.png, picture 3 of source 2) is not drawn: it stands among words, in a heading, in a table or in a note.")
+        #expect(sentence(.withinNote) == "The picture \"a gull\" (in/g.png, picture 3 of source 2) is not drawn: it stands in a quotation, a list or a table of a note.")
         #expect(sentence(.remote, "") == "The picture in/g.png (picture 3 of source 2) is not drawn: it is on the web.")
         #expect(sentence(.unreadable, "") == "The picture in/g.png (picture 3 of source 2) is not drawn: its file cannot be read.")
         #expect(sentence(.unsupported, "") == "The picture in/g.png (picture 3 of source 2) is not drawn: its file is no JPEG or PNG, or it is damaged.")

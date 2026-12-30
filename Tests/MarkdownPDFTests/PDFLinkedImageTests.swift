@@ -82,13 +82,17 @@ struct PDFLinkedImageTests {
         #expect(try MarkdownPDF.Inspect.Reader(data: pictured).structure == MarkdownPDF.Inspect.Reader(data: written).structure)
     }
 
-    @Test("a linked picture among words gives its words, and one without words its address")
+    @Test("a linked picture among words is drawn in the line, and the link covers it")
     func amongWords() throws {
         let data = try render("See [![the chart](local-chart.png)](https://example.com/a) and [![](local-chart.png)](https://example.com/b).\n")
         let pages = try MarkdownPDF.Inspect.Reader(data: data).pages
 
-        #expect(try places(data).isEmpty)
-        #expect(pages.map(\.text).joined().contains("See the chart and [Image: local-chart.png]."))
+        #expect(try places(data).count == 2)
+        #expect(!pages.map(\.text).joined().contains("chart"))
+        for (link, place) in try zip(pages.flatMap(\.links), places(data)) {
+            #expect(abs(link.x - place[2]) < 0.001 && abs(link.width - place[0]) < 0.001)
+            #expect(link.y <= place[3] + 0.001 && link.y + link.height >= place[3] + place[1] - 0.001)
+        }
         #expect(pages.flatMap(\.links).map(\.target) == [.uri("https://example.com/a"), .uri("https://example.com/b")])
     }
 

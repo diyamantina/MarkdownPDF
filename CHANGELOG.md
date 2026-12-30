@@ -25,12 +25,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - A note whose text is not drawn is reported: a second note with a label that is taken, and a note nothing refers to. `renderWithReport` lists them in
   `Report.lostNotes`, with the label, the source, the position and the first words. They disappeared without a word.
 
-- A picture that is not drawn is reported: one within a line, a heading, a table or a note, one on the web, and one whose file cannot be read or is no JPEG or PNG.
+- A picture within a line, a heading, a table or a note is drawn there, no higher than the line, as a figure with its words. `[Image: ...]` was printed.
+- A picture that is not drawn is reported: one on the web, one whose file cannot be read or is no JPEG or PNG, and one in a quotation, a list or a table of a note.
   `renderWithReport` lists them in `Report.lostPictures`, with the reason, the words, the address and the place. The words were printed and nothing was said.
 - A picture can be given as bytes: `Input.Source(markdown:images:)` takes them by address. They come before the folder and also serve an address on the web.
 
 ### Fixed
 
+- In several sources rendered as one, a note finds the notes it refers to in its own source. It looked in the last one and printed `[^m]`.
 - The reader opens a PDF whose compressed streams lost their last byte, an end of line that another program left out of `/Length`. The checksum has to
   prove the byte; any other damage is refused as before. `structureIssues(in:)` names each such stream.
 - A comment or a tag inside a line keeps its stars, underlines and backticks: `<!-- func append<T>(_ value: T) -->`. They were read as emphasis or code and
