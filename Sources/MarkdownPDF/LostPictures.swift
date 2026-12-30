@@ -19,24 +19,26 @@ struct LostPictures {
     }
 
     /// The lost pictures of `blocks`, the content of the source at the position `source`, from 1.
-    static func of(_ blocks: [MarkdownPDF.Input.Block], source: Int, supply: ImageSupply, images: PDFImageCache) -> [MarkdownPDF.Render.Report.LostPicture] {
+    static func of(_ blocks: [MarkdownPDF.Input.Block], source: Int, supply: ImageSupply, images: PDFImageCache) throws -> [MarkdownPDF.Render.Report.LostPicture] {
         var finder = LostPictures(images: images, supply: supply, source: source)
-        finder.read(blocks, in: .text)
+        try finder.read(blocks, in: .text)
         return finder.lost
     }
 
-    private mutating func read(_ blocks: [MarkdownPDF.Input.Block], in place: Place) {
+    private mutating func read(_ blocks: [MarkdownPDF.Input.Block], in place: Place) throws {
         let inner = place == .text ? Place.text : .wordsOfNote
         for block in blocks {
+            // each block can hold a picture to decode
+            try Task.checkCancellation()
             switch block {
             case let .paragraph(content), let .heading(_, content):
                 read(content, in: place)
             case let .blockQuote(blocks):
-                read(blocks, in: inner)
+                try read(blocks, in: inner)
             case let .footnoteDefinition(_, blocks):
-                read(blocks, in: place == .text ? .note : inner)
+                try read(blocks, in: place == .text ? .note : inner)
             case let .unorderedList(items), let .orderedList(_, items):
-                items.forEach { read($0.blocks, in: inner) }
+                try items.forEach { try read($0.blocks, in: inner) }
             case let .table(table):
                 (table.headers + table.rows.flatMap(\.self)).forEach { read($0, in: inner) }
             case .codeBlock, .displayMath, .thematicBreak, .pageBreak, .html:

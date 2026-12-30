@@ -33,7 +33,8 @@ struct PDFDocumentWriter {
         let embeddedFontUsages = try Self.mergedEmbeddedFontUsages(from: pages)
         try validateConformance(usedFonts: usedFonts)
         let embeddedFontResources = try Dictionary(uniqueKeysWithValues: embeddedFontUsages.map { usage in
-            try (
+            try Task.checkCancellation()
+            return try (
                 usage.resource.resourceName,
                 builder.addEmbeddedFont(usage),
             )
@@ -81,6 +82,7 @@ struct PDFDocumentWriter {
         var pageRefs: [PDFSyntax.Reference] = []
         var pageAnnotationRefs: [[PDFSyntax.Reference]] = []
         for page in pages {
+            try Task.checkCancellation()
             let contentData = Data(page.commands.utf8)
             let contentRef = builder.addPageContentStream(contentData)
             let pageIndex = pageRefs.count
@@ -107,6 +109,7 @@ struct PDFDocumentWriter {
             pageRefs.append(pageRef)
         }
 
+        try Task.checkCancellation()
         let resolvedHeadingDestinations = pages.enumerated().flatMap { index, page in
             page.headingDestinations.map { destination in
                 PDFNamedDestinations.ResolvedDestination(
@@ -156,6 +159,7 @@ struct PDFDocumentWriter {
             )
         }
 
+        try Task.checkCancellation()
         builder.set(
             pagesRef,
             .dictionary(PDFDocumentPageTree(kids: pageRefs).pdfDictionary),
@@ -177,7 +181,10 @@ struct PDFDocumentWriter {
             ),
         )
 
-        return builder.build(root: catalogRef, info: metadataRefs?.info, fileID: fileIdentifier)
+        let data = builder.build(root: catalogRef, info: metadataRefs?.info, fileID: fileIdentifier)
+        // whoever stopped the render never gets the document
+        try Task.checkCancellation()
+        return data
     }
 
     private func validateConformance(usedFonts: [StandardFont]) throws {

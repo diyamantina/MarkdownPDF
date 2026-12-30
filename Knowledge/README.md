@@ -30,6 +30,7 @@ Every claim carries one of three marks: MEASURED (read in a run, with the test o
 - [numbers-in-page-content.md](numbers-in-page-content.md): a page keeps three decimals of a number, so scale points before writing them; where invisible text under a shape must stand.
 - [words-in-a-language.md](words-in-a-language.md): the words the library adds, how a language chooses them, and the test that finds one left out.
 - [which-pictures-are-drawn.md](which-pictures-are-drawn.md): where a picture is drawn, where its words are printed, and how a picture given as bytes is told from a file.
+- [stopping-a-render.md](stopping-a-render.md): where a render asks whether it was cancelled, and how soon it ends.
 - [text-under-a-drawing.md](text-under-a-drawing.md): how a sign that is drawn as a shape stays text for every reader, and why a replacement text alone is not enough.
 - [what-code-by-indent-changes.md](what-code-by-indent-changes.md): what the reading of code marked by its indent did to 12515 documents.
 - [addresses-in-angle-brackets.md](addresses-in-angle-brackets.md): why `<std::vector>` is no link here, although the specification says so.

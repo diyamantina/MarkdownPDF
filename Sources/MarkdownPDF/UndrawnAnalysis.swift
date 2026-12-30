@@ -16,6 +16,7 @@ enum UndrawnAnalysis {
         var order: [String] = []
         var found: [String: MarkdownPDF.Render.Report.Character] = [:]
         for text in document.blocks.flatMap(\.drawnTexts) where text.unicodeScalars.contains(where: { $0.value > 0x7F }) {
+            try Task.checkCancellation()
             for character in text {
                 let scalars = Array(character.unicodeScalars)
                 if scalars.allSatisfy({ PDFTextEncoding.isRepresentable($0) || PDFTextEncoding.isInvisibleFormatControl($0) }) {

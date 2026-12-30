@@ -57,7 +57,7 @@ public extension MarkdownPDF.Render {
             // the drawing takes the pictures from the same cache, so each is read once
             let images = PDFImageCache()
             let sources = prepared.units.map { ($0.document.blocks, $0.images) } + [prepared.colophon].compactMap(\.self).map { ($0.blocks, ImageSupply(folder: $0.assetsBaseURL)) }
-            report.lostPictures = sources.enumerated().flatMap { LostPictures.of($1.0, source: $0 + 1, supply: $1.1, images: images) }
+            report.lostPictures = try sources.enumerated().flatMap { try LostPictures.of($1.0, source: $0 + 1, supply: $1.1, images: images) }
             // a picture leaves its words on the page and stops nothing
             if options.undrawnCharacters == .fail, !(report.undrawn.isEmpty && report.diagramNotes.isEmpty && report.lostNotes.isEmpty) {
                 throw MarkdownPDF.Render.Failure.undrawnCharacters(report)
@@ -66,7 +66,8 @@ public extension MarkdownPDF.Render {
             return MarkdownPDF.Render.Output(data: kept(data), report: report)
         }
 
-        /// The PDF of one Markdown source. Relative image paths resolve against `assetsBaseURL`, or against the current
+        /// The PDF of one Markdown source. In a cancelled task it throws `CancellationError`, as every render does. Relative image paths resolve against `assetsBaseURL`, or
+        /// against the current
         /// directory when it is nil. Throws ``MarkdownPDF/Render/Failure`` and other errors of reading fonts and images.
         public func render(
             markdown: String,
@@ -119,8 +120,9 @@ public extension MarkdownPDF.Render {
                     ignoreHTMLComments: options.ignoreHTMLComments.isEnabled,
                 ),
             )
-            var units = sources.enumerated().map { index, source in
-                RenderUnit(document: parser.parse(source.markdown), images: ImageSupply(folder: source.assetsBaseURL, given: source.images, source: index))
+            var units = try sources.enumerated().map { index, source in
+                try Task.checkCancellation()
+                return RenderUnit(document: parser.parse(source.markdown), images: ImageSupply(folder: source.assetsBaseURL, given: source.images, source: index))
             }
             if units.isEmpty {
                 units = [RenderUnit(document: MarkdownPDF.Input.Document(blocks: []), images: ImageSupply())]
@@ -824,6 +826,7 @@ struct Layout {
     }
 
     private mutating func render(_ block: MarkdownPDF.Input.Block) throws {
+        try Task.checkCancellation()
         if containerDepth >= Self.maximumContainerDepth, isContainer(block) {
             // The depth guard of the layout: the text of the container, as one paragraph, and no further recursion.
             try render(.paragraph([.text(plainText(block))]))
