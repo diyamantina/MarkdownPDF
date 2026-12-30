@@ -54,10 +54,15 @@ public extension MarkdownPDF.Render {
             report.lostNotes = FootnoteResolver.lostNotes(of: prepared.units.map(\.document) + [prepared.colophon].compactMap(\.self).map {
                 MarkdownPDF.Input.Document(blocks: $0.blocks)
             })
-            if options.undrawnCharacters == .fail, !report.isEmpty {
+            // the drawing takes the pictures from the same cache, so each is read once
+            let images = PDFImageCache()
+            let sources = prepared.units.map { ($0.document.blocks, $0.assetsBaseURL) } + [prepared.colophon].compactMap(\.self).map { ($0.blocks, $0.assetsBaseURL) }
+            report.lostPictures = sources.enumerated().flatMap { LostPictures.of($1.0, source: $0 + 1, baseURL: $1.1, images: images) }
+            // a picture leaves its words on the page and stops nothing
+            if options.undrawnCharacters == .fail, !(report.undrawn.isEmpty && report.diagramNotes.isEmpty && report.lostNotes.isEmpty) {
                 throw MarkdownPDF.Render.Failure.undrawnCharacters(report)
             }
-            let data = try renderUnits(prepared.units, colophon: prepared.colophon, options: resolved, startsEachUnitOnNewPage: startsEachSourceOnNewPage)
+            let data = try renderUnits(prepared.units, colophon: prepared.colophon, options: resolved, startsEachUnitOnNewPage: startsEachSourceOnNewPage, images: images)
             return MarkdownPDF.Render.Output(data: kept(data), report: report)
         }
 
@@ -188,8 +193,8 @@ public extension MarkdownPDF.Render {
             colophon: ColophonContent?,
             options: Options,
             startsEachUnitOnNewPage: Bool,
+            images imageCache: PDFImageCache = PDFImageCache(),
         ) throws -> Data {
-            let imageCache = PDFImageCache()
             // Decoded once, before the first pass: the cover does not depend on layout, and
             // a missing or undecodable image must fail before any pass runs.
             let cover = try Self.coverImage(for: options.cover)
@@ -3947,37 +3952,6 @@ struct Layout {
 
         if y - height < options.margins.bottom {
             startNewPage()
-        }
-    }
-
-    /// A picture that is all its paragraph holds, or all that the one link of its paragraph holds.
-    private struct StandaloneImage {
-        var alt: String
-        var source: String
-        var title: String?
-        /// The address of the link around the picture; nil without a link, and for a link that leads nowhere.
-        var destination: String?
-
-        init?(_ content: [MarkdownPDF.Input.Inline]) {
-            guard content.count == 1 else {
-                return nil
-            }
-            switch content[0] {
-            case let .image(alt, source, title):
-                (self.alt, self.source, self.title) = (alt, source, title)
-            case let .link(children, destination, _):
-                guard children.count == 1, case let .image(alt, source, title) = children[0] else {
-                    return nil
-                }
-                (self.alt, self.source, self.title) = (alt, source, title)
-                self.destination = destination.linkAddress
-            default:
-                return nil
-            }
-        }
-
-        var isRemote: Bool {
-            source.hasPrefix("http://") || source.hasPrefix("https://")
         }
     }
 

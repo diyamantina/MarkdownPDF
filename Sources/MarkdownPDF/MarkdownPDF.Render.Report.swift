@@ -1,7 +1,8 @@
 import Foundation
 
 public extension MarkdownPDF.Render {
-    /// What a render left out: characters without a glyph (``undrawn``), parts of a diagram (``diagramNotes``), and notes without a place (``lostNotes``).
+    /// What a render left out: characters without a glyph (``undrawn``), parts of a diagram (``diagramNotes``), notes without a place (``lostNotes``), and
+    /// pictures (``lostPictures``).
     ///
     /// Of the characters: each character of the page that no embedded face has a glyph for, named, with the reason and how often
     /// it occurs. A character in this list is not drawn as the character: the base-14 font writes a stand-in letter for it (the check mark as `v`, an
@@ -17,17 +18,21 @@ public extension MarkdownPDF.Render {
         public var diagramNotes: [DiagramNote]
         /// The notes whose text is on no page (see ``LostNote``), in the order of the sources and their notes.
         public var lostNotes: [LostNote]
+        /// The pictures whose words are printed in their place (see ``LostPicture``), in the order of the sources and their pictures. They do not make a render
+        /// fail, whatever ``MarkdownPDF/Render/Options/undrawnCharacters`` says.
+        public var lostPictures: [LostPicture]
 
-        /// A report from its three lists.
-        public init(undrawn: [Character] = [], diagramNotes: [DiagramNote] = [], lostNotes: [LostNote] = []) {
+        /// A report from its lists.
+        public init(undrawn: [Character] = [], diagramNotes: [DiagramNote] = [], lostNotes: [LostNote] = [], lostPictures: [LostPicture] = []) {
             self.undrawn = undrawn
             self.diagramNotes = diagramNotes
             self.lostNotes = lostNotes
+            self.lostPictures = lostPictures
         }
 
-        /// True when every character of the page is drawn from a face, no diagram has a note, and the text of every note is drawn.
+        /// True when every character of the page is drawn from a face, no diagram has a note, and the text of every note and every picture is drawn.
         public var isEmpty: Bool {
-            undrawn.isEmpty && diagramNotes.isEmpty && lostNotes.isEmpty
+            undrawn.isEmpty && diagramNotes.isEmpty && lostNotes.isEmpty && lostPictures.isEmpty
         }
     }
 }

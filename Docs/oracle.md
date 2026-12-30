@@ -309,6 +309,7 @@ empty, or when a suite named here is not in the test target.
 - **Domain**: any text, with the bundled faces present or absent.
 - **Authority**: the faces' character maps and the bytes of the page: `UndrawnCharacterReportTests`,
   `SymbolOracleTests`, `UndrawableEmojiTests`. For the notes: the source itself, every note of it is drawn or named, `LostNoteReportTests`.
+  For the pictures: the pages themselves, each picture is a figure of the tagged PDF or named, in 18 places and with 5 kinds of file, `LostPictureReportTests`.
 - **Equivalence**: exact list, reasons and counts; the same report on a second run.
 - **Failure report**: the characters missing from or extra in the list.
 - **Cases**: handled: reported or drawn. Ineligible: nothing named.

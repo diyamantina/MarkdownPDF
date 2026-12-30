@@ -25,6 +25,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - A note whose text is not drawn is reported: a second note with a label that is taken, and a note nothing refers to. `renderWithReport` lists them in
   `Report.lostNotes`, with the label, the source, the position and the first words. They disappeared without a word.
 
+- A picture that is not drawn is reported: one within a line, a heading, a table or a note, one on the web, and one whose file cannot be read or is no JPEG or PNG.
+  `renderWithReport` lists them in `Report.lostPictures`, with the reason, the words, the address and the place. The words were printed and nothing was said.
+
 ### Fixed
 
 - The reader opens a PDF whose compressed streams lost their last byte, an end of line that another program left out of `/Length`. The checksum has to
